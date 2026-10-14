@@ -98,7 +98,7 @@ A user story is considered **Done** when all the following criteria are met:
 - The changes are merged into the main branch without conflicts.
 
 ### 7. Documentation
-
+![Diagrama use case](usecase.png)
 - New or modified API endpoints are documented.
 - Relevant technical or business decisions are documented.
 - The README is updated when setup instructions or dependencies change.
