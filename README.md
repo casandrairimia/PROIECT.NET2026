@@ -7,6 +7,83 @@
 - Rosu Diana-Petronela
 - Zvinca Bianca
 
+# Project Overview
+
+CampusCanteen is a university canteen management application designed to simplify lunch pre-orders, manage daily menus, track available portions, organize pickup windows, and help kitchen staff estimate future food demand using AI.
+
+The application will support three main user roles:
+
+- Student: Browses menus, manages preferences, places and cancels orders, and tracks order statuses.
+
+- Canteen Admin: Manages dishes, daily menus, available stock, pickup capacity, and reports.
+
+- Kitchen Staff / Cook: Manages order pickups, tracks uncollected orders, and uses AI demand forecasts to plan food preparation.
+
+Our goal is to develop a reliable, maintainable, and well-tested application that satisfies the Product Backlog and follows the project's technical requirements.
+
+### Development Methodology
+
+We will follow an Agile development approach, organizing the project into short, iterative sprints.
+
+Each sprint will include:
+
+- Sprint Planning: Select user stories from the Product Backlog and divide them into implementation tasks.
+
+- Development: Implement the selected functionality using the agreed architecture and coding conventions.
+
+- Testing: Write and execute tests for the implemented features.
+
+- Code Review: Review each other's code before merging changes.
+
+- Sprint Review: Demonstrate the completed functionality.
+
+We will use GitHub to manage source code, track issues, review pull requests, and monitor progress.
+
+A user story will be considered complete only when it satisfies the team's Definition of Done.
+
+### Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend | .NET 10 Minimal APIs |
+| Language | C# |
+| Architecture | Vertical Slices, CQRS |
+| Data Access | Entity Framework Core |
+| Database | SQLite |
+| Design Patterns | Repository, Unit of Work |
+| Error Handling | Result<T> |
+| Time Management | TimeProvider |
+| Unit Testing | xUnit |
+| API Testing | Postman |
+| AI / Machine Learning | ML.NET |
+| Version Control | Git and GitHub |
+
+
+## 5. Team Collaboration and Responsibilities
+
+Responsibilities will be distributed based on workload, technical complexity, and individual availability.
+
+We propose five main responsibility areas:
+
+| Area | Responsibilities |
+|---|---|
+| Domain Model and Business Logic | Domain entities, relationships, value objects, validation, and business rules |
+| Repositories and Data Persistence | Repository interfaces, in-memory implementations, dependency injection, and later EF Core and SQLite integration |
+| API and Vertical Slices | CRUD operations, request and response models, endpoint mapping, HTTP status codes, and CQRS handlers |
+| Testing and Quality Assurance | Postman collections, unit tests, edge cases, code reviews, and integration testing |
+| AI and Reporting | Daily reports, historical demand data, ML.NET forecasting, model evaluation, and fallback handling |
+
+Each team member will be responsible for:
+
+- Completing assigned tasks within the sprint.
+- Communicating progress and blockers.
+- Writing readable and maintainable code.
+- Testing their implemented functionality.
+- Reviewing other team members' contributions.
+- Keeping relevant documentation up to date.
+
+Responsibilities may change between sprints depending on the requirements and workload.
+
 # PRODUCT BACKLOG
 
 ## Profile and preferences
