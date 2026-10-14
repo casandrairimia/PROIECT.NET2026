@@ -182,4 +182,4 @@ A user story is considered **Done** when all the following criteria are met:
 
 
 ![Diagrama use case](usecase.png)
-  
+![Diagrama claselor](diagrama%20claselor.png)
