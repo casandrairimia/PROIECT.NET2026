@@ -2,3 +2,4 @@
 **/bin/
 **/obj/
 *.user
+hs_err_pid*.log
