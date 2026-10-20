@@ -9,7 +9,7 @@ public class DailyMenu
     public bool IsPublished { get; private set; }
     public TimeOnly OrderCutoff { get; private set; }
 
-    public IReadOnlyList<DailyMenuEntry> Entries => _entries;
+    public IReadOnlyList<DailyMenuEntry> Entries => _entries.AsReadOnly();
 
     public DailyMenu(Guid id, DateOnly date, TimeOnly orderCutoff)
     {
