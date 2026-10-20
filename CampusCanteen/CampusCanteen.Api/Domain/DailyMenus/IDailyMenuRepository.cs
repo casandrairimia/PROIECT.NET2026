@@ -1,6 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
-
-namespace CampusCanteen.Api.Repositories;
+﻿namespace CampusCanteen.Api.Domain.DailyMenus;
 
 public interface IDailyMenuRepository
 {

@@ -1,5 +1,4 @@
 ﻿using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Repositories;
 
 namespace CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
 

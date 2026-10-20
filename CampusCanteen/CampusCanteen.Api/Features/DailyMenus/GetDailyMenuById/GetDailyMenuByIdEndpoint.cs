@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Repositories;
+﻿using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 
