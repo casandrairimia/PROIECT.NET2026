@@ -11,6 +11,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IMenuItemRepository, InMemoryMenuItemRepository>();
 
 var app = builder.Build();
+app.MapMenuItemsEndpoints();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
