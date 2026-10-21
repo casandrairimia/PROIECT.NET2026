@@ -183,3 +183,33 @@ A user story is considered **Done** when all the following criteria are met:
 
 ![Diagrama use case](usecase.png)
 ![Diagrama claselor](diagrama%20claselor.png)
+
+## Person 5 - run the API and Postman collection
+
+1. From the repository root, run `dotnet run --project CampusCanteen/CampusCanteen.Api --launch-profile http -- --SeedPostmanData=true` (.NET 10 SDK required).
+2. In Postman, select **Import** and open `postman/Person5.postman_collection.json`.
+3. Keep `baseUrl=http://localhost:5045` and run the entire collection in order; restart the API before each new run to recreate the in-memory fixtures.
+
+Run all automated tests with `dotnet test CampusCanteen/CampusCanteen.sln`.
+
+### Domain decisions for this assignment
+
+- This stage uses in-memory repositories registered as singletons; there is no EF Core, SQLite or file-backed data store yet. `InMemoryDailyMenuRepository` supplies the existing interface needed by the DELETE slice and can be coordinated with Person 4.
+- `Order` owns its `OrderLine` entities. Every entity has a non-empty `Guid Id`; lines are copied into a read-only collection, have positive quantities and prices, and preserve their unit price. One line is allowed per daily menu entry.
+- `DailyMenuEntryId` identifies an entry within the order's `DailyMenuId`, matching the current `DailyMenu.ReservePortions(entryId, quantity)` contract. A future PlaceOrder handler must access inventory through that aggregate.
+- `PickupWindow` is an immutable record with get-only properties and an exact duration of 15 minutes. It holds interval values, not capacity counters.
+- The order constructor receives `TimeProvider` and an explicit campus `TimeZoneInfo` (for example `Europe/Bucharest`). The pickup window must be on the menu date and must not start in the past. Placement and cancellation close at exactly 10:00 on that date; comparisons use an absolute deadline, including daylight-saving offsets.
+- Only `Placed` orders can become `Cancelled`, `PickedUp` or `NoShow`. NoShow is allowed from the end of the pickup window. Repeated or invalid transitions leave the status and version unchanged. Order cancellation here changes domain state only; stock/capacity coordination belongs to the future CancelOrder slice, which is outside Person 5's current CRUD assignment.
+
+### DELETE behavior
+
+| Route | Success | Missing or malformed ID | Other domain rule |
+|---|---|---|---|
+| `DELETE /api/menu-items/{id}` | 204, empty body | 404 | 400 if any daily menu still references the item |
+| `DELETE /api/daily-menus/{id}` | 204, empty body | 404 | Removes the menu and its owned entries, preserving catalog items |
+
+The menu-item reference rule lives in `MenuItemDeletionPolicy`, not in the endpoint. The slices depend on repository interfaces. Error responses have a `message` field; successful DELETE responses have no JSON body. A repeated deletion returns 404.
+
+The Postman collection contains three requests per slice with status/body assertions: an unreferenced item (204), a missing item (404), a referenced item (400), an existing menu (204), repeated menu deletion (404), and a malformed menu ID (404).
+
+`SeedPostmanData=true` adds two synthetic dishes and one menu exclusively in **Development** so the collection can run before the team's CreateMenuItem slice is integrated. Seed data is opt-in and exists only in memory. Ordinary startup without the flag starts with empty repositories. After an Order repository is introduced, deletion policies must also account for persisted orders; none is implemented in this assignment.
