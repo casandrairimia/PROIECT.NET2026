@@ -11,19 +11,20 @@ public static class CreateDailyMenuEndpoint
 
     private static IResult Handle(CreateDailyMenuRequest request, IDailyMenuRepository repository)
     {
-        if (request.Date == default)
+        DailyMenu menu;
+        try
         {
-            return TypedResults.BadRequest("A valid date is required.");
+            menu = new DailyMenu(
+                Guid.NewGuid(),
+                request.Date,
+                request.OrderCutoff
+            );
         }
-        
-        Guid id = Guid.NewGuid();
-        
-        var menu = new DailyMenu(
-            id,
-            request.Date,
-            request.OrderCutoff
-        );
-        
+        catch (ArgumentException exception)
+        {
+            return TypedResults.BadRequest(exception.Message);
+        }
+
         bool added = repository.Add(menu);
         
         if (!added)
