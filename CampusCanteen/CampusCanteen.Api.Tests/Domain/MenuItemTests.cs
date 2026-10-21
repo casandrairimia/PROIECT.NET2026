@@ -1,0 +1,83 @@
+using CampusCanteen.Api.Domain.MenuItems;
+using Xunit;
+
+namespace CampusCanteen.Api.Tests.Domain;
+
+public class MenuItemTests
+{
+    [Fact]
+    public void Constructor_ShouldSetValues_AndTrimText()
+    {
+        var id = Guid.NewGuid();
+
+        var item = new MenuItem(id, "  Ciorbă  ", "  Cu smântână ", 12.5m);
+
+        Assert.Equal(id, item.Id);
+        Assert.Equal("Ciorbă", item.Name);
+        Assert.Equal("Cu smântână", item.Description);
+        Assert.Equal(12.5m, item.Price);
+    }
+
+    [Fact]
+    public void Constructor_WithEmptyId_ShouldThrowException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new MenuItem(Guid.Empty, "Ciorbă", "Desc", 10m));
+    }
+
+    [Fact]
+    public void UpdateDetails_ShouldChangeAllFields()
+    {
+        var item = CreateItem();
+
+        item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m);
+
+        Assert.Equal("Nou", item.Name);
+        Assert.Equal("Altă descriere", item.Description);
+        Assert.Equal(10.00m, item.Price);
+    }
+
+    [Fact]
+    public void UpdateDetails_WithNullDescription_ShouldStoreEmptyString()
+    {
+        var item = CreateItem();
+
+        item.UpdateDetails("Nou", null!, 10m);
+
+        Assert.Equal(string.Empty, item.Description);
+    }
+
+    [Theory]
+    [InlineData("", "d", 5)]
+    [InlineData("   ", "d", 5)]
+    [InlineData("ok", "d", 0)]
+    [InlineData("ok", "d", -1)]
+    public void UpdateDetails_WithInvalidData_ShouldThrow_AndKeepState(
+        string name, string description, decimal price)
+    {
+        var item = CreateItem();
+
+        Assert.Throws<ArgumentException>(() =>
+            item.UpdateDetails(name, description, price));
+
+        Assert.Equal("Original", item.Name);
+        Assert.Equal("Desc", item.Description);
+        Assert.Equal(10m, item.Price);
+    }
+
+    [Fact]
+    public void UpdateDetails_WithTooLongName_ShouldThrowException()
+    {
+        var item = CreateItem();
+
+        Assert.Throws<ArgumentException>(() =>
+            item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m));
+
+        Assert.Equal("Original", item.Name);
+    }
+
+    private static MenuItem CreateItem()
+    {
+        return new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m);
+    }
+}

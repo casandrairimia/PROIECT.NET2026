@@ -1,8 +1,14 @@
+using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Features.MenuItems;
+using CampusCanteen.Api.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddSingleton<IMenuItemRepository, InMemoryMenuItemRepository>();
 
 var app = builder.Build();
 
@@ -13,6 +19,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapMenuItemEndpoints();
 
 var summaries = new[]
 {
