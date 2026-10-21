@@ -1,0 +1,243 @@
+﻿using CampusCanteen.Api.Domain.DailyMenus;
+
+namespace CampusCanteen.Api.Tests.Domain;
+
+public class DailyMenuUpdateTests
+{
+    [Fact]
+    public void UpdateMenu_UpdatesDateCutoffAndEntries()
+    {
+        var menu = CreateMenu();
+        var menuItemId = Guid.NewGuid();
+        var entries = new[] { (menuItemId, 15) };
+        var newDate = new DateOnly(2026, 10, 21);
+        var newCutoff = new TimeOnly(11, 30);
+
+        menu.UpdateMenu(newDate, newCutoff, entries);
+
+        Assert.Equal(newDate, menu.Date);
+        Assert.Equal(newCutoff, menu.OrderCutoff);
+        var entry = Assert.Single(menu.Entries);
+        Assert.Equal(menuItemId, entry.MenuItemId);
+        Assert.Equal(15, entry.InitialStock);
+        Assert.Equal(15, entry.AvailableStock);
+    }
+
+    [Fact]
+    public void UpdateMenu_RemovesEntriesNotInUpdate()
+    {
+        var menu = CreateMenu();
+        var firstItemId = Guid.NewGuid();
+        var secondItemId = Guid.NewGuid();
+
+        menu.UpdateMenu(
+            menu.Date,
+            menu.OrderCutoff,
+            new[] { (firstItemId, 10), (secondItemId, 20) });
+
+        menu.UpdateMenu(
+            menu.Date,
+            menu.OrderCutoff,
+            new[] { (secondItemId, 25) });
+
+        var entry = Assert.Single(menu.Entries);
+        Assert.Equal(secondItemId, entry.MenuItemId);
+        Assert.Equal(25, entry.InitialStock);
+    }
+
+    [Fact]
+    public void UpdateMenu_WithEmptyEntries_ClearsEntriesWhenMenuIsUnpublished()
+    {
+        var menu = CreateMenu();
+        menu.AddEntry(CreateEntry());
+
+        menu.UpdateMenu(
+            menu.Date,
+            menu.OrderCutoff,
+            Array.Empty<(Guid MenuItemId, int InitialStock)>());
+
+        Assert.Empty(menu.Entries);
+    }
+
+    [Fact]
+    public void UpdateMenu_WithNullEntries_ThrowsArgumentNullException()
+    {
+        var menu = CreateMenu();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            menu.UpdateMenu(menu.Date, menu.OrderCutoff, null!));
+    }
+
+    [Fact]
+    public void UpdateMenu_WithEmptyMenuItemId_ThrowsArgumentException()
+    {
+        var menu = CreateMenu();
+
+        Assert.Throws<ArgumentException>(() =>
+            menu.UpdateMenu(
+                menu.Date,
+                menu.OrderCutoff,
+                new[] { (Guid.Empty, 10) }));
+
+        Assert.Empty(menu.Entries);
+    }
+
+    [Fact]
+    public void UpdateMenu_WithNegativeStock_ThrowsArgumentOutOfRangeException()
+    {
+        var menu = CreateMenu();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            menu.UpdateMenu(
+                menu.Date,
+                menu.OrderCutoff,
+                new[] { (Guid.NewGuid(), -1) }));
+
+        Assert.Empty(menu.Entries);
+    }
+
+    [Fact]
+    public void UpdateMenu_WithDuplicateMenuItem_ThrowsInvalidOperationException()
+    {
+        var menu = CreateMenu();
+        var menuItemId = Guid.NewGuid();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            menu.UpdateMenu(
+                menu.Date,
+                menu.OrderCutoff,
+                new[] { (menuItemId, 10), (menuItemId, 20) }));
+
+        Assert.Empty(menu.Entries);
+    }
+
+    [Fact]
+    public void UpdateMenu_WhenIncreasingStock_PreservesReservedPortions()
+    {
+        var menu = CreateMenu();
+        var entry = CreateEntry(stock: 20);
+        menu.AddEntry(entry);
+        menu.Publish();
+        menu.ReservePortions(entry.Id, 5);
+
+        menu.UpdateMenu(
+            menu.Date,
+            menu.OrderCutoff,
+            new[] { (entry.MenuItemId, 30) });
+
+        var updatedEntry = Assert.Single(menu.Entries);
+        Assert.Equal(30, updatedEntry.InitialStock);
+        Assert.Equal(25, updatedEntry.AvailableStock);
+        Assert.Equal(5, updatedEntry.ReservedCount);
+        Assert.Equal(2, updatedEntry.Version);
+    }
+
+    [Fact]
+    public void UpdateMenu_WhenNewStockEqualsReservedPortions_AllowsZeroAvailableStock()
+    {
+        var menu = CreateMenu();
+        var entry = CreateEntry(stock: 20);
+        menu.AddEntry(entry);
+        menu.Publish();
+        menu.ReservePortions(entry.Id, 5);
+
+        menu.UpdateMenu(
+            menu.Date,
+            menu.OrderCutoff,
+            new[] { (entry.MenuItemId, 5) });
+
+        var updatedEntry = Assert.Single(menu.Entries);
+        Assert.Equal(5, updatedEntry.InitialStock);
+        Assert.Equal(0, updatedEntry.AvailableStock);
+        Assert.Equal(5, updatedEntry.ReservedCount);
+    }
+
+    [Fact]
+    public void UpdateMenu_WhenNewStockIsBelowReservedPortions_ThrowsAndPreservesMenu()
+    {
+        var menu = CreateMenu();
+        var entry = CreateEntry(stock: 20);
+        menu.AddEntry(entry);
+        menu.Publish();
+        menu.ReservePortions(entry.Id, 5);
+        var originalDate = menu.Date;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            menu.UpdateMenu(
+                new DateOnly(2026, 10, 21),
+                new TimeOnly(11, 0),
+                new[] { (entry.MenuItemId, 4) }));
+
+        Assert.Equal(originalDate, menu.Date);
+        Assert.Equal(20, entry.InitialStock);
+        Assert.Equal(15, entry.AvailableStock);
+        Assert.Equal(1, entry.Version);
+    }
+
+    [Fact]
+    public void UpdateMenu_CannotRemoveEntryWithReservedPortions()
+    {
+        var menu = CreateMenu();
+        var entry = CreateEntry(stock: 20);
+        menu.AddEntry(entry);
+        menu.Publish();
+        menu.ReservePortions(entry.Id, 5);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            menu.UpdateMenu(
+                menu.Date,
+                menu.OrderCutoff,
+                Array.Empty<(Guid MenuItemId, int InitialStock)>()));
+
+        Assert.Single(menu.Entries);
+        Assert.Equal(15, entry.AvailableStock);
+    }
+
+    [Fact]
+    public void UpdateMenu_CannotRemoveEntriesFromPublishedMenu()
+    {
+        var menu = CreateMenu();
+        menu.AddEntry(CreateEntry());
+        menu.Publish();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            menu.UpdateMenu(
+                menu.Date,
+                menu.OrderCutoff,
+                Array.Empty<(Guid MenuItemId, int InitialStock)>()));
+    }
+
+    [Fact]
+    public void UpdateMenu_CannotChangeDateOfPublishedMenu()
+    {
+        var menu = CreateMenu();
+        var entry = CreateEntry();
+        menu.AddEntry(entry);
+        menu.Publish();
+        var originalDate = menu.Date;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            menu.UpdateMenu(
+                new DateOnly(2026, 10, 21),
+                menu.OrderCutoff,
+                new[] { (entry.MenuItemId, entry.InitialStock) }));
+
+        Assert.Equal(originalDate, menu.Date);
+    }
+
+    private static DailyMenu CreateMenu()
+    {
+        return new DailyMenu(
+            Guid.NewGuid(),
+            new DateOnly(2026, 10, 20),
+            new TimeOnly(10, 0));
+    }
+
+    private static DailyMenuEntry CreateEntry(int stock = 20)
+    {
+        return new DailyMenuEntry(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            stock);
+    }
+}
