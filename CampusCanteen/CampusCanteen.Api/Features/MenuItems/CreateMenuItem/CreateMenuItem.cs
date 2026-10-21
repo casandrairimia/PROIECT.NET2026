@@ -1,4 +1,4 @@
-﻿using DefaultNamespace;
+﻿using CampusCanteen.Api.Domain.MenuItems;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;

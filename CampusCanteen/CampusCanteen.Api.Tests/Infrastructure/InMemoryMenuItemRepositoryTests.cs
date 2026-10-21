@@ -58,8 +58,8 @@ public class InMemoryMenuItemRepositoryTests
     public void Add_WithDuplicateId_ShouldReturnFalse_AndKeepOriginal()
     {
         var repo = new InMemoryMenuItemRepository();
-        var original = new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m);
-        var duplicate = new MenuItem(original.Id, "Duplicat", "Desc", 20m);
+        var original = new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []);
+        var duplicate = new MenuItem(original.Id, "Duplicat", "Desc", 20m, ["Ingredient"], []);
 
         Assert.True(repo.Add(original));
         Assert.False(repo.Add(duplicate));
@@ -134,7 +134,7 @@ public class InMemoryMenuItemRepositoryTests
 
         Parallel.For(0, 200, i =>
         {
-            var item = new MenuItem(id, $"Item {i}", "Desc", 10m);
+            var item = new MenuItem(id, $"Item {i}", "Desc", 10m, ["Ingredient"], []);
             if (repo.Add(item))
             {
                 Interlocked.Increment(ref wins);
@@ -173,6 +173,6 @@ public class InMemoryMenuItemRepositoryTests
 
     private static MenuItem CreateItem(string name = "Ciorbă de legume")
     {
-        return new MenuItem(Guid.NewGuid(), name, "Descriere", 12.5m);
+        return new MenuItem(Guid.NewGuid(), name, "Descriere", 12.5m, ["Ingredient"], []);
     }
 }

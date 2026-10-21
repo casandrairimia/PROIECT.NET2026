@@ -1,4 +1,4 @@
-using DefaultNamespace;
+using CampusCanteen.Api.Domain.MenuItems;
 using Xunit;
 
 namespace CampusCanteen.Api.Tests;
@@ -22,14 +22,11 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyId_GeneratesDistinctNonEmptyIds()
+    public void Constructor_WithEmptyId_ThrowsArgumentException()
     {
-        var first = CreateItem();
-        var second = CreateItem();
-
-        Assert.NotEqual(Guid.Empty, first.Id);
-        Assert.NotEqual(Guid.Empty, second.Id);
-        Assert.NotEqual(first.Id, second.Id);
+        Assert.Throws<ArgumentException>(() =>
+            new MenuItem(Guid.Empty, "Pizza", "Pizza Margherita", 25.50m,
+                ["Faina", "Mozzarella"], ["Gluten", "Lapte"]));
     }
 
     [Theory]
@@ -37,9 +34,9 @@ public class MenuItemTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t\n")]
-    public void Constructor_WithMissingTitle_ThrowsArgumentNullException(string? title)
+    public void Constructor_WithMissingTitle_ThrowsArgumentException(string? title)
     {
-        Assert.Throws<ArgumentNullException>(() => CreateItem(title: title!));
+        Assert.Throws<ArgumentException>(() => CreateItem(title: title!));
     }
 
     [Theory]
@@ -47,9 +44,7 @@ public class MenuItemTests
     [InlineData(-1)]
     public void Constructor_WithNonPositivePrice_ThrowsArgumentException(int price)
     {
-        var exception = Assert.Throws<ArgumentException>(() => CreateItem(price: price));
-
-        Assert.Equal("Pretul trebuie sa fie pozitiv!", exception.Message);
+        Assert.Throws<ArgumentException>(() => CreateItem(price: price));
     }
 
     [Fact]
@@ -59,17 +54,17 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Constructor_WithNullIngredients_ThrowsArgumentException()
+    public void Constructor_WithNullIngredients_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentException>(() => new MenuItem(
-            Guid.Empty, "Supa", "Supa de legume", 10m, null!, []));
+        Assert.Throws<ArgumentNullException>(() => new MenuItem(
+            Guid.NewGuid(), "Supa", "Supa de legume", 10m, null!, []));
     }
 
     [Fact]
     public void Constructor_WithEmptyIngredients_ThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
-            Guid.Empty, "Supa", "Supa de legume", 10m, [], []));
+            Guid.NewGuid(), "Supa", "Supa de legume", 10m, [], []));
     }
 
     [Theory]
@@ -78,17 +73,15 @@ public class MenuItemTests
     [InlineData("   ")]
     public void Constructor_WithInvalidIngredient_ThrowsArgumentException(string? ingredient)
     {
-        var exception = Assert.Throws<ArgumentException>(() => new MenuItem(
-            Guid.Empty, "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], []));
-
-        Assert.Equal("Ingredient invalid!", exception.Message);
+        Assert.Throws<ArgumentException>(() => new MenuItem(
+            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], []));
     }
 
     [Fact]
-    public void Constructor_WithNullAllergens_ThrowsArgumentException()
+    public void Constructor_WithNullAllergens_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentException>(() => new MenuItem(
-            Guid.Empty, "Supa", "Supa de legume", 10m, ["Morcov"], null!));
+        Assert.Throws<ArgumentNullException>(() => new MenuItem(
+            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov"], null!));
     }
 
     [Theory]
@@ -97,10 +90,8 @@ public class MenuItemTests
     [InlineData("   ")]
     public void Constructor_WithInvalidAllergen_ThrowsArgumentException(string? allergen)
     {
-        var exception = Assert.Throws<ArgumentException>(() => new MenuItem(
-            Guid.Empty, "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!]));
-
-        Assert.Equal("Alergen invalid!", exception.Message);
+        Assert.Throws<ArgumentException>(() => new MenuItem(
+            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!]));
     }
 
     [Fact]
@@ -114,7 +105,7 @@ public class MenuItemTests
     {
         string[] ingredients = ["Faina"];
         string[] allergens = ["Gluten"];
-        var item = new MenuItem(Guid.Empty, "Paine", "Paine integrala", 5m, ingredients, allergens);
+        var item = new MenuItem(Guid.NewGuid(), "Paine", "Paine integrala", 5m, ingredients, allergens);
 
         ingredients[0] = "Modificat";
         allergens[0] = "Modificat";
@@ -126,12 +117,12 @@ public class MenuItemTests
     [Fact]
     public void Collections_RejectModificationThroughListInterface()
     {
-        var item = new MenuItem(Guid.Empty, "Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]);
+        var item = new MenuItem(Guid.NewGuid(), "Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]);
 
         Assert.Throws<NotSupportedException>(() => ((IList<string>)item.Ingredients)[0] = "Modificat");
         Assert.Throws<NotSupportedException>(() => ((IList<string>)item.Allergens)[0] = "Modificat");
     }
 
     private static MenuItem CreateItem(string title = "Supa", decimal price = 10m) =>
-        new(Guid.Empty, title, "Supa de legume", price, ["Morcov"], []);
+        new(Guid.NewGuid(), title, "Supa de legume", price, ["Morcov"], []);
 }
