@@ -15,6 +15,7 @@ builder.Services.AddSingleton<IDailyMenuRepository, InMemoryDailyMenuRepository>
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 var app = builder.Build();
+app.MapMenuItemsEndpoints();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

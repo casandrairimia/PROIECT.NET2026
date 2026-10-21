@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CampusCanteen.Api", "CampusCanteen.Api\CampusCanteen.Api.csproj", "{E52870AC-3695-4DFF-95C5-85B902BAEE1E}"
 EndProject
