@@ -1,5 +1,6 @@
 ﻿using CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
+using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 
 namespace CampusCanteen.Api.Features.DailyMenus;
 
@@ -11,5 +12,6 @@ public static class DailyMenuEndpoints
 
         CreateDailyMenuEndpoint.Map(group);
         GetDailyMenuByIdEndpoint.Map(group);
+        DeleteDailyMenuEndpoint.Map(group);
     }
 }
