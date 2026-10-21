@@ -33,6 +33,17 @@ public class DailyMenuTests
     }
 
     [Fact]
+    public void Constructor_WithDefaultDate_ShouldThrowException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new DailyMenu(
+                Guid.NewGuid(),
+                default,
+                new TimeOnly(10, 0)
+            ));
+    }
+
+    [Fact]
     public void AddEntry_ShouldAddEntryToMenu()
     {
         var menu = CreateMenu();

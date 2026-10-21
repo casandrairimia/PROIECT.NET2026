@@ -18,6 +18,11 @@ public class DailyMenu
             throw new ArgumentException("Daily menu ID cannot be empty.");
         }
 
+        if (date == default)
+        {
+            throw new ArgumentException("A valid date is required.", nameof(date));
+        }
+
         Id = id;
         Date = date;
         OrderCutoff = orderCutoff;
