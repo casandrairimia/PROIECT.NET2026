@@ -106,4 +106,58 @@ public class DailyMenu
 
         entry.Release(qty);
     }
+    public void UpdateMenu(
+        DateOnly date,
+        TimeOnly orderCutoff,
+        IReadOnlyCollection<(Guid MenuItemId, int InitialStock)> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        if (IsPublished && date != Date)
+            throw new InvalidOperationException("Cannot change the date of a published menu.");
+
+        if (entries.Any(e => e.MenuItemId == Guid.Empty))
+            throw new ArgumentException("MenuItem ID cannot be empty.");
+
+        if (entries.Any(e => e.InitialStock < 0))
+            throw new ArgumentOutOfRangeException(nameof(entries), "Stock cannot be negative.");
+
+        if (entries.Select(e => e.MenuItemId).Distinct().Count() != entries.Count)
+            throw new InvalidOperationException("The same menu item appears more than once.");
+
+        if (IsPublished && entries.Count == 0)
+            throw new InvalidOperationException("A published menu must have at least one entry.");
+
+        var desired = entries.ToDictionary(e => e.MenuItemId, e => e.InitialStock);
+
+        foreach (var existing in _entries)
+        {
+            if (!desired.TryGetValue(existing.MenuItemId, out int newStock))
+            {
+                if (existing.ReservedCount > 0)
+                    throw new InvalidOperationException(
+                        "Cannot remove a menu item that already has reserved portions.");
+            }
+            else if (newStock < existing.ReservedCount)
+            {
+                throw new InvalidOperationException(
+                    "Stock cannot be lower than the portions already reserved.");
+            }
+        }
+
+        Date = date;
+        OrderCutoff = orderCutoff;
+
+        _entries.RemoveAll(e => !desired.ContainsKey(e.MenuItemId));
+
+        foreach (var (menuItemId, stock) in desired)
+        {
+            var existing = _entries.FirstOrDefault(e => e.MenuItemId == menuItemId);
+
+            if (existing is null)
+                _entries.Add(new DailyMenuEntry(Guid.NewGuid(), menuItemId, stock));
+            else
+                existing.ChangeInitialStock(stock);
+        }
+    }
 }
