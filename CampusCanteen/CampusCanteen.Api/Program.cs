@@ -16,13 +16,6 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("SeedPostmanData"))
-{
-    DevelopmentSeedData.AddPostmanFixtures(
-        app.Services.GetRequiredService<IMenuItemRepository>(),
-        app.Services.GetRequiredService<IDailyMenuRepository>());
-}
-
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
