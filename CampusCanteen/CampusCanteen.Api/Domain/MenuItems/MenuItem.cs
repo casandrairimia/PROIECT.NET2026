@@ -1,40 +1,113 @@
-﻿namespace DefaultNamespace;
+﻿namespace CampusCanteen.Api.Domain.MenuItems;
 
-public class MenuItem
+public sealed class MenuItem
 {
+    public const int MaxNameLength = 100;
+    public const int MaxDescriptionLength = 500;
+
     public Guid Id { get; }
-    public string Title { get; }
-    public string Description { get; }
-    public decimal Price { get; }
-    public IReadOnlyList<string> Ingredients { get;}
+    public string Title { get; private set; }
+    public string Name => Title;
+    public string Description { get; private set; }
+    public decimal Price { get; private set; }
+    public IReadOnlyList<string> Ingredients { get; }
     public IReadOnlyList<string> Allergens { get; }
 
-    public MenuItem(Guid id, string title, string description, decimal price, string[] ingredients, string[] allergens)
+    public MenuItem(
+        Guid id,
+        string title,
+        string? description,
+        decimal price,
+        string[] ingredients,
+        string[] allergens)
     {
-        if (string.IsNullOrWhiteSpace(title))
+        if (id == Guid.Empty)
         {
-            throw  new ArgumentNullException("Numele este obligatoriu!");
+            throw new ArgumentException("Menu item ID cannot be empty.", nameof(id));
         }
-        if (price <= 0)
-            throw new ArgumentException("Pretul trebuie sa fie pozitiv!");
 
-        if (ingredients == null || ingredients.Length == 0)
-            throw new ArgumentException("Ingredientele sunt obligatorii!");
+        var details = ValidateDetails(title, description, price);
+        ValidateIngredients(ingredients);
+        ValidateAllergens(allergens);
 
-        if (ingredients.Any(i => string.IsNullOrWhiteSpace(i)))
-            throw new ArgumentException("Ingredient invalid!");
-
-        if (allergens == null)
-            throw new ArgumentException("Lista de alergeni nu poate fi null!");
-
-        if (allergens.Any(a => string.IsNullOrWhiteSpace(a)))
-            throw new ArgumentException("Alergen invalid!");
-        Id = id == Guid.Empty ? Guid.NewGuid() : id;
-        Title = title;
-        Price = price;
-        Description = description;
+        Id = id;
+        Title = details.Title;
+        Description = details.Description;
+        Price = details.Price;
         Ingredients = Array.AsReadOnly(ingredients.ToArray());
         Allergens = Array.AsReadOnly(allergens.ToArray());
     }
-    
+
+    public void UpdateDetails(string name, string? description, decimal price)
+    {
+        var details = ValidateDetails(name, description, price);
+
+        Title = details.Title;
+        Description = details.Description;
+        Price = details.Price;
+    }
+
+    private static (string Title, string Description, decimal Price) ValidateDetails(
+        string title,
+        string? description,
+        decimal price)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException("Name is required.", nameof(title));
+        }
+
+        string normalizedTitle = title.Trim();
+        string normalizedDescription = (description ?? string.Empty).Trim();
+
+        if (normalizedTitle.Length > MaxNameLength)
+        {
+            throw new ArgumentException(
+                $"Name cannot exceed {MaxNameLength} characters.",
+                nameof(title));
+        }
+
+        if (normalizedDescription.Length > MaxDescriptionLength)
+        {
+            throw new ArgumentException(
+                $"Description cannot exceed {MaxDescriptionLength} characters.",
+                nameof(description));
+        }
+
+        decimal normalizedPrice = decimal.Round(price, 2);
+
+        if (normalizedPrice <= 0)
+        {
+            throw new ArgumentException(
+                "Price must be greater than zero.",
+                nameof(price));
+        }
+
+        return (normalizedTitle, normalizedDescription, normalizedPrice);
+    }
+
+    private static void ValidateIngredients(string[] ingredients)
+    {
+        ArgumentNullException.ThrowIfNull(ingredients);
+
+        if (ingredients.Length == 0 ||
+            ingredients.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException(
+                "At least one valid ingredient is required.",
+                nameof(ingredients));
+        }
+    }
+
+    private static void ValidateAllergens(string[] allergens)
+    {
+        ArgumentNullException.ThrowIfNull(allergens);
+
+        if (allergens.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ArgumentException(
+                "Allergens cannot contain blank values.",
+                nameof(allergens));
+        }
+    }
 }
