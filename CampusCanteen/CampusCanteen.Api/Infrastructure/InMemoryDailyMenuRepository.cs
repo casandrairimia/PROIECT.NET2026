@@ -18,18 +18,22 @@ public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 
     public IReadOnlyList<DailyMenu> GetAll() =>
         _menus.Values
-            .OrderBy(m => m.Date)
-            .ToList()
-            .AsReadOnly();
+            .OrderBy(menu => menu.Date)
+            .ToArray();
 
     public bool Update(DailyMenu menu)
     {
         ArgumentNullException.ThrowIfNull(menu);
 
-        if (!_menus.TryGetValue(menu.Id, out var existing))
-            return false;
+        while (_menus.TryGetValue(menu.Id, out var current))
+        {
+            if (_menus.TryUpdate(menu.Id, menu, current))
+            {
+                return true;
+            }
+        }
 
-        return _menus.TryUpdate(menu.Id, menu, existing);
+        return false;
     }
 
     public bool Delete(Guid id) => _menus.TryRemove(id, out _);
