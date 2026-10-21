@@ -10,7 +10,7 @@ public class MenuItemTests
     {
         var id = Guid.NewGuid();
 
-        var item = new MenuItem(id, "  Ciorbă  ", "  Cu smântână ", 12.5m);
+        var item = new MenuItem(id, "  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
 
         Assert.Equal(id, item.Id);
         Assert.Equal("Ciorbă", item.Name);
@@ -22,7 +22,7 @@ public class MenuItemTests
     public void Constructor_WithEmptyId_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(() =>
-            new MenuItem(Guid.Empty, "Ciorbă", "Desc", 10m));
+            new MenuItem(Guid.Empty, "Ciorbă", "Desc", 10m, ["Ingredient"], []));
     }
 
     [Fact]
@@ -78,6 +78,6 @@ public class MenuItemTests
 
     private static MenuItem CreateItem()
     {
-        return new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m);
+        return new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []);
     }
 }

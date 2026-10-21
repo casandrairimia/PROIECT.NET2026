@@ -1,9 +1,6 @@
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus;
-using CampusCanteen.Api.Repositories;
 using CampusCanteen.Api.Domain.MenuItems;
-using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Features.MenuItems;
 using CampusCanteen.Api.Infrastructure;
 
@@ -13,14 +10,12 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IDailyMenuRepository, InMemoryDailyMenuRepository>();
-
 builder.Services.AddSingleton<IMenuItemRepository, InMemoryMenuItemRepository>();
 builder.Services.AddSingleton<IDailyMenuRepository, InMemoryDailyMenuRepository>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 var app = builder.Build();
-app.MapMenuItemsEndpoints();
+app.MapMenuItemEndpoints();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
