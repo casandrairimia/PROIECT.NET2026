@@ -11,6 +11,7 @@ public static class MenuItemEndpoints
 
         CreateMenuItem.CreateMenuItem.Map(group);
         GetMenuItemById.GetMenuItemById.Map(group);
+        
         UpdateMenuItemEndpoint.Map(group);
         GetMenuItemsEndpoint.Map(group);
     }

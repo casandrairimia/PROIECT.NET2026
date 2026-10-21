@@ -1,4 +1,5 @@
 ﻿namespace DefaultNamespace;
+namespace CampusCanteen.Api.Domain.MenuItems;
 
 public interface IMenuItemRepository
 {
