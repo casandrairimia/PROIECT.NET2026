@@ -56,4 +56,25 @@ public sealed class DailyMenuEntry
         AvailableStock += quantity;
         Version++;
     }
+    
+    public int ReservedCount => InitialStock - AvailableStock;
+
+    public void ChangeInitialStock(int newInitialStock)
+    {
+        if (newInitialStock < 0)
+            throw new ArgumentOutOfRangeException(nameof(newInitialStock), "Stock cannot be negative.");
+
+        int reserved = ReservedCount;
+
+        if (newInitialStock < reserved)
+            throw new InvalidOperationException(
+                $"Stock cannot be lower than the {reserved} portions already reserved.");
+
+        if (newInitialStock == InitialStock)
+            return;
+
+        InitialStock = newInitialStock;
+        AvailableStock = newInitialStock - reserved;
+        Version++;
+    }
 }
