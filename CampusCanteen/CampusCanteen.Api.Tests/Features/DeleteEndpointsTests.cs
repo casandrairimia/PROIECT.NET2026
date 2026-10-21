@@ -148,7 +148,7 @@ public class DeleteEndpointsTests : IDisposable
 
     private MenuItem AddItem()
     {
-        var item = new MenuItem(Guid.NewGuid(), "Soup", "Vegetable soup", 12m);
+        var item = new MenuItem(Guid.NewGuid(), "Soup", "Vegetable soup", 12m, ["Ingredient"], []);
         Assert.True(Items.Add(item));
         return item;
     }
