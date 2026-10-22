@@ -17,7 +17,6 @@ public sealed class Order
     public IReadOnlyList<OrderLine> Lines => _lines;
 
     public Order(
-        Guid id,
         Guid studentId,
         Guid dailyMenuId,
         DateOnly menuDate,
@@ -26,8 +25,6 @@ public sealed class Order
         TimeProvider timeProvider,
         TimeZoneInfo campusTimeZone)
     {
-        if (id == Guid.Empty)
-            throw new ArgumentException("Order ID cannot be empty.", nameof(id));
         if (studentId == Guid.Empty)
             throw new ArgumentException("Student ID cannot be empty.", nameof(studentId));
         if (dailyMenuId == Guid.Empty)
@@ -73,7 +70,7 @@ public sealed class Order
             throw new ArgumentException("The order total is too large.", nameof(lines), ex);
         }
 
-        Id = id;
+        Id = Guid.NewGuid();
         StudentId = studentId;
         DailyMenuId = dailyMenuId;
         MenuDate = menuDate;

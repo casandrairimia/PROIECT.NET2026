@@ -11,19 +11,14 @@ public class DailyMenu
 
     public IReadOnlyList<DailyMenuEntry> Entries => _entries.AsReadOnly();
 
-    public DailyMenu(Guid id, DateOnly date, TimeOnly orderCutoff)
+    public DailyMenu(DateOnly date, TimeOnly orderCutoff)
     {
-        if (id == Guid.Empty)
-        {
-            throw new ArgumentException("Daily menu ID cannot be empty.");
-        }
-
         if (date == default)
         {
             throw new ArgumentException("A valid date is required.", nameof(date));
         }
 
-        Id = id;
+        Id = Guid.NewGuid();
         Date = date;
         OrderCutoff = orderCutoff;
         IsPublished = false;
@@ -155,7 +150,7 @@ public class DailyMenu
             var existing = _entries.FirstOrDefault(e => e.MenuItemId == menuItemId);
 
             if (existing is null)
-                _entries.Add(new DailyMenuEntry(Guid.NewGuid(), menuItemId, stock));
+                _entries.Add(new DailyMenuEntry(menuItemId, stock));
             else
                 existing.ChangeInitialStock(stock);
         }

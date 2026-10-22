@@ -8,21 +8,12 @@ public class MenuItemTests
     [Fact]
     public void Constructor_ShouldSetValues_AndTrimText()
     {
-        var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
+        var item = new MenuItem("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
 
-        var item = new MenuItem(id, "  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
-
-        Assert.Equal(id, item.Id);
+        Assert.NotEqual(Guid.Empty, item.Id);
         Assert.Equal("Ciorbă", item.Name);
         Assert.Equal("Cu smântână", item.Description);
         Assert.Equal(12.5m, item.Price);
-    }
-
-    [Fact]
-    public void Constructor_WithEmptyId_ShouldThrowException()
-    {
-        Assert.Throws<ArgumentException>(() =>
-            new MenuItem(Guid.Empty, "Ciorbă", "Desc", 10m, ["Ingredient"], []));
     }
 
     [Fact]
@@ -78,8 +69,6 @@ public class MenuItemTests
 
     private static MenuItem CreateItem()
     {
-        return new MenuItem(
-            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
-            "Original", "Desc", 10m, ["Ingredient"], []);
+        return new MenuItem("Original", "Desc", 10m, ["Ingredient"], []);
     }
 }
