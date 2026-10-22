@@ -9,7 +9,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- CRUD ----------
 
     [Fact]
-    public void Add_ThenGetById_ShouldReturnItem()
+    public void GivenNewItem_WhenAddedAndRetrievedById_ThenReturnsSameItem()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -19,7 +19,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Update_ExistingItem_ShouldReturnTrue_AndKeepNewState()
+    public void GivenExistingItem_WhenUpdated_ThenReturnsTrueAndKeepsNewState()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -32,7 +32,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Delete_ExistingItem_ShouldReturnTrue_AndRemoveIt()
+    public void GivenExistingItem_WhenDeleted_ThenReturnsTrueAndRemovesIt()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -43,7 +43,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnAllItems()
+    public void GivenRepositoryItems_WhenAllItemsAreRetrieved_ThenReturnsAllItems()
     {
         var repo = new InMemoryMenuItemRepository();
         repo.Add(CreateItem("A", 1));
@@ -55,7 +55,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- ID duplicat ----------
 
     [Fact]
-    public void Add_WithDuplicateId_ShouldReturnFalse_AndKeepOriginal()
+    public void GivenDuplicateId_WhenItemIsAdded_ThenReturnsFalseAndKeepsOriginal()
     {
         var repo = new InMemoryMenuItemRepository();
         var original = new MenuItem(
@@ -73,7 +73,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- resurse inexistente ----------
 
     [Fact]
-    public void GetById_WhenMissing_ShouldReturnNull()
+    public void GivenMissingId_WhenItemIsRetrievedById_ThenReturnsNull()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -81,7 +81,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Update_WhenMissing_ShouldReturnFalse_WithoutException()
+    public void GivenMissingItem_WhenUpdated_ThenReturnsFalseWithoutException()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -89,7 +89,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Delete_WhenMissing_ShouldReturnFalse_WithoutException()
+    public void GivenMissingItem_WhenDeleted_ThenReturnsFalseWithoutException()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -99,7 +99,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- snapshot ----------
 
     [Fact]
-    public void GetAll_ShouldReturnSnapshot_NotAffectedByLaterChanges()
+    public void GivenRepositoryChangesAfterRetrieval_WhenSnapshotIsInspected_ThenRemainsUnaffected()
     {
         var repo = new InMemoryMenuItemRepository();
         var first = CreateItem("A", 1);
@@ -118,7 +118,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- acces concurent ----------
 
     [Fact]
-    public void ConcurrentAdds_WithDistinctIds_ShouldAllSucceed()
+    public void GivenConcurrentAddsWithDistinctIds_WhenItemsAreAdded_ThenAllSucceed()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -128,7 +128,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void ConcurrentAdds_WithSameId_ExactlyOneShouldWin()
+    public void GivenConcurrentAddsWithSameId_WhenItemsAreAdded_ThenExactlyOneSucceeds()
     {
         var repo = new InMemoryMenuItemRepository();
         var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
@@ -148,7 +148,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void ConcurrentReadsAndWrites_ShouldNotThrow()
+    public void GivenConcurrentReadsAndWrites_WhenRepositoryIsAccessed_ThenNoExceptionIsThrown()
     {
         var repo = new InMemoryMenuItemRepository();
         var seed = Enumerable.Range(0, 50).Select(i => CreateItem(id: i + 1)).ToList();

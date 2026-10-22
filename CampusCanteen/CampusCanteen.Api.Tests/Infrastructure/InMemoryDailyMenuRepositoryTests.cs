@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
-    public void Add_RejectsDuplicateIdWithoutReplacingOriginal()
+    public void GivenExistingMenu_WhenAnotherMenuWithSameIdIsAdded_ThenRejectsDuplicateAndPreservesOriginal()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -16,7 +16,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public void Update_ReplacesExistingMenuButDoesNotInsertMissingMenu()
+    public void GivenExistingAndMissingMenus_WhenUpdated_ThenReplacesExistingButDoesNotInsertMissing()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -30,7 +30,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public void Delete_RemovesExistingMenuAndReturnsFalseWhenRepeated()
+    public void GivenExistingMenu_WhenDeletedRepeatedly_ThenRemovesItAndReturnsFalseForRepeat()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -42,7 +42,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ReturnsMembershipSnapshot()
+    public void GivenRepositoryContents_WhenAllMenusAreRetrieved_ThenReturnsMembershipSnapshot()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -57,7 +57,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public void Delete_ConcurrentRequests_OnlyOneSucceeds()
+    public void GivenConcurrentDeleteRequests_WhenMenuIsDeleted_ThenOnlyOneSucceeds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();

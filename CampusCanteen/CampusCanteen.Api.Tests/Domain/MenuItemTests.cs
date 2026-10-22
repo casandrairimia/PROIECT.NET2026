@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class MenuItemTests
 {
     [Fact]
-    public void Constructor_ShouldSetValues_AndTrimText()
+    public void GivenTextWithWhitespace_WhenConstructed_ThenTrimsTextAndSetsValues()
     {
         var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
 
@@ -19,14 +19,14 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyId_ShouldThrowException()
+    public void GivenEmptyId_WhenConstructed_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() =>
             new MenuItem(Guid.Empty, "Ciorbă", "Desc", 10m, ["Ingredient"], []));
     }
 
     [Fact]
-    public void UpdateDetails_ShouldChangeAllFields()
+    public void GivenValidDetails_WhenUpdated_ThenChangesAllFields()
     {
         var item = CreateItem();
 
@@ -38,7 +38,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_WithNullDescription_ShouldStoreEmptyString()
+    public void GivenNullDescription_WhenDetailsAreUpdated_ThenStoresEmptyString()
     {
         var item = CreateItem();
 
@@ -52,7 +52,7 @@ public class MenuItemTests
     [InlineData("   ", "d", 5)]
     [InlineData("ok", "d", 0)]
     [InlineData("ok", "d", -1)]
-    public void UpdateDetails_WithInvalidData_ShouldThrow_AndKeepState(
+    public void GivenInvalidDetails_WhenUpdated_ThenThrowsAndKeepsState(
         string name, string description, decimal price)
     {
         var item = CreateItem();
@@ -66,7 +66,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_WithTooLongName_ShouldThrowException()
+    public void GivenTooLongName_WhenDetailsAreUpdated_ThenThrowsArgumentException()
     {
         var item = CreateItem();
 

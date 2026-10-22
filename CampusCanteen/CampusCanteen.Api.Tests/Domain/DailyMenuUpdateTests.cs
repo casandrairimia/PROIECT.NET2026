@@ -5,7 +5,7 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class DailyMenuUpdateTests
 {
     [Fact]
-    public void UpdateMenu_UpdatesDateCutoffAndEntries()
+    public void GivenValidUpdate_WhenMenuIsUpdated_ThenUpdatesDateCutoffAndEntries()
     {
         var menu = CreateMenu();
         var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
@@ -24,7 +24,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_RemovesEntriesNotInUpdate()
+    public void GivenEntriesOmittedFromUpdate_WhenMenuIsUpdated_ThenRemovesThoseEntries()
     {
         var menu = CreateMenu();
         var firstItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
@@ -46,7 +46,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WithEmptyEntries_ClearsEntriesWhenMenuIsUnpublished()
+    public void GivenUnpublishedMenuAndEmptyEntries_WhenMenuIsUpdated_ThenClearsEntries()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -60,7 +60,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WithNullEntries_ThrowsArgumentNullException()
+    public void GivenNullEntries_WhenMenuIsUpdated_ThenThrowsArgumentNullException()
     {
         var menu = CreateMenu();
 
@@ -69,7 +69,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WithEmptyMenuItemId_ThrowsArgumentException()
+    public void GivenEmptyMenuItemId_WhenMenuIsUpdated_ThenThrowsArgumentException()
     {
         var menu = CreateMenu();
 
@@ -83,7 +83,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WithNegativeStock_ThrowsArgumentOutOfRangeException()
+    public void GivenNegativeStock_WhenMenuIsUpdated_ThenThrowsArgumentOutOfRangeException()
     {
         var menu = CreateMenu();
 
@@ -97,7 +97,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WithDuplicateMenuItem_ThrowsInvalidOperationException()
+    public void GivenDuplicateMenuItem_WhenMenuIsUpdated_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
         var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
@@ -112,7 +112,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WhenIncreasingStock_PreservesReservedPortions()
+    public void GivenIncreasedStock_WhenMenuIsUpdated_ThenPreservesReservedPortions()
     {
         var menu = CreateMenu();
         var entry = CreateEntry(stock: 20);
@@ -133,7 +133,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WhenNewStockEqualsReservedPortions_AllowsZeroAvailableStock()
+    public void GivenNewStockEqualToReservedPortions_WhenMenuIsUpdated_ThenAllowsZeroAvailableStock()
     {
         var menu = CreateMenu();
         var entry = CreateEntry(stock: 20);
@@ -153,7 +153,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_WhenNewStockIsBelowReservedPortions_ThrowsAndPreservesMenu()
+    public void GivenNewStockBelowReservedPortions_WhenMenuIsUpdated_ThenThrowsAndPreservesMenu()
     {
         var menu = CreateMenu();
         var entry = CreateEntry(stock: 20);
@@ -175,7 +175,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_CannotRemoveEntryWithReservedPortions()
+    public void GivenEntryWithReservedPortions_WhenMenuIsUpdatedWithoutEntry_ThenRejectsUpdate()
     {
         var menu = CreateMenu();
         var entry = CreateEntry(stock: 20);
@@ -194,7 +194,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_CannotRemoveEntriesFromPublishedMenu()
+    public void GivenPublishedMenu_WhenUpdatedWithoutEntries_ThenRejectsUpdate()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -208,7 +208,7 @@ public class DailyMenuUpdateTests
     }
 
     [Fact]
-    public void UpdateMenu_CannotChangeDateOfPublishedMenu()
+    public void GivenPublishedMenu_WhenDateIsChanged_ThenRejectsUpdate()
     {
         var menu = CreateMenu();
         var entry = CreateEntry();
