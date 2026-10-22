@@ -6,12 +6,14 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
-    public void Add_RejectsDuplicateIdWithoutReplacingOriginal()
+    public void Add_StoresMenusWithGeneratedIds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
         Assert.True(repository.Add(menu));
-        Assert.False(repository.Add(new DailyMenu(menu.Id, menu.Date.AddDays(1), menu.OrderCutoff)));
+        var other = new DailyMenu(menu.Date.AddDays(1), menu.OrderCutoff);
+        Assert.NotEqual(menu.Id, other.Id);
+        Assert.True(repository.Add(other));
         Assert.Same(menu, repository.GetById(menu.Id));
     }
 
@@ -23,10 +25,12 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.False(repository.Update(menu));
         Assert.Null(repository.GetById(menu.Id));
         repository.Add(menu);
-        var replacement = new DailyMenu(menu.Id, menu.Date.AddDays(1), menu.OrderCutoff);
+        menu.UpdateMenu(menu.Date.AddDays(1), menu.OrderCutoff,
+            menu.Entries.Select(entry => (entry.MenuItemId, entry.InitialStock)).ToArray());
 
-        Assert.True(repository.Update(replacement));
-        Assert.Same(replacement, repository.GetById(menu.Id));
+        Assert.True(repository.Update(menu));
+        Assert.Same(menu, repository.GetById(menu.Id));
+        Assert.Equal(menu.Date, repository.GetById(menu.Id)!.Date);
     }
 
     [Fact]
@@ -73,7 +77,6 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.Null(repository.GetById(menu.Id));
     }
 
-    private static DailyMenu CreateMenu(int id = 1) =>
-        new(Guid.Parse($"a17c4e92-6b35-4d81-9f20-7a3c5e8b{id:x4}"),
-            new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
+    private static DailyMenu CreateMenu(int offset = 0) =>
+        new(new DateOnly(2026, 10, 21).AddDays(offset), new TimeOnly(10, 0));
 }

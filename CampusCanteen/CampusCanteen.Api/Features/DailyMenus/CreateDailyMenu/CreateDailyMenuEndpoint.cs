@@ -15,7 +15,6 @@ public static class CreateDailyMenuEndpoint
         try
         {
             menu = new DailyMenu(
-                Guid.NewGuid(),
                 request.Date,
                 request.OrderCutoff
             );
