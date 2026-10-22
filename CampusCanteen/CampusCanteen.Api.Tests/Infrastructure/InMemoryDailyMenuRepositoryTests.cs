@@ -49,7 +49,7 @@ public class InMemoryDailyMenuRepositoryTests
         repository.Add(menu);
         var snapshot = repository.GetAll();
         repository.Delete(menu.Id);
-        repository.Add(CreateMenu());
+        repository.Add(CreateMenu(2));
 
         Assert.Single(snapshot);
         Assert.Same(menu, snapshot[0]);
@@ -73,6 +73,7 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.Null(repository.GetById(menu.Id));
     }
 
-    private static DailyMenu CreateMenu() =>
-        new(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
+    private static DailyMenu CreateMenu(int id = 1) =>
+        new(Guid.Parse($"a17c4e92-6b35-4d81-9f20-7a3c5e8b{id:x4}"),
+            new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
 }
