@@ -8,11 +8,8 @@ public sealed class OrderLine
     public decimal UnitPrice { get; private set; }
     public decimal Subtotal { get; private set; }
 
-    public OrderLine(Guid id, Guid dailyMenuEntryId, int quantity, decimal unitPrice)
+    public OrderLine(Guid dailyMenuEntryId, int quantity, decimal unitPrice)
     {
-        if (id == Guid.Empty)
-            throw new ArgumentException("Order line ID cannot be empty.", nameof(id));
-
         if (dailyMenuEntryId == Guid.Empty)
             throw new ArgumentException("Daily menu entry ID cannot be empty.", nameof(dailyMenuEntryId));
 
@@ -32,7 +29,7 @@ public sealed class OrderLine
             throw new ArgumentException("The order line total is too large.", nameof(unitPrice), ex);
         }
 
-        Id = id;
+        Id = Guid.NewGuid();
         DailyMenuEntryId = dailyMenuEntryId;
         Quantity = quantity;
         UnitPrice = unitPrice;

@@ -15,7 +15,6 @@ public static class CreateMenuItem
                 try
                 {
                     var item = new MenuItem(
-                        Guid.NewGuid(),
                         request.Title,
                         request.Description,
                         request.Price,

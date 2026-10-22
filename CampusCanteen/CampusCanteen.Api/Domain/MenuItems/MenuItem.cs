@@ -14,23 +14,17 @@ public sealed class MenuItem
     public IReadOnlyList<string> Allergens { get; }
 
     public MenuItem(
-        Guid id,
         string title,
         string? description,
         decimal price,
         string[] ingredients,
         string[] allergens)
     {
-        if (id == Guid.Empty)
-        {
-            throw new ArgumentException("Menu item ID cannot be empty.", nameof(id));
-        }
-
         var details = ValidateDetails(title, description, price);
         ValidateIngredients(ingredients);
         ValidateAllergens(allergens);
 
-        Id = id;
+        Id = Guid.NewGuid();
         Title = details.Title;
         Description = details.Description;
         Price = details.Price;

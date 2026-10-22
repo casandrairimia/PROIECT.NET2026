@@ -8,13 +8,8 @@ public sealed class DailyMenuEntry
     public int AvailableStock { get; private set; }
     public long Version { get; private set; }
 
-    public DailyMenuEntry(Guid id, Guid menuItemId, int initialStock)
+    public DailyMenuEntry(Guid menuItemId, int initialStock)
     {
-        if (id == Guid.Empty)
-        {
-            throw new ArgumentException("Entry ID cannot be empty.");
-        }
-
         if (menuItemId == Guid.Empty)
         {
             throw new ArgumentException("MenuItem ID cannot be empty.");
@@ -25,7 +20,7 @@ public sealed class DailyMenuEntry
             throw new ArgumentOutOfRangeException(nameof(initialStock));
         }
 
-        Id = id;
+        Id = Guid.NewGuid();
         MenuItemId = menuItemId;
         InitialStock = initialStock;
         AvailableStock = initialStock;
