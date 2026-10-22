@@ -1,0 +1,844 @@
+{
+  "info": {
+    "_postman_id": "4d30292e-9463-4e48-a5c2-1f4519d261e1",
+    "name": "CampusCanteen API",
+    "description": "CRUD smoke tests for menu items and daily menus. Run the collection in order against a fresh API process; the API uses in-memory repositories.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5045"
+    },
+    {
+      "key": "menuItemId",
+      "value": ""
+    },
+    {
+      "key": "unreferencedMenuItemId",
+      "value": ""
+    },
+    {
+      "key": "dailyMenuId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Menu items - Create",
+      "item": [
+        {
+          "name": "Create menu item - happy path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Soup\",\n  \"description\": \"Collection test item\",\n  \"price\": 12.50,\n  \"ingredients\": [\"vegetables\", \"water\"],\n  \"allergens\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created with 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Returns an ID and Location', function () { const body = pm.response.json(); pm.expect(body.id).to.be.a('string'); pm.expect(pm.response.headers.get('Location')).to.include(body.id); pm.collectionVariables.set('menuItemId', body.id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item - invalid title returns 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \" \",\n  \"description\": \"Invalid title\",\n  \"price\": 12.50,\n  \"ingredients\": [\"vegetables\"],\n  \"allergens\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid title is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item - non-positive price returns 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Invalid price item\",\n  \"description\": \"Price must be positive\",\n  \"price\": 0,\n  \"ingredients\": [\"vegetables\"],\n  \"allergens\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-positive price is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second menu item for delete happy path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Unreferenced Item\",\n  \"description\": \"Used to test deletion of an unreferenced item\",\n  \"price\": 4.25,\n  \"ingredients\": [\"flour\"],\n  \"allergens\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Second item created with 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Saves the second item ID', function () { pm.collectionVariables.set('unreferencedMenuItemId', pm.response.json().id); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Menu items - Get by ID",
+      "item": [
+        {
+          "name": "Get menu item - happy path",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{menuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 and the created item', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('menuItemId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu item - unknown ID returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown item returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu item - malformed ID returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/not-a-guid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Malformed ID returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Menu items - Get all",
+      "item": [
+        {
+          "name": "Get menu items - collection contains created item",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 with a list containing the created item', function () { pm.response.to.have.status(200); const items = pm.response.json(); pm.expect(items).to.be.an('array'); pm.expect(items.some(function (item) { return item.id === pm.collectionVariables.get('menuItemId'); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu items - valid empty Accept header value",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns JSON list with 200', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu items - response fields are present",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('List response contains item summary fields', function () { pm.response.to.have.status(200); const item = pm.response.json().find(function (value) { return value.id === pm.collectionVariables.get('menuItemId'); }); pm.expect(item).to.include.all.keys('id', 'name', 'description', 'price'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Menu items - Update",
+      "item": [
+        {
+          "name": "Update menu item - happy path",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Postman Soup\",\n  \"description\": \"Updated by collection\",\n  \"price\": 13.75\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/{{menuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Updated with 200 and new values', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.name).to.eql('Updated Postman Soup'); pm.expect(body.price).to.eql(13.75); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update menu item - unknown ID returns 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Missing\",\n  \"description\": \"Not found\",\n  \"price\": 5\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown item returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update menu item - invalid price returns 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid update\",\n  \"description\": \"Price must be positive\",\n  \"price\": -1\n}"
+            },
+            "url": "{{baseUrl}}/api/menu-items/{{menuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid price is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily menus - Create",
+      "item": [
+        {
+          "name": "Create daily menu - happy path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"orderCutoff\": \"10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created with 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Returns ID and Location', function () { const body = pm.response.json(); pm.expect(body.id).to.be.a('string'); pm.expect(pm.response.headers.get('Location')).to.include(body.id); pm.collectionVariables.set('dailyMenuId', body.id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create daily menu - default date returns 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"0001-01-01\",\n  \"orderCutoff\": \"10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Default date is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create daily menu - malformed date returns 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"not-a-date\",\n  \"orderCutoff\": \"10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Malformed date is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily menus - Get by ID",
+      "item": [
+        {
+          "name": "Get daily menu - happy path",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/{{dailyMenuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns the created menu with 200', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('dailyMenuId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get daily menu - unknown ID returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown menu returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get daily menu - malformed ID returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/not-a-guid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Malformed ID returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily menus - Get all",
+      "item": [
+        {
+          "name": "Get daily menus - collection contains created menu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 with a list containing the created menu', function () { pm.response.to.have.status(200); const menus = pm.response.json(); pm.expect(menus).to.be.an('array'); pm.expect(menus.some(function (menu) { return menu.id === pm.collectionVariables.get('dailyMenuId'); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get daily menus - valid Accept header",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns JSON list with 200', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get daily menus - entry list is included",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Menu summaries include entries', function () { pm.response.to.have.status(200); const menu = pm.response.json().find(function (value) { return value.id === pm.collectionVariables.get('dailyMenuId'); }); pm.expect(menu).to.have.property('entries').that.is.an('array'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily menus - Update",
+      "item": [
+        {
+          "name": "Update daily menu - add a valid menu item entry",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"initialStock\": 10\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/{{dailyMenuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Updated with 200 and linked item', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.entries).to.have.lengthOf(1); pm.expect(body.entries[0].menuItemId).to.eql(pm.collectionVariables.get('menuItemId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update daily menu - unknown ID returns 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown menu returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update daily menu - negative stock returns 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"initialStock\": -1\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/{{dailyMenuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Negative stock is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update daily menu - unknown menu item returns 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"00000000-0000-0000-0000-000000000001\",\n      \"initialStock\": 2\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/daily-menus/{{dailyMenuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown menu item is rejected', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Menu items - Delete (before menu cleanup)",
+      "item": [
+        {
+          "name": "Delete menu item - referenced item returns 400",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{menuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Referenced item cannot be deleted', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete menu item - unknown ID returns 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown item returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete menu item - unreferenced item returns 204",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{unreferencedMenuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unreferenced item is deleted with 204', function () { pm.response.to.have.status(204); pm.expect(pm.response.text()).to.eql(''); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete menu item - repeated deletion returns 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/menu-items/{{unreferencedMenuItemId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Repeated deletion returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Daily menus - Delete",
+      "item": [
+        {
+          "name": "Delete daily menu - unknown ID returns 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown menu returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete daily menu - malformed ID returns 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/not-a-guid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Malformed ID returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete daily menu - happy path",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/daily-menus/{{dailyMenuId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Menu is deleted with 204 and empty body', function () { pm.response.to.have.status(204); pm.expect(pm.response.text()).to.eql(''); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
