@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests;
 public class MenuItemTests
 {
     [Fact]
-    public void Constructor_WithValidData_PreservesAllValues()
+    public void GivenValidData_WhenCreatingMenuItem_ThenPreservesAllValues()
     {
         var item = new MenuItem("Pizza", "Pizza Margherita", 25.50m,
             ["Faina", "Mozzarella"], ["Gluten", "Lapte"]);
@@ -24,7 +24,7 @@ public class MenuItemTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t\n")]
-    public void Constructor_WithMissingTitle_ThrowsArgumentException(string? title)
+    public void GivenMissingTitle_WhenCreatingMenuItem_ThenThrowsArgumentException(string? title)
     {
         Assert.Throws<ArgumentException>(() => CreateItem(title: title!));
     }
@@ -32,26 +32,26 @@ public class MenuItemTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositivePrice_ThrowsArgumentException(int price)
+    public void GivenNonPositivePrice_WhenCreatingMenuItem_ThenThrowsArgumentException(int price)
     {
         Assert.Throws<ArgumentException>(() => CreateItem(price: price));
     }
 
     [Fact]
-    public void Constructor_WithSmallPositivePrice_AcceptsPrice()
+    public void GivenSmallPositivePrice_WhenCreatingMenuItem_ThenAcceptsPrice()
     {
         Assert.Equal(0.01m, CreateItem(price: 0.01m).Price);
     }
 
     [Fact]
-    public void Constructor_WithNullIngredients_ThrowsArgumentNullException()
+    public void GivenNullIngredients_WhenCreatingMenuItem_ThenThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new MenuItem(
             "Supa", "Supa de legume", 10m, null!, []));
     }
 
     [Fact]
-    public void Constructor_WithEmptyIngredients_ThrowsArgumentException()
+    public void GivenEmptyIngredients_WhenCreatingMenuItem_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             "Supa", "Supa de legume", 10m, [], []));
@@ -61,14 +61,14 @@ public class MenuItemTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithInvalidIngredient_ThrowsArgumentException(string? ingredient)
+    public void GivenInvalidIngredient_WhenCreatingMenuItem_ThenThrowsArgumentException(string? ingredient)
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], []));
     }
 
     [Fact]
-    public void Constructor_WithNullAllergens_ThrowsArgumentNullException()
+    public void GivenNullAllergens_WhenCreatingMenuItem_ThenThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new MenuItem(
             "Supa", "Supa de legume", 10m, ["Morcov"], null!));
@@ -78,20 +78,20 @@ public class MenuItemTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithInvalidAllergen_ThrowsArgumentException(string? allergen)
+    public void GivenInvalidAllergen_WhenCreatingMenuItem_ThenThrowsArgumentException(string? allergen)
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!]));
     }
 
     [Fact]
-    public void Constructor_WithEmptyAllergens_AcceptsItem()
+    public void GivenEmptyAllergens_WhenCreatingMenuItem_ThenAcceptsItem()
     {
         Assert.Empty(CreateItem().Allergens);
     }
 
     [Fact]
-    public void Constructor_CopiesInputArrays_ToPreventExternalChanges()
+    public void GivenInputArrays_WhenCreatingMenuItem_ThenCopiesArraysToPreventExternalChanges()
     {
         string[] ingredients = ["Faina"];
         string[] allergens = ["Gluten"];
@@ -105,7 +105,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Collections_RejectModificationThroughListInterface()
+    public void GivenMenuItemCollections_WhenModifyingThroughListInterface_ThenThrowsNotSupportedException()
     {
         var item = new MenuItem("Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]);
 
