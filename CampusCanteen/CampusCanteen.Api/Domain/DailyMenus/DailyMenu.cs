@@ -109,26 +109,26 @@ public class DailyMenu
     public void UpdateMenu(
         DateOnly date,
         TimeOnly orderCutoff,
-        IReadOnlyCollection<(Guid MenuItemId, int InitialStock)> entries)
+        IReadOnlyCollection<(Guid menuItemId, int initialStock)> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
 
         if (IsPublished && date != Date)
             throw new InvalidOperationException("Cannot change the date of a published menu.");
 
-        if (entries.Any(e => e.MenuItemId == Guid.Empty))
+        if (entries.Any(e => e.menuItemId == Guid.Empty))
             throw new ArgumentException("MenuItem ID cannot be empty.");
 
-        if (entries.Any(e => e.InitialStock < 0))
+        if (entries.Any(e => e.initialStock < 0))
             throw new ArgumentOutOfRangeException(nameof(entries), "Stock cannot be negative.");
 
-        if (entries.Select(e => e.MenuItemId).Distinct().Count() != entries.Count)
+        if (entries.Select(e => e.menuItemId).Distinct().Count() != entries.Count)
             throw new InvalidOperationException("The same menu item appears more than once.");
 
         if (IsPublished && entries.Count == 0)
             throw new InvalidOperationException("A published menu must have at least one entry.");
 
-        var desired = entries.ToDictionary(e => e.MenuItemId, e => e.InitialStock);
+        var desired = entries.ToDictionary(e => e.menuItemId, e => e.initialStock);
 
         foreach (var existing in _entries)
         {
