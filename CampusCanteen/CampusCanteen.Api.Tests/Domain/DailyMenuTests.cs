@@ -8,13 +8,12 @@ public class DailyMenuTests
     [Fact]
     public void Constructor_ShouldSetInitialValues()
     {
-        var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
         var date = new DateOnly(2026, 10, 20);
         var cutoff = new TimeOnly(10, 0);
 
-        var menu = new DailyMenu(id, date, cutoff);
+        var menu = new DailyMenu(date, cutoff);
 
-        Assert.Equal(id, menu.Id);
+        Assert.NotEqual(Guid.Empty, menu.Id);
         Assert.Equal(date, menu.Date);
         Assert.Equal(cutoff, menu.OrderCutoff);
         Assert.False(menu.IsPublished);
@@ -22,22 +21,10 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyId_ShouldThrowException()
-    {
-        Assert.Throws<ArgumentException>(() =>
-            new DailyMenu(
-                Guid.Empty,
-                new DateOnly(2026, 10, 20),
-                new TimeOnly(10, 0)
-            ));
-    }
-
-    [Fact]
     public void Constructor_WithDefaultDate_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(() =>
             new DailyMenu(
-                new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
                 default,
                 new TimeOnly(10, 0)
             ));
@@ -61,11 +48,9 @@ public class DailyMenuTests
         var menu = CreateMenu();
         var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
 
-        var firstEntry = new DailyMenuEntry(
-            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), menuItemId, 20);
+        var firstEntry = new DailyMenuEntry(menuItemId, 20);
 
-        var secondEntry = new DailyMenuEntry(
-            new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), menuItemId, 10);
+        var secondEntry = new DailyMenuEntry(menuItemId, 10);
 
         menu.AddEntry(firstEntry);
 
@@ -243,19 +228,11 @@ public class DailyMenuTests
 
     private static DailyMenu CreateMenu()
     {
-        return new DailyMenu(
-            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
-            new DateOnly(2026, 10, 20),
-            new TimeOnly(10, 0)
-        );
+        return new DailyMenu(new DateOnly(2026, 10, 20), new TimeOnly(10, 0));
     }
 
     private static DailyMenuEntry CreateEntry()
     {
-        return new DailyMenuEntry(
-            new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"),
-            new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"),
-            20
-        );
+        return new DailyMenuEntry(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20);
     }
 }
