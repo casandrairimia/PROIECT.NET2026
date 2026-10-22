@@ -8,8 +8,8 @@ public class DailyMenuEntryTests
     [Fact]
     public void Constructor_ShouldSetInitialValues()
     {
-        var entryId = Guid.NewGuid();
-        var menuItemId = Guid.NewGuid();
+        var entryId = new Guid("54df93dd-c9f5-4789-b7a9-5b01b77fbede");
+        var menuItemId = new Guid("b8c9d0e1-f2a3-44c5-86d7-e8f9a0b1c2d3");
 
         var entry = new DailyMenuEntry(entryId, menuItemId, 20);
 
@@ -24,21 +24,23 @@ public class DailyMenuEntryTests
     public void Constructor_WithEmptyEntryId_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(() =>
-            new DailyMenuEntry(Guid.Empty, Guid.NewGuid(), 20));
+            new DailyMenuEntry(Guid.Empty, new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), 20));
     }
 
     [Fact]
     public void Constructor_WithEmptyMenuItemId_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(() =>
-            new DailyMenuEntry(Guid.NewGuid(), Guid.Empty, 20));
+            new DailyMenuEntry(new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), Guid.Empty, 20));
     }
 
     [Fact]
     public void Constructor_WithNegativeStock_ShouldThrowException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new DailyMenuEntry(Guid.NewGuid(), Guid.NewGuid(), -1));
+            new DailyMenuEntry(
+                new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
+                new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), -1));
     }
 
     [Fact]
@@ -123,8 +125,8 @@ public class DailyMenuEntryTests
     private static DailyMenuEntry CreateEntry(int stock)
     {
         return new DailyMenuEntry(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
+            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
+            new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"),
             stock
         );
     }
