@@ -24,7 +24,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMenuItem_WhenExisting_Returns204WithEmptyBody()
+    public async Task GivenExistingMenuItem_WhenDeleteEndpointIsCalled_ThenReturns204WithEmptyBody()
     {
         var item = AddItem();
 
@@ -36,7 +36,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMenuItem_WhenMissing_Returns404()
+    public async Task GivenMissingMenuItem_WhenDeleteEndpointIsCalled_ThenReturns404()
     {
         var response = await _client.DeleteAsync("/api/menu-items/7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99");
 
@@ -46,7 +46,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMenuItem_WhenReferenced_Returns400AndPreservesBothResources()
+    public async Task GivenReferencedMenuItem_WhenDeleteEndpointIsCalled_ThenReturns400AndPreservesBothResources()
     {
         var item = AddItem();
         var menu = AddMenu(item.Id);
@@ -60,7 +60,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMenuItem_AfterReferencingMenuIsDeleted_Succeeds()
+    public async Task GivenReferencingMenuIsDeleted_WhenMenuItemIsDeleted_ThenDeletionSucceeds()
     {
         var item = AddItem();
         var menu = AddMenu(item.Id);
@@ -72,7 +72,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteMenuItem_ConcurrentRequests_OnlyOneReturns204()
+    public async Task GivenConcurrentDeleteRequests_WhenMenuItemIsDeleted_ThenOnlyOneReturns204()
     {
         var item = AddItem();
         var responses = await Task.WhenAll(
@@ -85,7 +85,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteDailyMenu_WhenExisting_RemovesMenuButPreservesCatalogItems()
+    public async Task GivenExistingDailyMenu_WhenDeleteEndpointIsCalled_ThenRemovesMenuAndPreservesCatalogItems()
     {
         var item = AddItem();
         var menu = AddMenu(item.Id);
@@ -100,7 +100,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteDailyMenu_WhenMissing_Returns404()
+    public async Task GivenMissingDailyMenu_WhenDeleteEndpointIsCalled_ThenReturns404()
     {
         var response = await _client.DeleteAsync("/api/daily-menus/7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99");
 
@@ -110,7 +110,7 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteDailyMenu_WhenRepeated_Returns404AfterFirstDeletion()
+    public async Task GivenDailyMenuAlreadyDeleted_WhenDeleteEndpointIsCalledAgain_ThenReturns404()
     {
         var menu = AddMenu();
         Assert.Equal(HttpStatusCode.NoContent,
@@ -122,14 +122,14 @@ public class DeleteEndpointsTests : IDisposable
     [Theory]
     [InlineData("menu-items")]
     [InlineData("daily-menus")]
-    public async Task Delete_WithMalformedId_Returns404RatherThanCrashing(string resource)
+    public async Task GivenMalformedResourceId_WhenDeleteEndpointIsCalled_ThenReturns404RatherThanCrashing(string resource)
     {
         Assert.Equal(HttpStatusCode.NotFound,
             (await _client.DeleteAsync($"/api/{resource}/not-a-guid")).StatusCode);
     }
 
     [Fact]
-    public async Task CreateThenDeleteDailyMenu_WorksThroughRegisteredRoutesAndSingletonRepository()
+    public async Task GivenDailyMenuCreatedThroughRegisteredRoute_WhenDeleted_ThenSingletonRepositoryReflectsDeletion()
     {
         var created = await _client.PostAsJsonAsync("/api/daily-menus/", new
         {

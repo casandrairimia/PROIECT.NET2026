@@ -5,7 +5,7 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class OrderLineTests
 {
     [Fact]
-    public void Constructor_StoresPriceSnapshotAndComputesSubtotal()
+    public void GivenValidLineData_WhenConstructed_ThenStoresPriceSnapshotAndComputesSubtotal()
     {
         var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
         var entryId = new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02");
@@ -21,7 +21,7 @@ public class OrderLineTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Constructor_WithEmptyIdentity_RejectsLine(bool emptyLineId)
+    public void GivenEmptyIdentity_WhenConstructed_ThenRejectsLine(bool emptyLineId)
     {
         Assert.Throws<ArgumentException>(() => new OrderLine(
             emptyLineId ? Guid.Empty : new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
@@ -31,7 +31,7 @@ public class OrderLineTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositiveQuantity_RejectsLine(int quantity)
+    public void GivenNonPositiveQuantity_WhenConstructed_ThenRejectsLine(int quantity)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new OrderLine(
@@ -42,7 +42,7 @@ public class OrderLineTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositivePrice_RejectsLine(int price)
+    public void GivenNonPositivePrice_WhenConstructed_ThenRejectsLine(int price)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new OrderLine(
@@ -51,7 +51,7 @@ public class OrderLineTests
     }
 
     [Fact]
-    public void Constructor_WithOverflowingSubtotal_RejectsLine()
+    public void GivenOverflowingSubtotal_WhenConstructed_ThenRejectsLine()
     {
         Assert.Throws<ArgumentException>(() =>
             new OrderLine(

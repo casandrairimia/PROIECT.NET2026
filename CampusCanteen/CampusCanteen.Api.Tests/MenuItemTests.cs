@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests;
 public class MenuItemTests
 {
     [Fact]
-    public void Constructor_WithValidData_PreservesAllValues()
+    public void GivenValidData_WhenConstructed_ThenPreservesAllValues()
     {
         var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
 
@@ -22,7 +22,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyId_ThrowsArgumentException()
+    public void GivenEmptyId_WhenConstructed_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() =>
             new MenuItem(Guid.Empty, "Pizza", "Pizza Margherita", 25.50m,
@@ -34,7 +34,7 @@ public class MenuItemTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t\n")]
-    public void Constructor_WithMissingTitle_ThrowsArgumentException(string? title)
+    public void GivenMissingTitle_WhenConstructed_ThenThrowsArgumentException(string? title)
     {
         Assert.Throws<ArgumentException>(() => CreateItem(title: title!));
     }
@@ -42,26 +42,26 @@ public class MenuItemTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositivePrice_ThrowsArgumentException(int price)
+    public void GivenNonPositivePrice_WhenConstructed_ThenThrowsArgumentException(int price)
     {
         Assert.Throws<ArgumentException>(() => CreateItem(price: price));
     }
 
     [Fact]
-    public void Constructor_WithSmallPositivePrice_AcceptsPrice()
+    public void GivenSmallPositivePrice_WhenConstructed_ThenAcceptsPrice()
     {
         Assert.Equal(0.01m, CreateItem(price: 0.01m).Price);
     }
 
     [Fact]
-    public void Constructor_WithNullIngredients_ThrowsArgumentNullException()
+    public void GivenNullIngredients_WhenConstructed_ThenThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new MenuItem(
             new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), "Supa", "Supa de legume", 10m, null!, []));
     }
 
     [Fact]
-    public void Constructor_WithEmptyIngredients_ThrowsArgumentException()
+    public void GivenEmptyIngredients_WhenConstructed_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), "Supa", "Supa de legume", 10m, [], []));
@@ -71,14 +71,14 @@ public class MenuItemTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithInvalidIngredient_ThrowsArgumentException(string? ingredient)
+    public void GivenInvalidIngredient_WhenConstructed_ThenThrowsArgumentException(string? ingredient)
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], []));
     }
 
     [Fact]
-    public void Constructor_WithNullAllergens_ThrowsArgumentNullException()
+    public void GivenNullAllergens_WhenConstructed_ThenThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new MenuItem(
             new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), "Supa", "Supa de legume", 10m, ["Morcov"], null!));
@@ -88,20 +88,20 @@ public class MenuItemTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithInvalidAllergen_ThrowsArgumentException(string? allergen)
+    public void GivenInvalidAllergen_WhenConstructed_ThenThrowsArgumentException(string? allergen)
     {
         Assert.Throws<ArgumentException>(() => new MenuItem(
             new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!]));
     }
 
     [Fact]
-    public void Constructor_WithEmptyAllergens_AcceptsItem()
+    public void GivenEmptyAllergens_WhenConstructed_ThenAcceptsItem()
     {
         Assert.Empty(CreateItem().Allergens);
     }
 
     [Fact]
-    public void Constructor_CopiesInputArrays_ToPreventExternalChanges()
+    public void GivenInputArrays_WhenConstructed_ThenCopiesThemToPreventExternalChanges()
     {
         string[] ingredients = ["Faina"];
         string[] allergens = ["Gluten"];
@@ -116,7 +116,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void Collections_RejectModificationThroughListInterface()
+    public void GivenMenuItemCollections_WhenModifiedThroughListInterface_ThenRejectModification()
     {
         var item = new MenuItem(new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
             "Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]);

@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class DailyMenuEntryTests
 {
     [Fact]
-    public void Constructor_ShouldSetInitialValues()
+    public void GivenValidEntryData_WhenConstructed_ThenSetsInitialValues()
     {
         var entryId = new Guid("54df93dd-c9f5-4789-b7a9-5b01b77fbede");
         var menuItemId = new Guid("b8c9d0e1-f2a3-44c5-86d7-e8f9a0b1c2d3");
@@ -21,21 +21,21 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyEntryId_ShouldThrowException()
+    public void GivenEmptyEntryId_WhenConstructed_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() =>
             new DailyMenuEntry(Guid.Empty, new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), 20));
     }
 
     [Fact]
-    public void Constructor_WithEmptyMenuItemId_ShouldThrowException()
+    public void GivenEmptyMenuItemId_WhenConstructed_ThenThrowsArgumentException()
     {
         Assert.Throws<ArgumentException>(() =>
             new DailyMenuEntry(new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"), Guid.Empty, 20));
     }
 
     [Fact]
-    public void Constructor_WithNegativeStock_ShouldThrowException()
+    public void GivenNegativeStock_WhenConstructed_ThenThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new DailyMenuEntry(
@@ -44,7 +44,7 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Reserve_ShouldDecreaseAvailableStock()
+    public void GivenSufficientStock_WhenPortionsAreReserved_ThenDecreasesAvailableStock()
     {
         var entry = CreateEntry(20);
 
@@ -56,7 +56,7 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Reserve_WhenStockIsInsufficient_ShouldThrowException()
+    public void GivenInsufficientStock_WhenPortionsAreReserved_ThenThrowsInvalidOperationException()
     {
         var entry = CreateEntry(20);
 
@@ -70,7 +70,7 @@ public class DailyMenuEntryTests
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]
-    public void Reserve_WithInvalidQuantity_ShouldThrowException(int quantity)
+    public void GivenInvalidQuantity_WhenPortionsAreReserved_ThenThrowsArgumentException(int quantity)
     {
         var entry = CreateEntry(20);
 
@@ -82,7 +82,7 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Release_ShouldIncreaseAvailableStock()
+    public void GivenReservedPortions_WhenReleased_ThenIncreasesAvailableStock()
     {
         var entry = CreateEntry(20);
         entry.Reserve(5);
@@ -95,7 +95,7 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Release_WhenQuantityExceedsReserved_ShouldThrowException()
+    public void GivenQuantityExceedingReservedPortions_WhenReleased_ThenThrowsInvalidOperationException()
     {
         var entry = CreateEntry(20);
         entry.Reserve(5);
@@ -110,7 +110,7 @@ public class DailyMenuEntryTests
     [Theory]
     [InlineData(0)]
     [InlineData(-2)]
-    public void Release_WithInvalidQuantity_ShouldThrowException(int quantity)
+    public void GivenInvalidQuantity_WhenPortionsAreReleased_ThenThrowsArgumentException(int quantity)
     {
         var entry = CreateEntry(20);
         entry.Reserve(5);
