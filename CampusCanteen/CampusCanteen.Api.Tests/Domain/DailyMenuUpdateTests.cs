@@ -8,7 +8,7 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_UpdatesDateCutoffAndEntries()
     {
         var menu = CreateMenu();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
         var entries = new[] { (menuItemId, 15) };
         var newDate = new DateOnly(2026, 10, 21);
         var newCutoff = new TimeOnly(11, 30);
@@ -27,8 +27,8 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_RemovesEntriesNotInUpdate()
     {
         var menu = CreateMenu();
-        var firstItemId = Guid.NewGuid();
-        var secondItemId = Guid.NewGuid();
+        var firstItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
+        var secondItemId = new Guid("5f8d2c71-a943-46e0-b135-9c7a4d6e8f04");
 
         menu.UpdateMenu(
             menu.Date,
@@ -91,7 +91,7 @@ public class DailyMenuUpdateTests
             menu.UpdateMenu(
                 menu.Date,
                 menu.OrderCutoff,
-                new[] { (Guid.NewGuid(), -1) }));
+                new[] { (new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), -1) }));
 
         Assert.Empty(menu.Entries);
     }
@@ -100,7 +100,7 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_WithDuplicateMenuItem_ThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
 
         Assert.Throws<InvalidOperationException>(() =>
             menu.UpdateMenu(
@@ -228,7 +228,7 @@ public class DailyMenuUpdateTests
     private static DailyMenu CreateMenu()
     {
         return new DailyMenu(
-            Guid.NewGuid(),
+            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
             new DateOnly(2026, 10, 20),
             new TimeOnly(10, 0));
     }
@@ -236,8 +236,8 @@ public class DailyMenuUpdateTests
     private static DailyMenuEntry CreateEntry(int stock = 20)
     {
         return new DailyMenuEntry(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
+            new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"),
+            new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"),
             stock);
     }
 }

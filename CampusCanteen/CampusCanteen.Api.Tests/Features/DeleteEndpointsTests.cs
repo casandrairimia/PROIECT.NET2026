@@ -38,7 +38,7 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteMenuItem_WhenMissing_Returns404()
     {
-        var response = await _client.DeleteAsync($"/api/menu-items/{Guid.NewGuid()}");
+        var response = await _client.DeleteAsync("/api/menu-items/7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("Menu item not found.",
@@ -102,7 +102,7 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteDailyMenu_WhenMissing_Returns404()
     {
-        var response = await _client.DeleteAsync($"/api/daily-menus/{Guid.NewGuid()}");
+        var response = await _client.DeleteAsync("/api/daily-menus/7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("Daily menu not found.",
@@ -148,16 +148,19 @@ public class DeleteEndpointsTests : IDisposable
 
     private MenuItem AddItem()
     {
-        var item = new MenuItem(Guid.NewGuid(), "Soup", "Vegetable soup", 12m, ["Ingredient"], []);
+        var item = new MenuItem(new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
+            "Soup", "Vegetable soup", 12m, ["Ingredient"], []);
         Assert.True(Items.Add(item));
         return item;
     }
 
     private DailyMenu AddMenu(Guid? itemId = null)
     {
-        var menu = new DailyMenu(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
+        var menu = new DailyMenu(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"),
+            new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
         if (itemId is not null)
-            menu.AddEntry(new DailyMenuEntry(Guid.NewGuid(), itemId.Value, 10));
+            menu.AddEntry(new DailyMenuEntry(
+                new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), itemId.Value, 10));
         Assert.True(Menus.Add(menu));
         return menu;
     }

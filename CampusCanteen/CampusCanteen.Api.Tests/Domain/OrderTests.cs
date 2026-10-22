@@ -11,7 +11,7 @@ public class OrderTests
     [Fact]
     public void Constructor_CreatesPlacedOrderAndSnapshotsLines()
     {
-        var lines = new List<OrderLine> { CreateLine(2, 12.5m), CreateLine(1, 8m) };
+        var lines = new List<OrderLine> { CreateLine(2, 12.5m, 10), CreateLine(1, 8m, 12) };
         var order = CreateOrder(lines: lines);
         lines.Clear();
 
@@ -29,7 +29,7 @@ public class OrderTests
     [InlineData(2)]
     public void Constructor_WithEmptyIdentity_RejectsOrder(int emptyIdIndex)
     {
-        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var ids = new[] { Id(1), Id(2), Id(3) };
         ids[emptyIdIndex] = Guid.Empty;
 
         Assert.Throws<ArgumentException>(() => new Order(ids[0], ids[1], ids[2], MenuDate,
@@ -51,18 +51,18 @@ public class OrderTests
     [Fact]
     public void Constructor_WithNullCollection_RejectsOrder()
     {
-        Assert.Throws<ArgumentNullException>(() => new Order(Guid.NewGuid(), Guid.NewGuid(),
-            Guid.NewGuid(), MenuDate, CreateWindow(), null!, CreateClock(), CampusZone));
+        Assert.Throws<ArgumentNullException>(() => new Order(Id(1), Id(2),
+            Id(3), MenuDate, CreateWindow(), null!, CreateClock(), CampusZone));
     }
 
     [Fact]
     public void Constructor_WithDuplicateMenuEntries_RejectsOrder()
     {
-        var entryId = Guid.NewGuid();
+        var entryId = Id(4);
         var lines = new[]
         {
-            new OrderLine(Guid.NewGuid(), entryId, 1, 10m),
-            new OrderLine(Guid.NewGuid(), entryId, 2, 10m)
+            new OrderLine(Id(5), entryId, 1, 10m),
+            new OrderLine(Id(6), entryId, 2, 10m)
         };
 
         Assert.Throws<ArgumentException>(() => CreateOrder(lines: lines));
@@ -71,11 +71,11 @@ public class OrderTests
     [Fact]
     public void Constructor_WithDuplicateLineIds_RejectsOrder()
     {
-        var lineId = Guid.NewGuid();
+        var lineId = Id(5);
         Assert.Throws<ArgumentException>(() => CreateOrder(lines:
         [
-            new OrderLine(lineId, Guid.NewGuid(), 1, 10m),
-            new OrderLine(lineId, Guid.NewGuid(), 1, 10m)
+            new OrderLine(lineId, Id(6), 1, 10m),
+            new OrderLine(lineId, Id(7), 1, 10m)
         ]));
     }
 
@@ -112,7 +112,7 @@ public class OrderTests
     public void Constructor_WithOverflowingTotal_RejectsOrder()
     {
         Assert.Throws<ArgumentException>(() => CreateOrder(lines:
-            [CreateLine(1, decimal.MaxValue), CreateLine(1, decimal.MaxValue)]));
+            [CreateLine(1, decimal.MaxValue, 10), CreateLine(1, decimal.MaxValue, 12)]));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class OrderTests
         var date = new DateOnly(2026, 10, day);
         var now = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(9, 0)), CampusZone);
         var pickupStart = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(12, 0)), CampusZone);
-        var order = new Order(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), date,
+        var order = new Order(Id(1), Id(2), Id(3), date,
             new PickupWindow(pickupStart, pickupStart.AddMinutes(15)), [CreateLine()],
             new ManualTimeProvider(now), CampusZone);
 
@@ -222,11 +222,13 @@ public class OrderTests
 
     private static Order CreateOrder(ManualTimeProvider? clock = null,
         IEnumerable<OrderLine>? lines = null, PickupWindow? window = null) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), MenuDate,
+        new(Id(1), Id(2), Id(3), MenuDate,
             window ?? CreateWindow(), lines ?? [CreateLine()], clock ?? CreateClock(), CampusZone);
 
-    private static OrderLine CreateLine(int quantity = 1, decimal price = 10m) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), quantity, price);
+    private static OrderLine CreateLine(int quantity = 1, decimal price = 10m, int id = 10) =>
+        new(Id(id), Id(id + 1), quantity, price);
+
+    private static Guid Id(int value) => Guid.Parse($"a17c4e92-6b35-4d81-9f20-7a3c5e8b{value:x4}");
 
     private static ManualTimeProvider CreateClock(int hour = 9, int minute = 0) =>
         new(new DateTimeOffset(2026, 10, 21, hour, minute, 0, TimeSpan.FromHours(3)));
