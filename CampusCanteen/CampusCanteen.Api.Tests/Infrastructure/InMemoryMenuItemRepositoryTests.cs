@@ -46,8 +46,8 @@ public class InMemoryMenuItemRepositoryTests
     public void GetAll_ShouldReturnAllItems()
     {
         var repo = new InMemoryMenuItemRepository();
-        repo.Add(CreateItem("A"));
-        repo.Add(CreateItem("B"));
+        repo.Add(CreateItem("A", 1));
+        repo.Add(CreateItem("B", 2));
 
         Assert.Equal(2, repo.GetAll().Count);
     }
@@ -58,7 +58,9 @@ public class InMemoryMenuItemRepositoryTests
     public void Add_WithDuplicateId_ShouldReturnFalse_AndKeepOriginal()
     {
         var repo = new InMemoryMenuItemRepository();
-        var original = new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []);
+        var original = new MenuItem(
+            new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01"),
+            "Original", "Desc", 10m, ["Ingredient"], []);
         var duplicate = new MenuItem(original.Id, "Duplicat", "Desc", 20m, ["Ingredient"], []);
 
         Assert.True(repo.Add(original));
@@ -75,7 +77,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.Null(repo.GetById(Guid.NewGuid()));
+        Assert.Null(repo.GetById(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99")));
     }
 
     [Fact]
@@ -91,7 +93,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.False(repo.Delete(Guid.NewGuid()));
+        Assert.False(repo.Delete(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99")));
     }
 
     // ---------- snapshot ----------
@@ -100,12 +102,12 @@ public class InMemoryMenuItemRepositoryTests
     public void GetAll_ShouldReturnSnapshot_NotAffectedByLaterChanges()
     {
         var repo = new InMemoryMenuItemRepository();
-        var first = CreateItem("A");
+        var first = CreateItem("A", 1);
         repo.Add(first);
 
         var snapshot = repo.GetAll();
 
-        repo.Add(CreateItem("B"));
+        repo.Add(CreateItem("B", 2));
         repo.Delete(first.Id);
 
         Assert.Single(snapshot);
@@ -120,7 +122,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Parallel.For(0, 1000, _ => Assert.True(repo.Add(CreateItem())));
+        Parallel.For(0, 1000, i => Assert.True(repo.Add(CreateItem(id: i + 1))));
 
         Assert.Equal(1000, repo.GetAll().Count);
     }
@@ -129,7 +131,7 @@ public class InMemoryMenuItemRepositoryTests
     public void ConcurrentAdds_WithSameId_ExactlyOneShouldWin()
     {
         var repo = new InMemoryMenuItemRepository();
-        var id = Guid.NewGuid();
+        var id = new Guid("a17c4e92-6b35-4d81-9f20-7a3c5e8b1d01");
         int wins = 0;
 
         Parallel.For(0, 200, i =>
@@ -149,7 +151,7 @@ public class InMemoryMenuItemRepositoryTests
     public void ConcurrentReadsAndWrites_ShouldNotThrow()
     {
         var repo = new InMemoryMenuItemRepository();
-        var seed = Enumerable.Range(0, 50).Select(_ => CreateItem()).ToList();
+        var seed = Enumerable.Range(0, 50).Select(i => CreateItem(id: i + 1)).ToList();
         seed.ForEach(i => repo.Add(i));
 
         var exception = Record.Exception(() => Parallel.For(0, 2000, n =>
@@ -171,8 +173,9 @@ public class InMemoryMenuItemRepositoryTests
         Assert.Null(exception);
     }
 
-    private static MenuItem CreateItem(string name = "Ciorbă de legume")
+    private static MenuItem CreateItem(string name = "Ciorbă de legume", int id = 1)
     {
-        return new MenuItem(Guid.NewGuid(), name, "Descriere", 12.5m, ["Ingredient"], []);
+        return new MenuItem(Guid.Parse($"c9b26a54-1d87-43f0-a6e2-5b8d0c7f{id:x4}"),
+            name, "Descriere", 12.5m, ["Ingredient"], []);
     }
 }
