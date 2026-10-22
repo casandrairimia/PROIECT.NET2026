@@ -6,7 +6,7 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class MenuItemTests
 {
     [Fact]
-    public void Constructor_ShouldSetValues_AndTrimText()
+    public void GivenPaddedText_WhenCreatingMenuItem_ThenTrimsTextAndSetsValues()
     {
         var item = new MenuItem("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
 
@@ -17,7 +17,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_ShouldChangeAllFields()
+    public void GivenMenuItem_WhenUpdatingDetails_ThenChangesAllFields()
     {
         var item = CreateItem();
 
@@ -29,7 +29,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_WithNullDescription_ShouldStoreEmptyString()
+    public void GivenNullDescription_WhenUpdatingMenuItem_ThenStoresEmptyString()
     {
         var item = CreateItem();
 
@@ -43,7 +43,7 @@ public class MenuItemTests
     [InlineData("   ", "d", 5)]
     [InlineData("ok", "d", 0)]
     [InlineData("ok", "d", -1)]
-    public void UpdateDetails_WithInvalidData_ShouldThrow_AndKeepState(
+    public void GivenInvalidData_WhenUpdatingMenuItem_ThenThrowsAndKeepsState(
         string name, string description, decimal price)
     {
         var item = CreateItem();
@@ -57,7 +57,7 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_WithTooLongName_ShouldThrowException()
+    public void GivenTooLongName_WhenUpdatingMenuItem_ThenThrowsArgumentException()
     {
         var item = CreateItem();
 
