@@ -52,10 +52,8 @@ public class InMemoryMenuItemRepositoryTests
         Assert.Equal(2, repo.GetAll().Count);
     }
 
-    // ---------- ID duplicat ----------
-
     [Fact]
-    public void Add_WithDuplicateId_ShouldReturnFalse_AndKeepOriginal()
+    public void Constructor_GeneratesDistinctIds()
     {
         var repo = new InMemoryMenuItemRepository();
         var original = MenuItem.Create(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []).Value!;
@@ -75,7 +73,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.Null(repo.GetById(Guid.NewGuid()));
+        Assert.Null(repo.GetById(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99")));
     }
 
     [Fact]
@@ -91,7 +89,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.False(repo.Delete(Guid.NewGuid()).IsSuccess);
+        Assert.False(repo.Delete(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99").IsSuccess);
     }
 
     // ---------- snapshot ----------
@@ -134,7 +132,7 @@ public class InMemoryMenuItemRepositoryTests
 
         Parallel.For(0, 200, i =>
         {
-            var item = MenuItem.Create(id, $"Item {i}", "Desc", 10m, ["Ingredient"], []).Value!;
+            var item = MenuItem.Create($"Item {i}", "Desc", 10m, ["Ingredient"], []).Value!;
             if (repo.Add(item).IsSuccess)
             {
                 Interlocked.Increment(ref wins);
@@ -149,7 +147,7 @@ public class InMemoryMenuItemRepositoryTests
     public void ConcurrentReadsAndWrites_ShouldNotThrow()
     {
         var repo = new InMemoryMenuItemRepository();
-        var seed = Enumerable.Range(0, 50).Select(_ => CreateItem()).ToList();
+        var seed = Enumerable.Range(0, 50).Select(i => CreateItem($"Item {i}")).ToList();
         seed.ForEach(i => repo.Add(i));
 
         var exception = Record.Exception(() => Parallel.For(0, 2000, n =>
@@ -173,6 +171,6 @@ public class InMemoryMenuItemRepositoryTests
 
     private static MenuItem CreateItem(string name = "Ciorbă de legume")
     {
-        return MenuItem.Create(Guid.NewGuid(), name, "Descriere", 12.5m, ["Ingredient"], []).Value!;
+        return MenuItem.Create(name, "Descriere", 12.5m, ["Ingredient"], []).Value!;
     }
 }

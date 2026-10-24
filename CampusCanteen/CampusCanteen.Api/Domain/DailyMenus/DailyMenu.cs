@@ -28,9 +28,9 @@ public class DailyMenu
         return Result<DailyMenu>.Success(new DailyMenu(id, date, orderCutoff));
     }
 
-    private DailyMenu(Guid id, DateOnly date, TimeOnly orderCutoff)
+    private DailyMenu(DateOnly date, TimeOnly orderCutoff)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         Date = date;
         OrderCutoff = orderCutoff;
         IsPublished = false;
@@ -118,7 +118,7 @@ public class DailyMenu
     public Result<bool> UpdateMenu(
         DateOnly date,
         TimeOnly orderCutoff,
-        IReadOnlyCollection<(Guid MenuItemId, int InitialStock)> entries)
+        IReadOnlyCollection<(Guid menuItemId, int initialStock)> entries)
     {
         if (entries is null)
             return Result<bool>.Failure(Error.Validation("DailyMenu.NullEntries", "entries is required."));
@@ -141,7 +141,7 @@ public class DailyMenu
         if (IsPublished && entries.Count == 0)
             return Result<bool>.Failure(Error.Conflict("DailyMenu.NoEntries", "A published menu must have at least one entry."));
 
-        var desired = entries.ToDictionary(e => e.MenuItemId, e => e.InitialStock);
+        var desired = entries.ToDictionary(e => e.menuItemId, e => e.initialStock);
 
         foreach (var existing in _entries)
         {
@@ -162,7 +162,7 @@ public class DailyMenu
             var existing = _entries.FirstOrDefault(e => e.MenuItemId == menuItemId);
             if (existing is null)
             {
-                var created = DailyMenuEntry.Create(Guid.NewGuid(), menuItemId, stock);
+                var created = DailyMenuEntry.Create(menuItemId, stock);
                 if (created.IsFailure)
                     return Result<bool>.Failure(created.Error);
                 additions.Add(created.Value);

@@ -32,7 +32,7 @@ public sealed class DailyMenuEntry
 
     private DailyMenuEntry(Guid id, Guid menuItemId, int initialStock)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         MenuItemId = menuItemId;
         InitialStock = initialStock;
         AvailableStock = initialStock;
