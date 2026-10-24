@@ -14,7 +14,7 @@ public class InMemoryMenuItemRepositoryTests
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
 
-        Assert.True(repo.Add(item));
+        Assert.True(repo.Add(item).IsSuccess);
         Assert.Same(item, repo.GetById(item.Id));
     }
 
@@ -27,7 +27,7 @@ public class InMemoryMenuItemRepositoryTests
 
         item.UpdateDetails("Ciorbă de burtă", "Nouă", 15m);
 
-        Assert.True(repo.Update(item));
+        Assert.True(repo.Update(item).IsSuccess);
         Assert.Equal("Ciorbă de burtă", repo.GetById(item.Id)!.Name);
     }
 
@@ -38,7 +38,7 @@ public class InMemoryMenuItemRepositoryTests
         var item = CreateItem();
         repo.Add(item);
 
-        Assert.True(repo.Delete(item.Id));
+        Assert.True(repo.Delete(item.Id).IsSuccess);
         Assert.Null(repo.GetById(item.Id));
     }
 
@@ -58,11 +58,11 @@ public class InMemoryMenuItemRepositoryTests
     public void Add_WithDuplicateId_ShouldReturnFalse_AndKeepOriginal()
     {
         var repo = new InMemoryMenuItemRepository();
-        var original = new MenuItem(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []);
-        var duplicate = new MenuItem(original.Id, "Duplicat", "Desc", 20m, ["Ingredient"], []);
+        var original = MenuItem.Create(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []).Value!;
+        var duplicate = MenuItem.Create(original.Id, "Duplicat", "Desc", 20m, ["Ingredient"], []).Value!;
 
-        Assert.True(repo.Add(original));
-        Assert.False(repo.Add(duplicate));
+        Assert.True(repo.Add(original).IsSuccess);
+        Assert.False(repo.Add(duplicate).IsSuccess);
 
         Assert.Single(repo.GetAll());
         Assert.Equal("Original", repo.GetById(original.Id)!.Name);
@@ -83,7 +83,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.False(repo.Update(CreateItem()));
+        Assert.False(repo.Update(CreateItem()).IsSuccess);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Assert.False(repo.Delete(Guid.NewGuid()));
+        Assert.False(repo.Delete(Guid.NewGuid()).IsSuccess);
     }
 
     // ---------- snapshot ----------
@@ -120,7 +120,7 @@ public class InMemoryMenuItemRepositoryTests
     {
         var repo = new InMemoryMenuItemRepository();
 
-        Parallel.For(0, 1000, _ => Assert.True(repo.Add(CreateItem())));
+        Parallel.For(0, 1000, _ => Assert.True(repo.Add(CreateItem()).IsSuccess));
 
         Assert.Equal(1000, repo.GetAll().Count);
     }
@@ -134,8 +134,8 @@ public class InMemoryMenuItemRepositoryTests
 
         Parallel.For(0, 200, i =>
         {
-            var item = new MenuItem(id, $"Item {i}", "Desc", 10m, ["Ingredient"], []);
-            if (repo.Add(item))
+            var item = MenuItem.Create(id, $"Item {i}", "Desc", 10m, ["Ingredient"], []).Value!;
+            if (repo.Add(item).IsSuccess)
             {
                 Interlocked.Increment(ref wins);
             }
@@ -173,6 +173,6 @@ public class InMemoryMenuItemRepositoryTests
 
     private static MenuItem CreateItem(string name = "Ciorbă de legume")
     {
-        return new MenuItem(Guid.NewGuid(), name, "Descriere", 12.5m, ["Ingredient"], []);
+        return MenuItem.Create(Guid.NewGuid(), name, "Descriere", 12.5m, ["Ingredient"], []).Value!;
     }
 }

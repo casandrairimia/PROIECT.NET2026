@@ -1,40 +1,39 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Infrastructure;
 
 public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 {
-    private readonly ConcurrentDictionary<Guid, DailyMenu> _menus = new();
+    private readonly ConcurrentDictionary<Guid, DailyMenu> _items = new();
 
-    public bool Add(DailyMenu menu)
+    public Result<bool> Add(DailyMenu menu)
     {
-        ArgumentNullException.ThrowIfNull(menu);
-        return _menus.TryAdd(menu.Id, menu);
+        if (menu is null)
+            return Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required."));
+        return _items.TryAdd(menu.Id, menu)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateId", "DailyMenu with this ID already exists."));
     }
 
-    public DailyMenu? GetById(Guid id) =>
-        _menus.TryGetValue(id, out var menu) ? menu : null;
+    public DailyMenu? GetById(Guid id) => _items.TryGetValue(id, out var item) ? item : null;
 
-    public IReadOnlyList<DailyMenu> GetAll() =>
-        _menus.Values
-            .OrderBy(menu => menu.Date)
-            .ToArray();
+    public IReadOnlyList<DailyMenu> GetAll() => _items.Values.OrderBy(menu => menu.Date).ToArray();
 
-    public bool Update(DailyMenu menu)
+    public Result<bool> Update(DailyMenu menu)
     {
-        ArgumentNullException.ThrowIfNull(menu);
-
-        while (_menus.TryGetValue(menu.Id, out var current))
+        if (menu is null)
+            return Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required."));
+        while (_items.TryGetValue(menu.Id, out var current))
         {
-            if (_menus.TryUpdate(menu.Id, menu, current))
-            {
-                return true;
-            }
+            if (_items.TryUpdate(menu.Id, menu, current))
+                return Result<bool>.Success(true);
         }
-
-        return false;
+        return Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
     }
 
-    public bool Delete(Guid id) => _menus.TryRemove(id, out _);
+    public Result<bool> Delete(Guid id) => _items.TryRemove(id, out _)
+        ? Result<bool>.Success(true)
+        : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
 }

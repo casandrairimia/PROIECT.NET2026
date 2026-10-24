@@ -5,11 +5,11 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class OrderLineTests
 {
     [Fact]
-    public void Constructor_StoresPriceSnapshotAndComputesSubtotal()
+    public void Create_StoresPriceSnapshotAndComputesSubtotal()
     {
         var id = Guid.NewGuid();
         var entryId = Guid.NewGuid();
-        var line = new OrderLine(id, entryId, 3, 12.50m);
+        var line = OrderLine.Create(id, entryId, 3, 12.50m).Value!;
 
         Assert.Equal(id, line.Id);
         Assert.Equal(entryId, line.DailyMenuEntryId);
@@ -21,35 +21,32 @@ public class OrderLineTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Constructor_WithEmptyIdentity_RejectsLine(bool emptyLineId)
+    public void Create_WithEmptyIdentity_RejectsLine(bool emptyLineId)
     {
-        Assert.Throws<ArgumentException>(() => new OrderLine(
+        Assert.True((OrderLine.Create(
             emptyLineId ? Guid.Empty : Guid.NewGuid(),
-            emptyLineId ? Guid.NewGuid() : Guid.Empty, 1, 10m));
+            emptyLineId ? Guid.NewGuid() : Guid.Empty, 1, 10m)).IsFailure);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositiveQuantity_RejectsLine(int quantity)
+    public void Create_WithNonPositiveQuantity_RejectsLine(int quantity)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new OrderLine(Guid.NewGuid(), Guid.NewGuid(), quantity, 10m));
+        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), quantity, 10m)).IsFailure);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositivePrice_RejectsLine(int price)
+    public void Create_WithNonPositivePrice_RejectsLine(int price)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new OrderLine(Guid.NewGuid(), Guid.NewGuid(), 1, price));
+        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), 1, price)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithOverflowingSubtotal_RejectsLine()
+    public void Create_WithOverflowingSubtotal_RejectsLine()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new OrderLine(Guid.NewGuid(), Guid.NewGuid(), 2, decimal.MaxValue));
+        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), 2, decimal.MaxValue)).IsFailure);
     }
 }
