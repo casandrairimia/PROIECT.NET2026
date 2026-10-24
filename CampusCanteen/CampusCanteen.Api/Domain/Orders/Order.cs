@@ -1,3 +1,5 @@
+using CampusCanteen.Api.Domain.Common;
+
 namespace CampusCanteen.Api.Domain.Orders;
 
 public sealed class Order
@@ -16,7 +18,7 @@ public sealed class Order
     public long Version { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines;
 
-    public Order(
+    public static Result<Order> Create(
         Guid id,
         Guid studentId,
         Guid dailyMenuId,
@@ -27,96 +29,123 @@ public sealed class Order
         TimeZoneInfo campusTimeZone)
     {
         if (id == Guid.Empty)
-            throw new ArgumentException("Order ID cannot be empty.", nameof(id));
+            return Result<Order>.Failure(Error.Validation("Order.EmptyId", "Order ID cannot be empty."));
         if (studentId == Guid.Empty)
-            throw new ArgumentException("Student ID cannot be empty.", nameof(studentId));
+            return Result<Order>.Failure(Error.Validation("Order.EmptyStudentId", "Student ID cannot be empty."));
         if (dailyMenuId == Guid.Empty)
-            throw new ArgumentException("Daily menu ID cannot be empty.", nameof(dailyMenuId));
+            return Result<Order>.Failure(Error.Validation("Order.EmptyDailyMenuId", "Daily menu ID cannot be empty."));
         if (menuDate == default)
-            throw new ArgumentException("A menu date is required.", nameof(menuDate));
+            return Result<Order>.Failure(Error.Validation("Order.InvalidDate", "A menu date is required."));
 
-        ArgumentNullException.ThrowIfNull(pickupWindow);
-        ArgumentNullException.ThrowIfNull(lines);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        ArgumentNullException.ThrowIfNull(campusTimeZone);
+        if (pickupWindow is null)
+            return Result<Order>.Failure(Error.Validation("Order.NullPickupWindow", "pickupWindow is required."));
+        if (lines is null)
+            return Result<Order>.Failure(Error.Validation("Order.NullLines", "lines is required."));
+        if (timeProvider is null)
+            return Result<Order>.Failure(Error.Validation("Order.NullTimeProvider", "timeProvider is required."));
+        if (campusTimeZone is null)
+            return Result<Order>.Failure(Error.Validation("Order.NullTimeZone", "campusTimeZone is required."));
 
         var snapshot = lines.ToList();
         if (snapshot.Count == 0 || snapshot.Any(line => line is null))
-            throw new ArgumentException("An order must contain at least one non-null line.", nameof(lines));
+            return Result<Order>.Failure(Error.Validation("Order.InvalidLines", "An order must contain at least one non-null line."));
         if (snapshot.Select(line => line.Id).Distinct().Count() != snapshot.Count)
-            throw new ArgumentException("Order line IDs must be unique within an order.", nameof(lines));
+            return Result<Order>.Failure(Error.Validation("Order.DuplicateLineIds", "Order line IDs must be unique within an order."));
         if (snapshot.Select(line => line.DailyMenuEntryId).Distinct().Count() != snapshot.Count)
-            throw new ArgumentException("Use one line per menu entry and increase its quantity instead.", nameof(lines));
+            return Result<Order>.Failure(Error.Validation("Order.DuplicateEntries", "Use one line per menu entry and increase its quantity instead."));
 
         var pickupStart = TimeZoneInfo.ConvertTime(pickupWindow.StartsAt, campusTimeZone);
         var pickupEnd = TimeZoneInfo.ConvertTime(pickupWindow.EndsAt, campusTimeZone);
         if (DateOnly.FromDateTime(pickupStart.DateTime) != menuDate ||
             DateOnly.FromDateTime(pickupEnd.DateTime) != menuDate)
-            throw new ArgumentException("The pickup window must fall on the menu date.", nameof(pickupWindow));
+            return Result<Order>.Failure(Error.Validation("Order.PickupDateMismatch", "The pickup window must fall on the menu date."));
 
         var cutoffLocal = menuDate.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Unspecified);
+        if (campusTimeZone.IsInvalidTime(cutoffLocal))
+            return Result<Order>.Failure(Error.Validation("Order.InvalidCutoff", "The cutoff time does not exist in the campus time zone."));
+        var cutoffUtcTicks = cutoffLocal.Ticks - campusTimeZone.GetUtcOffset(cutoffLocal).Ticks;
+        if (cutoffUtcTicks < DateTime.MinValue.Ticks || cutoffUtcTicks > DateTime.MaxValue.Ticks)
+            return Result<Order>.Failure(Error.Validation("Order.InvalidCutoff", "The cutoff time is outside the supported date range."));
         var deadline = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(cutoffLocal, campusTimeZone));
         var now = timeProvider.GetUtcNow();
         var campusNow = TimeZoneInfo.ConvertTime(now, campusTimeZone);
         if (DateOnly.FromDateTime(campusNow.DateTime) != menuDate || now >= deadline)
-            throw new InvalidOperationException("Orders can be placed only on the menu date before 10:00 campus time.");
+            return Result<Order>.Failure(Error.Conflict("Order.OrderingClosed", "Orders can be placed only on the menu date before 10:00 campus time."));
         if (pickupWindow.StartsAt < now)
-            throw new ArgumentException("The pickup window cannot start in the past.", nameof(pickupWindow));
+            return Result<Order>.Failure(Error.Validation("Order.PickupInPast", "The pickup window cannot start in the past."));
 
-        decimal total;
-        try
+        decimal total = 0;
+        foreach (var line in snapshot)
         {
-            total = snapshot.Sum(line => line.Subtotal);
-        }
-        catch (OverflowException ex)
-        {
-            throw new ArgumentException("The order total is too large.", nameof(lines), ex);
+            if (line.Subtotal > decimal.MaxValue - total)
+                return Result<Order>.Failure(Error.Validation("Order.TotalTooLarge", "The order total is too large."));
+            total += line.Subtotal;
         }
 
+        return Result<Order>.Success(new Order(id, studentId, dailyMenuId, menuDate,
+            pickupWindow, snapshot.AsReadOnly(), now, deadline, total));
+    }
+
+    private Order(Guid id, Guid studentId, Guid dailyMenuId, DateOnly menuDate,
+        PickupWindow pickupWindow, IReadOnlyList<OrderLine> lines, DateTimeOffset placedAt,
+        DateTimeOffset cancellationDeadline, decimal total)
+    {
         Id = id;
         StudentId = studentId;
         DailyMenuId = dailyMenuId;
         MenuDate = menuDate;
         PickupWindow = pickupWindow;
-        _lines = snapshot.AsReadOnly();
-        PlacedAt = now;
-        CancellationDeadline = deadline;
+        _lines = lines;
+        PlacedAt = placedAt;
+        CancellationDeadline = cancellationDeadline;
         TotalPrice = total;
         Status = OrderStatus.Placed;
     }
 
-    public void Cancel(TimeProvider timeProvider)
+    public Result<bool> Cancel(TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        EnsurePlaced();
+        if (timeProvider is null)
+            return Result<bool>.Failure(Error.Validation("Order.NullTimeProvider", "timeProvider is required."));
+        var placed = EnsurePlaced();
+        if (placed.IsFailure)
+            return placed;
         if (timeProvider.GetUtcNow() >= CancellationDeadline)
-            throw new InvalidOperationException("Orders can only be cancelled before 10:00 on the menu date.");
+            return Result<bool>.Failure(Error.Conflict("Order.CancellationClosed", "Orders can only be cancelled before 10:00 on the menu date."));
 
         Status = OrderStatus.Cancelled;
         Version++;
+        return Result<bool>.Success(true);
     }
 
-    public void MarkPickedUp()
+    public Result<bool> MarkPickedUp()
     {
-        EnsurePlaced();
+        var placed = EnsurePlaced();
+        if (placed.IsFailure)
+            return placed;
         Status = OrderStatus.PickedUp;
         Version++;
+        return Result<bool>.Success(true);
     }
 
-    public void MarkNoShow(TimeProvider timeProvider)
+    public Result<bool> MarkNoShow(TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        EnsurePlaced();
+        if (timeProvider is null)
+            return Result<bool>.Failure(Error.Validation("Order.NullTimeProvider", "timeProvider is required."));
+        var placed = EnsurePlaced();
+        if (placed.IsFailure)
+            return placed;
         if (timeProvider.GetUtcNow() < PickupWindow.EndsAt)
-            throw new InvalidOperationException("An order can be marked as no-show only after its pickup window ends.");
+            return Result<bool>.Failure(Error.Conflict("Order.PickupNotEnded", "An order can be marked as no-show only after its pickup window ends."));
 
         Status = OrderStatus.NoShow;
         Version++;
+        return Result<bool>.Success(true);
     }
 
-    private void EnsurePlaced()
+    private Result<bool> EnsurePlaced()
     {
         if (Status != OrderStatus.Placed)
-            throw new InvalidOperationException("Only a placed order can change status.");
+            return Result<bool>.Failure(Error.Conflict("Order.InvalidStatus", "Only a placed order can change status."));
+        return Result<bool>.Success(true);
     }
 }

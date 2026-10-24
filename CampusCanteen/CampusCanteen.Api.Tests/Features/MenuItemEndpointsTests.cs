@@ -1,0 +1,74 @@
+using System.Net;
+using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
+using CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CampusCanteen.Api.Tests.Features;
+
+public class MenuItemEndpointsTests : IDisposable
+{
+    private readonly WebApplicationFactory<Program> _factory = new();
+    private readonly HttpClient _client;
+
+    public MenuItemEndpointsTests()
+    {
+        _client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+    }
+
+    [Fact]
+    public async Task Create_WithValidDetails_PersistsNormalizedItem()
+    {
+        var response = await _client.PostAsJsonAsync("/api/menu-items/",
+            new CreateMenuItemRequest("  Soup  ", "  Vegetable soup  ", 12.345m, ["Carrot"], []));
+
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        var created = await response.Content.ReadFromJsonAsync<CreateMenuItemResponse>();
+        Assert.NotNull(created);
+        Assert.Equal($"/api/menu-items/{created.Id}", response.Headers.Location!.OriginalString);
+        var item = await _client.GetFromJsonAsync<GetMenuItemByIdResponse>(response.Headers.Location);
+        Assert.NotNull(item);
+        Assert.Equal("Soup", item.Title);
+        Assert.Equal("Vegetable soup", item.Description);
+        Assert.Equal(12.34m, item.Price);
+    }
+
+    [Fact]
+    public async Task Create_WithInvalidDetails_Returns400WithoutPersistingItem()
+    {
+        var response = await _client.PostAsJsonAsync("/api/menu-items/",
+            new CreateMenuItemRequest("Soup", "Description", 0m, ["Carrot"], []));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Price must be greater than zero.", await response.Content.ReadFromJsonAsync<string>());
+        Assert.Empty(_factory.Services.GetRequiredService<IMenuItemRepository>().GetAll());
+    }
+
+    [Fact]
+    public async Task Update_WithInvalidDetails_Returns400AndPreservesOriginalState()
+    {
+        var repository = _factory.Services.GetRequiredService<IMenuItemRepository>();
+        var item = MenuItem.Create(Guid.NewGuid(), "Soup", "Original", 12m, ["Carrot"], []).Value!;
+        Assert.True(repository.Add(item).IsSuccess);
+
+        var response = await _client.PutAsJsonAsync($"/api/menu-items/{item.Id}",
+            new { Name = "Changed", Description = "Changed", Price = 0m });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var stored = repository.GetById(item.Id)!;
+        Assert.Equal("Soup", stored.Name);
+        Assert.Equal("Original", stored.Description);
+        Assert.Equal(12m, stored.Price);
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+    }
+}

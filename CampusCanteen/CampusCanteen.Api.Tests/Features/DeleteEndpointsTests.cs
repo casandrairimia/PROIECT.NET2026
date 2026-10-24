@@ -148,17 +148,17 @@ public class DeleteEndpointsTests : IDisposable
 
     private MenuItem AddItem()
     {
-        var item = new MenuItem(Guid.NewGuid(), "Soup", "Vegetable soup", 12m, ["Ingredient"], []);
-        Assert.True(Items.Add(item));
+        var item = MenuItem.Create(Guid.NewGuid(), "Soup", "Vegetable soup", 12m, ["Ingredient"], []).Value!;
+        Assert.True(Items.Add(item).IsSuccess);
         return item;
     }
 
     private DailyMenu AddMenu(Guid? itemId = null)
     {
-        var menu = new DailyMenu(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0));
+        var menu = DailyMenu.Create(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value!;
         if (itemId is not null)
-            menu.AddEntry(new DailyMenuEntry(Guid.NewGuid(), itemId.Value, 10));
-        Assert.True(Menus.Add(menu));
+            menu.AddEntry(DailyMenuEntry.Create(Guid.NewGuid(), itemId.Value!, 10).Value!);
+        Assert.True(Menus.Add(menu).IsSuccess);
         return menu;
     }
 

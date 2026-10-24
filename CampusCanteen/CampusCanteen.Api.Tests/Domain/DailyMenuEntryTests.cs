@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.DailyMenus;
 using Xunit;
 
 namespace CampusCanteen.Api.Tests.Domain;
@@ -6,12 +6,12 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class DailyMenuEntryTests
 {
     [Fact]
-    public void Constructor_ShouldSetInitialValues()
+    public void Create_ShouldSetInitialValues()
     {
         var entryId = Guid.NewGuid();
         var menuItemId = Guid.NewGuid();
 
-        var entry = new DailyMenuEntry(entryId, menuItemId, 20);
+        var entry = DailyMenuEntry.Create(entryId, menuItemId, 20).Value!;
 
         Assert.Equal(entryId, entry.Id);
         Assert.Equal(menuItemId, entry.MenuItemId);
@@ -21,24 +21,21 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyEntryId_ShouldThrowException()
+    public void Create_WithEmptyEntryId_ShouldReturnFailure()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new DailyMenuEntry(Guid.Empty, Guid.NewGuid(), 20));
+        Assert.True((DailyMenuEntry.Create(Guid.Empty, Guid.NewGuid(), 20)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithEmptyMenuItemId_ShouldThrowException()
+    public void Create_WithEmptyMenuItemId_ShouldReturnFailure()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new DailyMenuEntry(Guid.NewGuid(), Guid.Empty, 20));
+        Assert.True((DailyMenuEntry.Create(Guid.NewGuid(), Guid.Empty, 20)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithNegativeStock_ShouldThrowException()
+    public void Create_WithNegativeStock_ShouldReturnFailure()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new DailyMenuEntry(Guid.NewGuid(), Guid.NewGuid(), -1));
+        Assert.True((DailyMenuEntry.Create(Guid.NewGuid(), Guid.NewGuid(), -1)).IsFailure);
     }
 
     [Fact]
@@ -54,12 +51,11 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Reserve_WhenStockIsInsufficient_ShouldThrowException()
+    public void Reserve_WhenStockIsInsufficient_ShouldReturnFailure()
     {
         var entry = CreateEntry(20);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            entry.Reserve(25));
+        Assert.True((entry.Reserve(25)).IsFailure);
 
         Assert.Equal(20, entry.AvailableStock);
         Assert.Equal(0, entry.Version);
@@ -68,12 +64,11 @@ public class DailyMenuEntryTests
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]
-    public void Reserve_WithInvalidQuantity_ShouldThrowException(int quantity)
+    public void Reserve_WithInvalidQuantity_ShouldReturnFailure(int quantity)
     {
         var entry = CreateEntry(20);
 
-        Assert.Throws<ArgumentException>(() =>
-            entry.Reserve(quantity));
+        Assert.True((entry.Reserve(quantity)).IsFailure);
 
         Assert.Equal(20, entry.AvailableStock);
         Assert.Equal(0, entry.Version);
@@ -93,13 +88,12 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Release_WhenQuantityExceedsReserved_ShouldThrowException()
+    public void Release_WhenQuantityExceedsReserved_ShouldReturnFailure()
     {
         var entry = CreateEntry(20);
         entry.Reserve(5);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            entry.Release(8));
+        Assert.True((entry.Release(8)).IsFailure);
 
         Assert.Equal(15, entry.AvailableStock);
         Assert.Equal(1, entry.Version);
@@ -108,13 +102,12 @@ public class DailyMenuEntryTests
     [Theory]
     [InlineData(0)]
     [InlineData(-2)]
-    public void Release_WithInvalidQuantity_ShouldThrowException(int quantity)
+    public void Release_WithInvalidQuantity_ShouldReturnFailure(int quantity)
     {
         var entry = CreateEntry(20);
         entry.Reserve(5);
 
-        Assert.Throws<ArgumentException>(() =>
-            entry.Release(quantity));
+        Assert.True((entry.Release(quantity)).IsFailure);
 
         Assert.Equal(15, entry.AvailableStock);
         Assert.Equal(1, entry.Version);
@@ -122,10 +115,10 @@ public class DailyMenuEntryTests
 
     private static DailyMenuEntry CreateEntry(int stock)
     {
-        return new DailyMenuEntry(
+        return DailyMenuEntry.Create(
             Guid.NewGuid(),
             Guid.NewGuid(),
             stock
-        );
+        ).Value!;
     }
 }
