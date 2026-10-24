@@ -8,13 +8,12 @@ public class DailyMenuTests
     [Fact]
     public void Create_ShouldSetInitialValues()
     {
-        var id = Guid.NewGuid();
         var date = new DateOnly(2026, 10, 20);
         var cutoff = new TimeOnly(10, 0);
 
         var menu = DailyMenu.Create(id, date, cutoff).Value!;
 
-        Assert.Equal(id, menu.Id);
+        Assert.NotEqual(Guid.Empty, menu.Id);
         Assert.Equal(date, menu.Date);
         Assert.Equal(cutoff, menu.OrderCutoff);
         Assert.False(menu.IsPublished);
@@ -57,7 +56,7 @@ public class DailyMenuTests
     public void AddEntry_WithDuplicateMenuItem_ShouldReturnFailure()
     {
         var menu = CreateMenu();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
 
         var firstEntry = DailyMenuEntry.Create(
             Guid.NewGuid(), menuItemId, 20).Value!;

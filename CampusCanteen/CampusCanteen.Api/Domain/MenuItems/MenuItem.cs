@@ -33,13 +33,13 @@ public sealed class MenuItem
     }
 
     public static Result<MenuItem> Create(
-        Guid id,
         string title,
         string? description,
         decimal price,
         string[]? ingredients,
         string[]? allergens)
     {
+        Guid id = Guid.NewGuid();
         if (id == Guid.Empty)
         {
             return Result<MenuItem>.Failure(

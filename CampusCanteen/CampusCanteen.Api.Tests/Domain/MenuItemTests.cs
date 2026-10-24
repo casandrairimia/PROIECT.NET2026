@@ -8,12 +8,10 @@ public class MenuItemTests
     [Fact]
     public void Create_ShouldSetValues_AndTrimText()
     {
-        var id = Guid.NewGuid();
-
-        var item = MenuItem.Create(id, "  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
+        var item = MenuItem.Create("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
 
         Assert.True(item.IsSuccess);
-        Assert.Equal(id, item.Value!.Id);
+        Assert.Equal(Guid.Empty, item.Value!.Id);
         Assert.Equal("Ciorbă", item.Value!.Name);
         Assert.Equal("Cu smântână", item.Value!.Description);
         Assert.Equal(12.5m, item.Value!.Price);
@@ -80,6 +78,6 @@ public class MenuItemTests
 
     private static MenuItem CreateItem()
     {
-        return MenuItem.Create(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []).Value!;
+        return MenuItem.Create( "Original", "Desc", 10m, ["Ingredient"], []).Value!;
     }
 }

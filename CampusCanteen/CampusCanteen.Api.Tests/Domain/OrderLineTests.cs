@@ -7,11 +7,10 @@ public class OrderLineTests
     [Fact]
     public void Create_StoresPriceSnapshotAndComputesSubtotal()
     {
-        var id = Guid.NewGuid();
-        var entryId = Guid.NewGuid();
+        var entryId = new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02");
         var line = OrderLine.Create(id, entryId, 3, 12.50m).Value!;
 
-        Assert.Equal(id, line.Id);
+        Assert.NotEqual(Guid.Empty, line.Id);
         Assert.Equal(entryId, line.DailyMenuEntryId);
         Assert.Equal(3, line.Quantity);
         Assert.Equal(12.50m, line.UnitPrice);
@@ -33,7 +32,7 @@ public class OrderLineTests
     [InlineData(-1)]
     public void Create_WithNonPositiveQuantity_RejectsLine(int quantity)
     {
-        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), quantity, 10m)).IsFailure);
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), quantity, 10m)).IsFailure);
     }
 
     [Theory]
@@ -41,12 +40,12 @@ public class OrderLineTests
     [InlineData(-1)]
     public void Create_WithNonPositivePrice_RejectsLine(int price)
     {
-        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), 1, price)).IsFailure);
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), 1, price)).IsFailure);
     }
 
     [Fact]
     public void Create_WithOverflowingSubtotal_RejectsLine()
     {
-        Assert.True((OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), 2, decimal.MaxValue)).IsFailure);
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02")) 2, decimal.MaxValue)).IsFailure);
     }
 }

@@ -8,7 +8,7 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_UpdatesDateCutoffAndEntries()
     {
         var menu = CreateMenu();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
         var entries = new[] { (menuItemId, 15) };
         var newDate = new DateOnly(2026, 10, 21);
         var newCutoff = new TimeOnly(11, 30);
@@ -27,8 +27,8 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_RemovesEntriesNotInUpdate()
     {
         var menu = CreateMenu();
-        var firstItemId = Guid.NewGuid();
-        var secondItemId = Guid.NewGuid();
+        var firstItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
+        var secondItemId = new Guid("5f8d2c71-a943-46e0-b135-9c7a4d6e8f04");
 
         menu.UpdateMenu(
             menu.Date,
@@ -88,7 +88,7 @@ public class DailyMenuUpdateTests
         Assert.True((menu.UpdateMenu(
                 menu.Date,
                 menu.OrderCutoff,
-                new[] { (Guid.NewGuid(), -1) })).IsFailure);
+                new[] { (new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), -1) }));
 
         Assert.Empty(menu.Entries);
     }
@@ -97,7 +97,7 @@ public class DailyMenuUpdateTests
     public void UpdateMenu_WithDuplicateMenuItem_ReturnsFailure()
     {
         var menu = CreateMenu();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
 
         Assert.True((menu.UpdateMenu(
                 menu.Date,
@@ -227,9 +227,6 @@ public class DailyMenuUpdateTests
 
     private static DailyMenuEntry CreateEntry(int stock = 20)
     {
-        return DailyMenuEntry.Create(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            stock).Value!;
+        return new DailyMenuEntry(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), stock);
     }
 }

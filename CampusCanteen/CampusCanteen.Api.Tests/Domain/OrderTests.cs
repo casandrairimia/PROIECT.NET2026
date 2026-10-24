@@ -12,11 +12,12 @@ public class OrderTests
     [Fact]
     public void Create_CreatesPlacedOrderAndSnapshotsLines()
     {
-        var lines = new List<OrderLine> { CreateLine(2, 12.5m), CreateLine(1, 8m) };
+        var lines = new List<OrderLine> { CreateLine(2, 12.5m, 10), CreateLine(1, 8m, 12) };
         var order = CreateOrder(lines: lines);
         lines.Clear();
 
         Assert.Equal(OrderStatus.Placed, order.Status);
+        Assert.NotEqual(Guid.Empty, order.Id);
         Assert.Equal(0, order.Version);
         Assert.Equal(MenuDate, order.MenuDate);
         Assert.Equal(33m, order.TotalPrice);
@@ -25,15 +26,14 @@ public class OrderTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     public void Create_WithEmptyIdentity_RejectsOrder(int emptyIdIndex)
     {
-        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var ids = new[] { Id(1), Id(2), Id(3) };
         ids[emptyIdIndex] = Guid.Empty;
 
-        Assert.True((Order.Create(ids[0], ids[1], ids[2], MenuDate,
+        Assert.True((Order.Create( ids[1], ids[2], MenuDate,
             CreateWindow(), [CreateLine()], CreateClock(), CampusZone)).IsFailure);
     }
 
@@ -52,18 +52,18 @@ public class OrderTests
     [Fact]
     public void Create_WithNullCollection_RejectsOrder()
     {
-        Assert.True((Order.Create(Guid.NewGuid(), Guid.NewGuid(),
-            Guid.NewGuid(), MenuDate, CreateWindow(), null!, CreateClock(), CampusZone)).IsFailure);
+        Assert.True((Order.Create(Id(2),
+            Id(3), MenuDate, CreateWindow(), null!, CreateClock(), CampusZone)).IsFailure);
     }
 
     [Fact]
     public void Create_WithDuplicateMenuEntries_RejectsOrder()
     {
-        var entryId = Guid.NewGuid();
+        var entryId = Id(4);
         var lines = new[]
         {
-            OrderLine.Create(Guid.NewGuid(), entryId, 1, 10m).Value!,
-            OrderLine.Create(Guid.NewGuid(), entryId, 2, 10m).Value!
+            OrderLine.Create(entryId, 1, 10m).Value!,
+            OrderLine.Create(entryId, 2, 10m).Value!
         };
 
         Assert.True((CreateOrderResult(lines: lines)).IsFailure);
@@ -75,8 +75,8 @@ public class OrderTests
         var lineId = Guid.NewGuid();
         Assert.True((CreateOrderResult(lines:
         [
-            OrderLine.Create(lineId, Guid.NewGuid(), 1, 10m).Value!,
-            OrderLine.Create(lineId, Guid.NewGuid(), 1, 10m).Value!
+            OrderLine.Create(lineId, 1, 10m).Value!,
+            OrderLine.Create(lineId, 1, 10m).Value!
         ])).IsFailure);
     }
 
@@ -154,7 +154,7 @@ public class OrderTests
         var date = new DateOnly(2026, 10, day);
         var now = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(9, 0)), CampusZone);
         var pickupStart = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(12, 0)), CampusZone);
-        var order = Order.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), date,
+        var order = Order.Create(Id(2), Id(3), date,
             PickupWindow.Create(pickupStart, pickupStart.AddMinutes(15)).Value!, [CreateLine()],
             new ManualTimeProvider(now), CampusZone).Value!;
 
@@ -223,7 +223,7 @@ public class OrderTests
 
     private static Result<Order> CreateOrderResult(ManualTimeProvider? clock = null,
         IEnumerable<OrderLine>? lines = null, PickupWindow? window = null) =>
-        Order.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), MenuDate,
+        Order.Create(Guid.NewGuid(), Guid.NewGuid(), MenuDate,
             window ?? CreateWindow(), lines ?? [CreateLine()], clock ?? CreateClock(), CampusZone);
 
     private static Order CreateOrder(ManualTimeProvider? clock = null,

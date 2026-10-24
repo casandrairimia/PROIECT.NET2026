@@ -40,7 +40,7 @@ public sealed class OrderLine
 
     private OrderLine(Guid id, Guid dailyMenuEntryId, int quantity, decimal unitPrice)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         DailyMenuEntryId = dailyMenuEntryId;
         Quantity = quantity;
         UnitPrice = unitPrice;

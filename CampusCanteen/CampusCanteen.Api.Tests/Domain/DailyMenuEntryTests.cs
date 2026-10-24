@@ -8,12 +8,11 @@ public class DailyMenuEntryTests
     [Fact]
     public void Create_ShouldSetInitialValues()
     {
-        var entryId = Guid.NewGuid();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("b8c9d0e1-f2a3-44c5-86d7-e8f9a0b1c2d3");
 
         var entry = DailyMenuEntry.Create(entryId, menuItemId, 20).Value!;
 
-        Assert.Equal(entryId, entry.Id);
+        Assert.NotEqual(Guid.Empty, entry.Id);
         Assert.Equal(menuItemId, entry.MenuItemId);
         Assert.Equal(20, entry.InitialStock);
         Assert.Equal(20, entry.AvailableStock);
