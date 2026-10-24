@@ -19,7 +19,6 @@ public sealed class Order
     public IReadOnlyList<OrderLine> Lines => _lines;
 
     public static Result<Order> Create(
-        Guid id,
         Guid studentId,
         Guid dailyMenuId,
         DateOnly menuDate,
@@ -28,8 +27,6 @@ public sealed class Order
         TimeProvider timeProvider,
         TimeZoneInfo campusTimeZone)
     {
-        if (id == Guid.Empty)
-            return Result<Order>.Failure(Error.Validation("Order.EmptyId", "Order ID cannot be empty."));
         if (studentId == Guid.Empty)
             return Result<Order>.Failure(Error.Validation("Order.EmptyStudentId", "Student ID cannot be empty."));
         if (dailyMenuId == Guid.Empty)
@@ -82,15 +79,15 @@ public sealed class Order
             total += line.Subtotal;
         }
 
-        return Result<Order>.Success(new Order(id, studentId, dailyMenuId, menuDate,
+        return Result<Order>.Success(new Order(studentId, dailyMenuId, menuDate,
             pickupWindow, snapshot.AsReadOnly(), now, deadline, total));
     }
 
-    private Order(Guid id, Guid studentId, Guid dailyMenuId, DateOnly menuDate,
+    private Order(Guid studentId, Guid dailyMenuId, DateOnly menuDate,
         PickupWindow pickupWindow, IReadOnlyList<OrderLine> lines, DateTimeOffset placedAt,
         DateTimeOffset cancellationDeadline, decimal total)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         StudentId = studentId;
         DailyMenuId = dailyMenuId;
         MenuDate = menuDate;

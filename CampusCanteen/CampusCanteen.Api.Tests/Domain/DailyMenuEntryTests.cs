@@ -8,12 +8,11 @@ public class DailyMenuEntryTests
     [Fact]
     public void Create_ShouldSetInitialValues()
     {
-        var entryId = Guid.NewGuid();
-        var menuItemId = Guid.NewGuid();
+        var menuItemId = new Guid("b8c9d0e1-f2a3-44c5-86d7-e8f9a0b1c2d3");
 
-        var entry = DailyMenuEntry.Create(entryId, menuItemId, 20).Value!;
+        var entry = DailyMenuEntry.Create(menuItemId, 20).Value;
 
-        Assert.Equal(entryId, entry.Id);
+        Assert.NotEqual(Guid.Empty, entry.Id);
         Assert.Equal(menuItemId, entry.MenuItemId);
         Assert.Equal(20, entry.InitialStock);
         Assert.Equal(20, entry.AvailableStock);
@@ -21,21 +20,15 @@ public class DailyMenuEntryTests
     }
 
     [Fact]
-    public void Create_WithEmptyEntryId_ShouldReturnFailure()
-    {
-        Assert.True((DailyMenuEntry.Create(Guid.Empty, Guid.NewGuid(), 20)).IsFailure);
-    }
-
-    [Fact]
     public void Create_WithEmptyMenuItemId_ShouldReturnFailure()
     {
-        Assert.True((DailyMenuEntry.Create(Guid.NewGuid(), Guid.Empty, 20)).IsFailure);
+        Assert.True((DailyMenuEntry.Create(Guid.Empty, 20)).IsFailure);
     }
 
     [Fact]
     public void Create_WithNegativeStock_ShouldReturnFailure()
     {
-        Assert.True((DailyMenuEntry.Create(Guid.NewGuid(), Guid.NewGuid(), -1)).IsFailure);
+        Assert.True((DailyMenuEntry.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), -1)).IsFailure);
     }
 
     [Fact]
@@ -115,10 +108,6 @@ public class DailyMenuEntryTests
 
     private static DailyMenuEntry CreateEntry(int stock)
     {
-        return DailyMenuEntry.Create(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            stock
-        ).Value!;
+        return DailyMenuEntry.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), stock).Value;
     }
 }

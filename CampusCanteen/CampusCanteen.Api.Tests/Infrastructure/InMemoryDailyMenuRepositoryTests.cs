@@ -6,12 +6,14 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
-    public void Add_RejectsDuplicateIdWithoutReplacingOriginal()
+    public void Add_StoresMenusWithGeneratedIds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
         Assert.True(repository.Add(menu).IsSuccess);
-        Assert.False(repository.Add(DailyMenu.Create(menu.Id, menu.Date.AddDays(1), menu.OrderCutoff).Value!).IsSuccess);
+        var other = DailyMenu.Create(menu.Date.AddDays(1), menu.OrderCutoff).Value;
+        Assert.NotEqual(menu.Id, other.Id);
+        Assert.True(repository.Add(other).IsSuccess);
         Assert.Same(menu, repository.GetById(menu.Id));
     }
 
@@ -23,10 +25,12 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.False(repository.Update(menu).IsSuccess);
         Assert.Null(repository.GetById(menu.Id));
         repository.Add(menu);
-        var replacement = DailyMenu.Create(menu.Id, menu.Date.AddDays(1), menu.OrderCutoff).Value!;
+        menu.UpdateMenu(menu.Date.AddDays(1), menu.OrderCutoff,
+            menu.Entries.Select(entry => (entry.MenuItemId, entry.InitialStock)).ToArray());
 
-        Assert.True(repository.Update(replacement).IsSuccess);
-        Assert.Same(replacement, repository.GetById(menu.Id));
+        Assert.True(repository.Update(menu).IsSuccess);
+        Assert.Same(menu, repository.GetById(menu.Id));
+        Assert.Equal(menu.Date, repository.GetById(menu.Id)!.Date);
     }
 
     [Fact]
@@ -49,7 +53,7 @@ public class InMemoryDailyMenuRepositoryTests
         repository.Add(menu);
         var snapshot = repository.GetAll();
         repository.Delete(menu.Id);
-        repository.Add(CreateMenu());
+        repository.Add(CreateMenu(2));
 
         Assert.Single(snapshot);
         Assert.Same(menu, snapshot[0]);
@@ -73,6 +77,6 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.Null(repository.GetById(menu.Id));
     }
 
-    private static DailyMenu CreateMenu() =>
-        DailyMenu.Create(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value!;
+    private static DailyMenu CreateMenu(int offset = 0) =>
+        DailyMenu.Create(new DateOnly(2026, 10, 21).AddDays(offset), new TimeOnly(10, 0)).Value;
 }

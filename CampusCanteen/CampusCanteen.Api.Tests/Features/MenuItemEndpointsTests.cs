@@ -53,7 +53,7 @@ public class MenuItemEndpointsTests : IDisposable
     public async Task Update_WithInvalidDetails_Returns400AndPreservesOriginalState()
     {
         var repository = _factory.Services.GetRequiredService<IMenuItemRepository>();
-        var item = MenuItem.Create(Guid.NewGuid(), "Soup", "Original", 12m, ["Carrot"], []).Value!;
+        var item = MenuItem.Create("Soup", "Original", 12m, ["Carrot"], []).Value!;
         Assert.True(repository.Add(item).IsSuccess);
 
         var response = await _client.PutAsJsonAsync($"/api/menu-items/{item.Id}",

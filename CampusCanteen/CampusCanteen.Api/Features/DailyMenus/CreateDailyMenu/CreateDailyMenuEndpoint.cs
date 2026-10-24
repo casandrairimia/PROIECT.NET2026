@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
 
@@ -11,7 +11,7 @@ public static class CreateDailyMenuEndpoint
 
     private static IResult Handle(CreateDailyMenuRequest request, IDailyMenuRepository repository)
     {
-        var result = DailyMenu.Create(Guid.NewGuid(), request.Date, request.OrderCutoff);
+        var result = DailyMenu.Create(request.Date, request.OrderCutoff);
         if (result.IsFailure)
             return TypedResults.BadRequest(result.Error.Message);
 

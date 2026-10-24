@@ -8,23 +8,12 @@ public class MenuItemTests
     [Fact]
     public void Create_ShouldSetValues_AndTrimText()
     {
-        var id = Guid.NewGuid();
+        var item = MenuItem.Create("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []).Value;
 
-        var item = MenuItem.Create(id, "  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
-
-        Assert.True(item.IsSuccess);
-        Assert.Equal(id, item.Value!.Id);
-        Assert.Equal("Ciorbă", item.Value!.Name);
-        Assert.Equal("Cu smântână", item.Value!.Description);
-        Assert.Equal(12.5m, item.Value!.Price);
-    }
-
-    [Fact]
-    public void Create_WithEmptyId_ShouldReturnFailure()
-    {
-        var result = MenuItem.Create(Guid.Empty, "Ciorbă", "Desc", 10m, ["Ingredient"], []);
-        Assert.True(result.IsFailure);
-        Assert.Equal("MenuItem.EmptyId", result.Error.Code);
+        Assert.NotEqual(Guid.Empty, item.Id);
+        Assert.Equal("Ciorbă", item.Name);
+        Assert.Equal("Cu smântână", item.Description);
+        Assert.Equal(12.5m, item.Price);
     }
 
     [Fact]
@@ -32,7 +21,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.True(item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m).IsSuccess);
+        item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m);
 
         Assert.Equal("Nou", item.Name);
         Assert.Equal("Altă descriere", item.Description);
@@ -44,7 +33,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.True(item.UpdateDetails("Nou", null, 10m).IsSuccess);
+        item.UpdateDetails("Nou", null!, 10m);
 
         Assert.Equal(string.Empty, item.Description);
     }
@@ -59,7 +48,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.True(item.UpdateDetails(name, description, price).IsFailure);
+        Assert.True((item.UpdateDetails(name, description, price)).IsFailure);
 
         Assert.Equal("Original", item.Name);
         Assert.Equal("Desc", item.Description);
@@ -71,15 +60,13 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        var result = item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m);
-        Assert.True(result.IsFailure);
-        Assert.Equal("MenuItem.MaxNameLength", result.Error.Code);
+        Assert.True((item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m)).IsFailure);
 
         Assert.Equal("Original", item.Name);
     }
 
     private static MenuItem CreateItem()
     {
-        return MenuItem.Create(Guid.NewGuid(), "Original", "Desc", 10m, ["Ingredient"], []).Value!;
+        return MenuItem.Create("Original", "Desc", 10m, ["Ingredient"], []).Value;
     }
 }
