@@ -1,4 +1,7 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Common.Results;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
 
@@ -9,38 +12,13 @@ public static class CreateDailyMenuEndpoint
         group.MapPost("/", Handle).WithName("CreateDailyMenu").WithSummary("Creates a daily menu");
     }
 
-    private static IResult Handle(CreateDailyMenuRequest request, IDailyMenuRepository repository)
+    private static Results<Created<CreateDailyMenuResponse>, BadRequest<string>, Conflict<string>> Handle(
+        CreateDailyMenuRequest request,
+        ICommandHandler<CreateDailyMenuCommand, Result<CreateDailyMenuResponse>> handler,
+        CancellationToken cancellationToken)
     {
-        DailyMenu menu;
-        try
-        {
-            menu = new DailyMenu(
-                request.Date,
-                request.OrderCutoff
-            );
-        }
-        catch (ArgumentException exception)
-        {
-            return TypedResults.BadRequest(exception.Message);
-        }
-
-        bool added = repository.Add(menu);
-        
-        if (!added)
-        {
-            return TypedResults.Conflict("A daily menu with this ID already exists.");
-        }
-        
-        var response = new CreateDailyMenuResponse(
-            menu.Id,
-            menu.Date,
-            menu.OrderCutoff,
-            menu.IsPublished
-        );
-        
-        return TypedResults.Created(
-            $"/api/daily-menus/{menu.Id}",
-            response
-        );
+        var command = new CreateDailyMenuCommand(request.Date, request.OrderCutoff);
+        var result = handler.Handle(command, cancellationToken);
+        return ResultHttpMapper.ToCreateDailyMenuResult(result);
     }
 }

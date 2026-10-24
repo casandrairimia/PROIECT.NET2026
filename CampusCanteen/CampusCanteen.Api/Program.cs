@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
@@ -13,6 +14,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IMenuItemRepository, InMemoryMenuItemRepository>();
 builder.Services.AddSingleton<IDailyMenuRepository, InMemoryDailyMenuRepository>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddCqrsHandlers();
 
 var app = builder.Build();
 

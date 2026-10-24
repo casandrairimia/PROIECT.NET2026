@@ -1,6 +1,6 @@
-﻿namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
+namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 
-public record GetMenuItemByIdResponse(
+public sealed record GetMenuItemByIdResponse(
     Guid Id,
     string Title,
     string Description,

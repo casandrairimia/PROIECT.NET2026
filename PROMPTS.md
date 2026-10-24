@@ -136,3 +136,54 @@ loc, deci efectul schimbarilor asupra codului generat ramane de verificat.
   Celelalte opt operatii CRUD nu au fost inca refactorizate prin acest skill.
 - Codul generat a fost evaluat numai intr-o copie separata si nu a fost aplicat
   in clona de lucru. Nu s-au facut commit sau push pentru aceasta etapa.
+
+## 2026-10-24 - Aplicarea CQRS celorlalte opt operatii CRUD
+
+- Skill folosit: `cqrs`, aceeasi versiune corectata incarcata din `cqrs-v2.zip`.
+- Intrare: `CampusCanteen-pentru-Claude-crud-complet.zip`, care contine deja
+  CreateMenuItem si GetMenuItemById din a doua generare verificata.
+- Solicitare: continuarea CQRS pentru UpdateMenuItem, DeleteMenuItem, GetMenuItems,
+  CreateDailyMenu, GetDailyMenuById, GetDailyMenus, UpdateDailyMenu si DeleteDailyMenu,
+  pastrand contractele HTTP si adaptarile strict necesare ale testelor existente.
+- Rezultat Claude: `CampusCanteen-cqrs-opt-operatii.zip`, cu 31 de fisiere noi sau
+  modificate. Proiectul complet are 10 handlers inregistrate explicit prin DI.
+- Tipuri comune: Error si Result au fost extinse minimal pentru erorile pe campuri
+  ale UpdateDailyMenu. Mapper-ul contine cate o mapare pentru fiecare operatie,
+  cu statusurile si corpurile de raspuns specifice contractelor existente.
+- Test adaptat de Claude: GetDailyMenusEndpointTests ruleaza acum handlerul si
+  mapper-ul, pastrand asertiunile existente. Tipul asteptat este Ok<IReadOnlyList<...>>.
+  DeleteEndpointsTests nu a fost modificat si nu au fost eliminate teste.
+- Diferenta de comportament declarata de Claude: UpdateDailyMenu verifica acum
+  rezultatul bool al repository.Update si returneaza NotFound/404 daca resursa
+  dispare intre citire si salvare. Aceasta corecteaza presupunerea de succes din
+  codul anterior, conform regulii skill-ului. Ramura a fost inspectata in cod;
+  scenariul de concurenta nu a fost reprodus separat cu un fake.
+- Observatiile privind categoria Conflict a politicii de stergere, campul optional
+  FieldErrors si folosirea IReadOnlyList sunt alegeri conforme skill-ului, nu
+  probleme blocante. Nu s-a modificat din nou skill-ul pentru aceasta generare.
+- Verificari Claude: doar inspectie statica; SDK-ul .NET nu era disponibil, deci
+  build-ul si testele nu au fost rulate de Claude.
+- Verificari locale Codex in copie separata: compilare reusita, toate cele 139 de
+  teste existente trecute, 0 esuate. Au fost comparate 60 de scenarii HTTP pentru
+  toate cele 10 operatii, cu aceleasi statusuri si corpuri, dupa normalizarea
+  ID-urilor generate si a traceId-urilor.
+- Scenariile includ liste goale si ordonarea preparatelor, creare cu Location,
+  citire, actualizare, input invalid, ID-uri inexistente si Guid.Empty, stoc negativ,
+  preparate duplicate sau inexistente in meniu, erori pe campuri, stergere protejata,
+  stergere repetata si verificarea datelor dupa operatii respinse.
+- Limite: nu s-a masurat coverage-ul si nu s-au generat teste unitare pentru toate
+  ramurile handlerelor. Add duplicat si concurenta la Update necesita verificari
+  dedicate in etapa de testare; cele 60 de scenarii nu demonstreaza aceste ramuri.
+
+## 2026-10-24 - Integrarea codului Claude verificat
+
+- Sunt integrate impreuna fisierele generate de Claude pentru cele doua operatii
+  initiale si pentru celelalte opt operatii. Copierea pastreaza exact codul evaluat;
+  Codex nu a scris sau corectat manual cod C#.
+- Sunt eliminate doar implementarile vechi CreateMenuItem.cs si GetMenuItemById.cs,
+  enumerate in DELETED_FILES.txt la a doua generare. A treia generare nu cere alte
+  stergeri. Clasele de domeniu si repository-urile raman neschimbate.
+- Nu se fac commit, push sau pull request in aceasta etapa.
+- Verificare finala dupa integrarea in clona locala: compilare reusita si toate
+  cele 139 de teste trecute, fara esecuri. Fisierele C# integrate au fost comparate
+  cu sursele Claude evaluate si sunt identice.
