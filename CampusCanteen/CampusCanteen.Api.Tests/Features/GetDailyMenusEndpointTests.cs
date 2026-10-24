@@ -1,4 +1,5 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+﻿using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Infrastructure;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,9 +13,9 @@ public class GetDailyMenusEndpointTests
     {
         var repository = new InMemoryDailyMenuRepository();
 
-        var result = GetDailyMenusEndpoint.Handle(repository);
+        var result = Execute(repository);
 
-        var okResult = Assert.IsType<Ok<List<GetDailyMenusResponse>>>(result);
+        var okResult = Assert.IsType<Ok<IReadOnlyList<GetDailyMenusResponse>>>(result);
         Assert.Empty(okResult.Value!);
     }
 
@@ -28,9 +29,9 @@ public class GetDailyMenusEndpointTests
         menu.AddEntry(entry);
         repository.Add(menu);
 
-        var result = GetDailyMenusEndpoint.Handle(repository);
+        var result = Execute(repository);
 
-        var okResult = Assert.IsType<Ok<List<GetDailyMenusResponse>>>(result);
+        var okResult = Assert.IsType<Ok<IReadOnlyList<GetDailyMenusResponse>>>(result);
         var response = Assert.Single(okResult.Value!);
         var responseEntry = Assert.Single(response.Entries);
 
@@ -43,5 +44,14 @@ public class GetDailyMenusEndpointTests
         Assert.Equal(entry.InitialStock, responseEntry.InitialStock);
         Assert.Equal(entry.AvailableStock, responseEntry.AvailableStock);
         Assert.Equal(entry.Version, responseEntry.Version);
+    }
+
+    // Logica endpointului a fost mutata in GetDailyMenusHandler; endpointul doar
+    // apeleaza handlerul si mapeaza rezultatul. Testul ruleaza acelasi flux, fara HTTP.
+    private static Ok<IReadOnlyList<GetDailyMenusResponse>> Execute(IDailyMenuRepository repository)
+    {
+        var handler = new GetDailyMenusHandler(repository);
+        var result = handler.Handle(new GetDailyMenusQuery());
+        return ResultHttpMapper.ToGetDailyMenusResult(result);
     }
 }

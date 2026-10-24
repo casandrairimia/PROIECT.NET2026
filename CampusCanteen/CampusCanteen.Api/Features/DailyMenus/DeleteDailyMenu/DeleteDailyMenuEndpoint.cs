@@ -1,4 +1,6 @@
-using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Common.Results;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
@@ -14,10 +16,11 @@ public static class DeleteDailyMenuEndpoint
 
     private static Results<NoContent, NotFound<DeleteDailyMenuResponse>> Handle(
         [AsParameters] DeleteDailyMenuRequest request,
-        IDailyMenuRepository repository)
+        ICommandHandler<DeleteDailyMenuCommand, Result<bool>> handler,
+        CancellationToken cancellationToken)
     {
-        return repository.Delete(request.Id)
-            ? TypedResults.NoContent()
-            : TypedResults.NotFound(new DeleteDailyMenuResponse("Daily menu not found."));
+        var command = new DeleteDailyMenuCommand(request.Id);
+        var result = handler.Handle(command, cancellationToken);
+        return ResultHttpMapper.ToDeleteDailyMenuResult(result);
     }
 }

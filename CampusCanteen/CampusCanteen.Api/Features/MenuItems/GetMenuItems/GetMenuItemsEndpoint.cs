@@ -1,4 +1,7 @@
-using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Common.Results;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.GetMenuItems;
 
@@ -11,18 +14,11 @@ public static class GetMenuItemsEndpoint
             .WithSummary("Gets all menu items");
     }
 
-    private static IResult Handle(IMenuItemRepository repository)
+    private static Ok<IReadOnlyList<GetMenuItemsResponse>> Handle(
+        IQueryHandler<GetMenuItemsQuery, Result<IReadOnlyList<GetMenuItemsResponse>>> handler,
+        CancellationToken cancellationToken)
     {
-        var response = repository.GetAll()
-            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(item => new GetMenuItemsResponse(
-                item.Id,
-                item.Name,
-                item.Description,
-                item.Price
-            ))
-            .ToList();
-
-        return TypedResults.Ok(response);
+        var result = handler.Handle(new GetMenuItemsQuery(), cancellationToken);
+        return ResultHttpMapper.ToGetMenuItemsResult(result);
     }
 }

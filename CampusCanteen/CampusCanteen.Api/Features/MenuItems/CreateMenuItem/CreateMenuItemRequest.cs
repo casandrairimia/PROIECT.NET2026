@@ -1,6 +1,6 @@
-﻿namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
+namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 
-public record CreateMenuItemRequest(
+public sealed record CreateMenuItemRequest(
     string Title,
     string Description,
     decimal Price,

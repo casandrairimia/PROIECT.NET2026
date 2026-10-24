@@ -1,5 +1,6 @@
-using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Common.Results;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
@@ -15,23 +16,11 @@ public static class DeleteMenuItemEndpoint
 
     private static Results<NoContent, NotFound<DeleteMenuItemResponse>, BadRequest<DeleteMenuItemResponse>> Handle(
         [AsParameters] DeleteMenuItemRequest request,
-        IMenuItemRepository repository,
-        IDailyMenuRepository dailyMenuRepository)
+        ICommandHandler<DeleteMenuItemCommand, Result<bool>> handler,
+        CancellationToken cancellationToken)
     {
-        if (repository.GetById(request.Id) is null)
-            return TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
-
-        try
-        {
-            MenuItemDeletionPolicy.EnsureCanDelete(request.Id, dailyMenuRepository.GetAll());
-        }
-        catch (InvalidOperationException ex)
-        {
-            return TypedResults.BadRequest(new DeleteMenuItemResponse(ex.Message));
-        }
-
-        return repository.Delete(request.Id)
-            ? TypedResults.NoContent()
-            : TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
+        var command = new DeleteMenuItemCommand(request.Id);
+        var result = handler.Handle(command, cancellationToken);
+        return ResultHttpMapper.ToDeleteMenuItemResult(result);
     }
 }

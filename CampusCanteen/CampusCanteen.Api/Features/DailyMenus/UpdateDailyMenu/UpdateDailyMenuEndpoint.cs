@@ -1,5 +1,7 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Common.Results;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 
@@ -10,62 +12,21 @@ public static class UpdateDailyMenuEndpoint
         group.MapPut("/{id:guid}", Handle).WithName("UpdateDailyMenu").WithSummary("Updates a daily menu");
     }
 
-    public static IResult Handle(
+    private static Results<Ok<UpdateDailyMenuResponse>, NotFound, ValidationProblem> Handle(
         Guid id,
         UpdateDailyMenuRequest request,
-        IDailyMenuRepository dailyMenus,
-        IMenuItemRepository menuItems)
+        ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>> handler,
+        CancellationToken cancellationToken)
     {
-        DailyMenu? menu = dailyMenus.GetById(id);
-        if (menu is null)
-            return TypedResults.NotFound();
+        var command = new UpdateDailyMenuCommand(
+            id,
+            request.Date,
+            request.OrderCutoff,
+            request.Entries?
+                .Select(e => new UpdateDailyMenuEntryCommand(e.MenuItemId, e.InitialStock))
+                .ToArray());
 
-        if (request.Entries is null)
-            return ValidationError("entries", "Entries are required.");
-
-        string[] missing = request.Entries
-            .Where(e => menuItems.GetById(e.MenuItemId) is null)
-            .Select(e => $"Menu item {e.MenuItemId} does not exist.")
-            .ToArray();
-
-        if (missing.Length > 0)
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]> { ["entries"] = missing });
-
-        try
-        {
-            menu.UpdateMenu(
-                request.Date,
-                request.OrderCutoff,
-                request.Entries
-                    .Select(e => (e.MenuItemId, e.InitialStock))
-                    .ToList());
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            return ValidationError("dailyMenu", ex.Message);
-        }
-
-        dailyMenus.Update(menu);
-
-        var response = new UpdateDailyMenuResponse(
-            menu.Id,
-            menu.Date,
-            menu.OrderCutoff,
-            menu.IsPublished,
-            menu.Entries
-                .Select(e => new UpdateDailyMenuEntryResponse(
-                    e.Id,
-                    e.MenuItemId,
-                    e.InitialStock,
-                    e.AvailableStock,
-                    e.Version))
-                .ToList());
-
-        return TypedResults.Ok(response);
+        var result = handler.Handle(command, cancellationToken);
+        return ResultHttpMapper.ToUpdateDailyMenuResult(result);
     }
-
-    private static IResult ValidationError(string key, string message) =>
-        TypedResults.ValidationProblem(
-            new Dictionary<string, string[]> { [key] = [message] });
 }
