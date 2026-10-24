@@ -32,10 +32,19 @@ DI si testele existente pentru operatiile vizate.
 In acest proiect, aplicatia este in `CampusCanteen/CampusCanteen.Api/`, iar testele
 in `CampusCanteen/CampusCanteen.Api.Tests/`. Verifica structura reala inainte de editare.
 
-Pastreaza rutele, numele proprietatilor JSON, continutul raspunsurilor de succes si
-regulile de domeniu existente. De exemplu, `Title` din Create/GetMenuItem si `Name`
-din UpdateMenuItem nu se redenumesc automat in aceasta refactorizare. Daca o cerinta
-noua impune schimbarea contractului HTTP, identifica explicit schimbarea.
+Pentru fiecare operatie ceruta, identifica ruta, request-ul, raspunsul de succes
+si raspunsurile de eroare: status, corp, mesaje, erori pe campuri si Location.
+Acestea definesc contractul de pastrat in refactorizare, inclusiv cazurile limita.
+
+Prioritatea este cererea explicita a utilizatorului. Daca nu cere schimbarea
+contractului HTTP, pastreaza-l integral; introducerea CQRS nu autorizeaza
+normalizarea statusurilor sau a corpurilor de eroare. Exemplele de mai jos descriu
+contracte concrete, nu reguli HTTP universale.
+
+Pastreaza regulile de domeniu si numele proprietatilor JSON. De exemplu, `Title`
+din Create/GetMenuItem si `Name` din UpdateMenuItem nu se redenumesc automat.
+Daca solicitarea ramane contradictorie dupa aceasta ordine de prioritate,
+semnaleaza conflictul inainte sa schimbi comportamentul public.
 
 ## Structura si conventii
 
@@ -127,7 +136,10 @@ Defineste sau reutilizeaza un singur contract, independent de ASP.NET, in
 
 - `ErrorType`: `Validation`, `NotFound`, `Conflict`.
 - `Error`: record cu `Type`, `Code` si `Message`; coduri stabile, precum
-  `MenuItem.NotFound`, fara stack traces sau detalii interne in mesajele publice.
+  `MenuItem.NotFound`. Este un tip intern aplicatiei, nu un corp HTTP obligatoriu.
+  Nu expune stack traces sau detalii interne. Daca un contract existent returneaza
+  erori pe campuri, pastreaza si acele date in rezultatul handlerului, prin tipuri
+  .NET independente de ASP.NET; nu le reduce la un singur mesaj.
 - `Result<T>`: clasa sealed cu `IsSuccess`, `Value`, `Error`. Constructori privati si fabrici
   `Success(value)`, `Validation(code, message)`, `NotFound(code, message)` si
   `Conflict(code, message)`. Succesul nu are eroare; esecul are eroare si nu are
@@ -147,7 +159,8 @@ Nu rescrie intreg domeniul doar pentru a introduce CQRS.
 
 Verifica rezultatul `bool` al Add/Update/Delete, nu presupune succesul dupa un
 GetById. Pentru contractele actuale: Add duplicat devine Conflict, Update/Delete
-pentru o resursa disparuta devin NotFound. Pastreaza politica de stergere a unui
+pentru o resursa disparuta devin NotFound. Acestea sunt categorii interne; statusul
+HTTP se stabileste separat, dupa contractul operatiei. Pastreaza politica de stergere a unui
 MenuItem referentiat de DailyMenu; aceasta ramane in domeniu, cu comportamentul
 HTTP existent de 400. Nu implementa stergeri in cascada.
 
@@ -162,6 +175,9 @@ domeniu afectata si limita schimbarea la validarea ei inainte de mutatii.
 - Proiecteaza rezultatele in response DTO-uri; nu returna direct entitati de domeniu.
 - GetAll returneaza un snapshot proiectat, iar lista goala este succes cu `[]`.
   GetById pentru o resursa inexistenta este NotFound.
+- Nu adauga validari care schimba cazurile limita existente: GetMenuItemById cu
+  Guid.Empty ramane NotFound/404. GetDailyMenuById are deja validare cu 400 pentru
+  Guid.Empty; pastreaza diferenta, nu aplica automat exemplul MenuItem tuturor queries.
 
 ## Endpointuri si HTTP
 
@@ -171,17 +187,27 @@ repository-uri, nu verifica reguli de business si nu construieste entitati.
 
 Centralizeaza maparea in `Common/Http/ResultHttpMapper.cs`, folosind `TypedResults`
 si uniuni `Results<...>` explicite. Nu ascunde toate raspunsurile sub `IResult`.
-Foloseste metode mici pentru cele trei forme de succes:
+Genereaza numai metodele de mapare necesare operatiilor cerute si numai variantele
+HTTP pe care acestea le pot returna. De exemplu, Create/GetById nu necesita un
+mapper pentru 204. Pentru operatii cu contracte diferite, foloseste metode mici,
+cu nume explicite sau overload-uri; nu forta un contract global si nu introduce
+un framework de configurare a maparii.
 
-| Metoda mapper | Succes | Esecuri |
+Pentru cele doua operatii folosite la prima verificare, contractul existent este:
+
+| Operatie | Succes | Esecuri |
 | --- | --- | --- |
-| `ToOkResult<T>(Result<T>)` | 200 cu response | 400, 404, 409 cu Error |
-| `ToCreatedResult<T>(Result<T>, Func<T, string>)` | 201 cu response si Location | 400, 404, 409 cu Error |
-| `ToNoContentResult(Result<bool>)` | 204 fara corp | 400, 404, 409 cu Error |
+| GetMenuItemById | 200 cu response | NotFound -> 404 fara corp, inclusiv Guid.Empty |
+| CreateMenuItem | 201 cu response si Location | Validation si Conflict -> 400 cu mesaj string |
 
-Maparea erorilor are o singura definitie comuna: Validation -> 400, NotFound -> 404,
-Conflict -> 409. Evita copierea switch-ului in fiecare endpoint. Nu genera framework-uri
-de mapare; verifica prin compilare conversiile dintre uniunile de rezultate tipizate.
+Handlerul CreateMenuItem returneaza tot Result.Conflict pentru Add duplicat;
+mapper-ul ii pastreaza reprezentarea HTTP existenta de 400 cu string. Nu schimba
+automat aceasta reprezentare in 409 sau in corp Error. Alte operatii, precum
+CreateDailyMenu, folosesc deja 409 pentru duplicat; pastreaza contractul lor.
+Nu elimina raspunsurile ValidationProblem sau DTO-urile de eroare existente atunci
+cand refactorizezi operatiile care le folosesc. Pastreaza maparea in metodele comune,
+fara switch-uri copiate in fiecare endpoint. Daca mediul permite, verifica prin
+compilare conversiile dintre uniunile de rezultate tipizate.
 
 Create foloseste 201 si Location catre GetById, de exemplu `/api/menu-items/{id}`.
 GetById/GetAll folosesc 200; Delete foloseste 204. Pastreaza 200 cu response pentru
@@ -216,9 +242,6 @@ public sealed class GetMenuItemByIdHandler(IMenuItemRepository repository)
         GetMenuItemByIdQuery query, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (query.Id == Guid.Empty)
-            return Result<GetMenuItemByIdResponse>.Validation(
-                "MenuItem.InvalidId", "Id must not be empty.");
 
         var item = repository.GetById(query.Id);
         if (item is null)
@@ -235,19 +258,22 @@ public sealed class GetMenuItemByIdHandler(IMenuItemRepository repository)
 ```
 
 Acesta este un fragment: tipurile comune si response-ul sunt definite in fisierele
-lor, iar codul generat complet include namespace-uri si using-uri. Endpointul lui
-are doar urmatorul flux, fara acces direct la repository:
+lor, iar codul generat complet include namespace-uri si using-uri. Lipsa unei
+validari separate pentru Guid.Empty pastreaza raspunsul existent 404.
+
+Endpointul lui are doar urmatorul flux, fara acces direct la repository.
+`ToGetMenuItemByIdResult` mapeaza succesul la Ok(response) si NotFound la un
+TypedResults.NotFound() fara corp; nu adauga variante 400/409 pentru aceasta query.
 
 ```csharp
-private static Results<Ok<GetMenuItemByIdResponse>, BadRequest<Error>,
-    NotFound<Error>, Conflict<Error>> Handle(
+private static Results<Ok<GetMenuItemByIdResponse>, NotFound> Handle(
     [AsParameters] GetMenuItemByIdRequest request,
     IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>> handler,
     CancellationToken cancellationToken)
 {
     var query = new GetMenuItemByIdQuery(request.Id);
     var result = handler.Handle(query, cancellationToken);
-    return ResultHttpMapper.ToOkResult(result);
+    return ResultHttpMapper.ToGetMenuItemByIdResult(result);
 }
 ```
 
@@ -262,17 +288,41 @@ services.AddScoped<
 
 ## Verificare si jurnal
 
-Dupa generarea codului, ruleaza build-ul solutiei si testele existente. Verifica
-pentru operatiile schimbate succesul, resursa inexistenta, inputul invalid si
-conflictul daca operatia il permite. Confirma ca esecurile nu schimba datele,
-GetAll gol ramane 200 cu `[]`, iar Create are Location corect.
+Daca mediul are SDK .NET si poate executa proiectul, ruleaza build-ul si testele
+existente inainte si dupa generare, pentru a separa problemele preexistente de
+regresii. Daca nu are, livreaza codul si spune explicit ca verificarile sunt
+nerulate; nu modifica proiectul pentru a ocoli lipsa SDK-ului si nu pretinde succes.
+
+La verificarea locala, pentru operatiile schimbate compara succesul, resursa
+inexistenta, inputul invalid si conflictul daca operatia il permite, inclusiv
+statusurile si corpurile erorilor. Confirma ca esecurile nu schimba datele,
+GetAll gol ramane 200 cu `[]`, iar Create are Location corect. Nu modifica testele
+existente doar pentru a ascunde o regresie.
 
 Verifica si ca endpointurile nu mai folosesc repository-uri, handler-ele nu depind
 de ASP.NET/infrastructura, queries nu scriu si toate handler-ele sunt rezolvate
 prin DI. Nu pretinde teste sau coverage pe care nu le-ai rulat.
 
 Adauga o intrare scurta in `PROMPTS.md`: solicitarea reala, skill-ul folosit,
-rezultatul generarii si verificarile efectuate. Daca outputul greseste, noteaza
-problema observata, modifica instructiunea relevanta din acest skill si genereaza
-din nou cu Claude. Nu corecta manual codul generat si nu inventa rulari sau exemple
-de imbunatatire care nu au avut loc.
+rezultatul generarii, problemele observate si verificarile efectuate. Distinge
+verificarile rulate de Claude de cele efectuate ulterior local.
+
+Cand este ceruta o noua iteratie, corecteaza instructiunea relevanta din skill si
+regenereaza codul cu Claude; nu repara manual codul generat. Daca solicitarea este
+numai generarea codului, raporteaza ambiguitatile, fara sa rescrii automat skill-ul.
+Documenteaza separat ce instructiune s-a schimbat si de ce, apoi rezultatul noii
+rulari dupa ce exista. Nu inventa rulari sau imbunatatiri care nu au avut loc.
+
+## Livrare prin arhiva
+
+In Claude Chat/Desktop, daca este cerut un ZIP, include fisierele noi si modificate
+cu aceleasi cai relative si aceeasi radacina ca proiectul primit. Fara bin, obj sau
+.git. Enumera separat, in raspuns si intr-un fisier `DELETED_FILES.txt` din radacina
+proiectului inclus in arhiva, caile relative la proiect ale fisierelor de eliminat
+(de exemplu `CampusCanteen/CampusCanteen.Api/Features/...`). Daca nu exista
+stergeri, precizeaza explicit acest lucru, fara sa creezi un fisier gol.
+
+Suprapunerea unui ZIP nu elimina fisierele vechi. Nu afirma ca fisierele au fost
+sterse din copia utilizatorului. In cazul redenumirilor de endpointuri, lista de
+stergeri trebuie sa includa implementarile inlocuite. Precizeaza ce verificari au
+fost rulate efectiv si ce ramane de rulat local.

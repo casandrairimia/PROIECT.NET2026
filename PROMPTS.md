@@ -82,3 +82,57 @@ La acest moment, codul generat nu a fost aplicat in clona de lucru. Skill-ul nu 
 fost inca modificat pe baza acestei generari si nu a avut loc a doua generare.
 Schimbarile efective ale skill-ului si rezultatul urmatoarei rulari se vor consemna
 dupa realizarea lor.
+
+## 2026-10-24 - Corectarea skill-ului dupa prima generare
+
+- Solicitare: "ok, repara skill-ul".
+- Instrument folosit: Codex, cu ghidul `skill-creator`, numai pentru documentatia
+  skill-ului si acest jurnal. Codul C# generat de Claude nu a fost modificat.
+- Motiv: prima generare a scos la iveala contradictii intre pastrarea contractelor
+  HTTP si regulile generale de mapare, plus neclaritati la verificare si livrare.
+
+| Inainte | Schimbare aplicata si motiv |
+| --- | --- |
+| Se pastrau contractele, dar Conflict trebuia mapat mereu la 409 si erorile aveau corp Error. | Pastrarea contractului fiecarei operatii are prioritate, daca utilizatorul nu cere schimbarea lui. ErrorType este intern si nu impune automat statusul sau corpul HTTP. |
+| Exemplul GetMenuItemById respingea Guid.Empty cu 400. | Exemplul pastreaza 404. Este precizat separat ca GetDailyMenuById pastreaza validarea sa existenta cu 400. |
+| Mapper-ul enumera trei metode si toate variantele 400/404/409. | Se genereaza numai maparile si variantele HTTP necesare operatiilor cerute. Contractele diferite nu sunt fortate intr-o mapare universala. |
+| Build-ul si testele erau cerute fara a trata lipsa SDK-ului. | Claude declara verificarile nerulate cand mediul nu le permite; rezultatele locale se consemneaza separat. |
+| Se cerea eliminarea claselor vechi, fara un format de livrare pentru stergeri. | Un ZIP cu modificari include lista explicita DELETED_FILES.txt cand exista stergeri; suprapunerea arhivei nu este prezentata ca stergere efectiva. |
+| Nu era clar daca o generare autorizeaza si rescrierea skill-ului. | La o cerere doar de generare, Claude raporteaza ambiguitatile. Skill-ul se modifica in etapa de iteratie ceruta separat, fara corectii manuale in codul generat. |
+
+Verificare: formatul skill-ului si YAML-ul au fost validate, iar instructiunile si
+exemplul au fost comparate cu endpointurile existente si problemele observate.
+Aceasta este o corectie a instructiunilor; a doua generare cu Claude nu a avut inca
+loc, deci efectul schimbarilor asupra codului generat ramane de verificat.
+
+## 2026-10-24 - A doua generare cu skill-ul corectat
+
+- Skill folosit: `cqrs`, incarcat din `cqrs-v2.zip` in Claude Desktop.
+- Proiect furnizat: `CampusCanteen-pentru-Claude-v2.zip`; codul C# initial a ramas
+  identic cu cel de la prima incercare. Promptul a fost identic cu cel consemnat
+  la prima generare, pentru a verifica efectul schimbarii skill-ului.
+- Rezultat returnat de Claude: `CampusCanteen-cqrs-menuitems.zip`, cu cele doua
+  operatii refactorizate, tipurile comune, DI si `DELETED_FILES.txt`.
+- Imbunatatiri observate: mapper-ul are numai cele doua mapari necesare si tipurile
+  HTTP corespunzatoare; contractele existente si Guid.Empty -> 404 sunt pastrate;
+  colectiile din command sunt IReadOnlyList nullable, copiate din request; lista
+  claselor vechi de eliminat este livrata explicit.
+- Verificari rulate de Claude: inspectie statica. Build-ul si testele nu au fost
+  rulate de Claude, deoarece SDK-ul .NET nu era disponibil in mediul sau.
+- Verificare locala efectuata de Codex: compilare reusita, 139 de teste existente
+  trecute si 0 esuate, plus 14 scenarii HTTP comparate cu versiunea initiala,
+  avand statusuri si corpuri identice. Comparatia include ingredientele null si
+  alergenii null; procesele API folosite la verificare au fost oprite.
+- Evaluarea observatiilor Claude: Request-ul GetById era deja cerut de skill;
+  Conflict intern cu raspuns HTTP 400 la CreateMenuItem este intentionat si explicat;
+  codurile noi de eroare sunt alegeri conforme regulii de nume stabile; presupusa
+  coliziune Results nu s-a manifestat la compilare. Exceptiile pentru accesarea
+  ramurii gresite din Result sau pentru erori imposibile ale mapper-ului sunt
+  alegeri de implementare pentru utilizare incorecta, nu esecuri de business.
+- Concluzie: nu s-a identificat o problema blocanta in cele doua operatii evaluate.
+  Nu s-a facut o noua modificare a skill-ului dupa aceasta generare.
+- Limite: handler-ele noi nu au teste unitare dedicate, nu s-a masurat coverage-ul
+  si nu s-a verificat separat ramura Add duplicat printr-un fake de repository.
+  Celelalte opt operatii CRUD nu au fost inca refactorizate prin acest skill.
+- Codul generat a fost evaluat numai intr-o copie separata si nu a fost aplicat
+  in clona de lucru. Nu s-au facut commit sau push pentru aceasta etapa.
