@@ -10,13 +10,8 @@ public sealed class DailyMenuEntry
     public int AvailableStock { get; private set; }
     public long Version { get; private set; }
 
-    public static Result<DailyMenuEntry> Create(Guid id, Guid menuItemId, int initialStock)
+    public static Result<DailyMenuEntry> Create(Guid menuItemId, int initialStock)
     {
-        if (id == Guid.Empty)
-        {
-            return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.EmptyId", "Entry ID cannot be empty."));
-        }
-
         if (menuItemId == Guid.Empty)
         {
             return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.EmptyMenuItemId", "MenuItem ID cannot be empty."));
@@ -27,12 +22,12 @@ public sealed class DailyMenuEntry
             return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.NegativeStock", "Stock cannot be negative."));
         }
 
-        return Result<DailyMenuEntry>.Success(new DailyMenuEntry(id, menuItemId, initialStock));
+        return Result<DailyMenuEntry>.Success(new DailyMenuEntry(menuItemId, initialStock));
     }
 
-    private DailyMenuEntry(Guid id, Guid menuItemId, int initialStock)
+    private DailyMenuEntry(Guid menuItemId, int initialStock)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         MenuItemId = menuItemId;
         InitialStock = initialStock;
         AvailableStock = initialStock;

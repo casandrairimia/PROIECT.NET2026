@@ -16,14 +16,13 @@ public sealed class MenuItem
     public IReadOnlyList<string> Allergens { get; }
 
     private MenuItem(
-        Guid id,
         string title,
         string description,
         decimal price,
         string[] ingredients,
         string[] allergens)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         Title = title;
         Description = description;
         Price = price;
@@ -33,23 +32,12 @@ public sealed class MenuItem
     }
 
     public static Result<MenuItem> Create(
-        Guid id,
         string title,
         string? description,
         decimal price,
         string[]? ingredients,
         string[]? allergens)
     {
-        if (id == Guid.Empty)
-        {
-            return Result<MenuItem>.Failure(
-                Error.Validation(
-                    "MenuItem.EmptyId",
-                    "Id cannot be empty."
-                )
-            );
-        }
-
         var details = ValidateDetails(title, description, price);
 
         if (details.IsFailure)
@@ -72,7 +60,6 @@ public sealed class MenuItem
         }
 
         MenuItem item = new MenuItem(
-            id,
             details.Value.Title,
             details.Value.Description,
             details.Value.Price,

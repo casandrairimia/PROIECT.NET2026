@@ -13,9 +13,7 @@ public static class CreateMenuItem
                 CreateMenuItemRequest request,
                 IMenuItemRepository repository) =>
             {
-                Result<MenuItem> item = MenuItem.Create(
-                    Guid.NewGuid(),
-                    request.Title,
+                Result<MenuItem> item = MenuItem.Create(request.Title,
                     request.Description,
                     request.Price,
                     request.Ingredients,

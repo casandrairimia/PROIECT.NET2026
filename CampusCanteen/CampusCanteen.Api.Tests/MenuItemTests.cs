@@ -8,24 +8,15 @@ public class MenuItemTests
     [Fact]
     public void Create_WithValidData_PreservesAllValues()
     {
-        var id = Guid.NewGuid();
+        var item = MenuItem.Create("Pizza", "Pizza Margherita", 25.50m,
+            ["Faina", "Mozzarella"], ["Gluten", "Lapte"]).Value;
 
-        var item = MenuItem.Create(id, "Pizza", "Pizza Margherita", 25.50m,
-            ["Faina", "Mozzarella"], ["Gluten", "Lapte"]).Value!;
-
-        Assert.Equal(id, item.Id);
+        Assert.NotEqual(Guid.Empty, item.Id);
         Assert.Equal("Pizza", item.Title);
         Assert.Equal("Pizza Margherita", item.Description);
         Assert.Equal(25.50m, item.Price);
         Assert.Equal(new[] { "Faina", "Mozzarella" }, item.Ingredients);
         Assert.Equal(new[] { "Gluten", "Lapte" }, item.Allergens);
-    }
-
-    [Fact]
-    public void Create_WithEmptyId_ReturnsFailure()
-    {
-        Assert.True((MenuItem.Create(Guid.Empty, "Pizza", "Pizza Margherita", 25.50m,
-                ["Faina", "Mozzarella"], ["Gluten", "Lapte"])).IsFailure);
     }
 
     [Theory]
@@ -35,7 +26,7 @@ public class MenuItemTests
     [InlineData("\t\n")]
     public void Create_WithMissingTitle_ReturnsFailure(string? title)
     {
-        Assert.True((MenuItem.Create(Guid.NewGuid(), title!, "Desc", 10m, ["Ingredient"], [])).IsFailure);
+        Assert.True(MenuItem.Create(title!, "Supa de legume", 10m, ["Morcov"], []).IsFailure);
     }
 
     [Theory]
@@ -43,7 +34,7 @@ public class MenuItemTests
     [InlineData(-1)]
     public void Create_WithNonPositivePrice_ReturnsFailure(int price)
     {
-        Assert.True((MenuItem.Create(Guid.NewGuid(), "Supa", "Desc", price, ["Ingredient"], [])).IsFailure);
+        Assert.True(MenuItem.Create("Supa", "Supa de legume", price, ["Morcov"], []).IsFailure);
     }
 
     [Fact]
@@ -56,14 +47,14 @@ public class MenuItemTests
     public void Create_WithNullIngredients_ReturnsFailure()
     {
         Assert.True((MenuItem.Create(
-            Guid.NewGuid(), "Supa", "Supa de legume", 10m, null!, [])).IsFailure);
+            "Supa", "Supa de legume", 10m, null!, [])).IsFailure);
     }
 
     [Fact]
     public void Create_WithEmptyIngredients_ReturnsFailure()
     {
         Assert.True((MenuItem.Create(
-            Guid.NewGuid(), "Supa", "Supa de legume", 10m, [], [])).IsFailure);
+            "Supa", "Supa de legume", 10m, [], [])).IsFailure);
     }
 
     [Theory]
@@ -73,14 +64,14 @@ public class MenuItemTests
     public void Create_WithInvalidIngredient_ReturnsFailure(string? ingredient)
     {
         Assert.True((MenuItem.Create(
-            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], [])).IsFailure);
+            "Supa", "Supa de legume", 10m, ["Morcov", ingredient!], [])).IsFailure);
     }
 
     [Fact]
     public void Create_WithNullAllergens_ReturnsFailure()
     {
         Assert.True((MenuItem.Create(
-            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov"], null!)).IsFailure);
+            "Supa", "Supa de legume", 10m, ["Morcov"], null!)).IsFailure);
     }
 
     [Theory]
@@ -90,7 +81,7 @@ public class MenuItemTests
     public void Create_WithInvalidAllergen_ReturnsFailure(string? allergen)
     {
         Assert.True((MenuItem.Create(
-            Guid.NewGuid(), "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!])).IsFailure);
+            "Supa", "Supa de legume", 10m, ["Morcov"], ["Lapte", allergen!])).IsFailure);
     }
 
     [Fact]
@@ -104,7 +95,7 @@ public class MenuItemTests
     {
         string[] ingredients = ["Faina"];
         string[] allergens = ["Gluten"];
-        var item = MenuItem.Create(Guid.NewGuid(), "Paine", "Paine integrala", 5m, ingredients, allergens).Value!;
+        var item = MenuItem.Create("Paine", "Paine integrala", 5m, ingredients, allergens).Value;
 
         ingredients[0] = "Modificat";
         allergens[0] = "Modificat";
@@ -116,12 +107,12 @@ public class MenuItemTests
     [Fact]
     public void Collections_RejectModificationThroughListInterface()
     {
-        var item = MenuItem.Create(Guid.NewGuid(), "Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]).Value!;
+        var item = MenuItem.Create("Paine", "Paine integrala", 5m, ["Faina"], ["Gluten"]).Value;
 
         Assert.Throws<NotSupportedException>(() => ((IList<string>)item.Ingredients)[0] = "Modificat");
         Assert.Throws<NotSupportedException>(() => ((IList<string>)item.Allergens)[0] = "Modificat");
     }
 
     private static MenuItem CreateItem(string title = "Supa", decimal price = 10m) =>
-        MenuItem.Create(Guid.NewGuid(), title, "Supa de legume", price, ["Morcov"], []).Value!;
+        MenuItem.Create(title, "Supa de legume", price, ["Morcov"], []).Value;
 }

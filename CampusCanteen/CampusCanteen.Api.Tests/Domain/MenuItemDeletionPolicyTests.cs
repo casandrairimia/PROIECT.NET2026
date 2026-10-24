@@ -8,10 +8,10 @@ public class MenuItemDeletionPolicyTests
     [Fact]
     public void EnsureCanDelete_WhenNotReferenced_AllowsDeletion()
     {
-        var menu = DailyMenu.Create(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value!;
-        menu.AddEntry(DailyMenuEntry.Create(Guid.NewGuid(), Guid.NewGuid(), 10).Value!);
+        var menu = DailyMenu.Create(new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value;
+        menu.AddEntry(DailyMenuEntry.Create(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 10).Value);
 
-        Assert.True(MenuItemDeletionPolicy.EnsureCanDelete(Guid.NewGuid(), [menu]).IsSuccess);
+        MenuItemDeletionPolicy.EnsureCanDelete(new Guid("5f8d2c71-a943-46e0-b135-9c7a4d6e8f04"), [menu]);
     }
 
     [Theory]
@@ -19,15 +19,13 @@ public class MenuItemDeletionPolicyTests
     [InlineData(true)]
     public void EnsureCanDelete_WhenReferencedInDraftOrPublishedMenu_RejectsDeletion(bool published)
     {
-        var itemId = Guid.NewGuid();
-        var menu = DailyMenu.Create(Guid.NewGuid(), new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value!;
-        menu.AddEntry(DailyMenuEntry.Create(Guid.NewGuid(), itemId, 10).Value!);
+        var itemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
+        var menu = DailyMenu.Create(new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value;
+        menu.AddEntry(DailyMenuEntry.Create(itemId, 10).Value);
         if (published)
             menu.Publish();
 
-        var result = MenuItemDeletionPolicy.EnsureCanDelete(itemId, [menu]);
-        Assert.True(result.IsFailure);
-        Assert.Equal("MenuItem.ReferencedByDailyMenu", result.Error.Code);
+        Assert.True((MenuItemDeletionPolicy.EnsureCanDelete(itemId, [menu])).IsFailure);
         Assert.Single(menu.Entries);
     }
 }

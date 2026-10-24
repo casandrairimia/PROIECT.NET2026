@@ -35,18 +35,18 @@ public class ResultValidationTests
     public void Repository_DistinguishesConflictFromNotFound()
     {
         var repository = new InMemoryMenuItemRepository();
-        var item = MenuItem.Create(Guid.NewGuid(), "Soup", "", 10m, ["Carrot"], []).Value!;
+        var item = MenuItem.Create("Soup", "", 10m, ["Carrot"], []).Value!;
 
         Assert.True(repository.Add(item).IsSuccess);
         Assert.Equal(ErrorType.Conflict, repository.Add(item).Error.Type);
-        Assert.Equal(ErrorType.NotFound, repository.Delete(Guid.NewGuid()).Error.Type);
+        Assert.Equal(ErrorType.NotFound, repository.Delete(Guid.Parse("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99")).Error.Type);
         Assert.Same(item, repository.GetById(item.Id));
     }
 
     [Fact]
     public void DeletionPolicy_WithNullMenus_ReturnsValidationFailure()
     {
-        var result = MenuItemDeletionPolicy.EnsureCanDelete(Guid.NewGuid(), null!);
+        var result = MenuItemDeletionPolicy.EnsureCanDelete(Guid.Parse("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), null!);
 
         Assert.True(result.IsFailure);
         Assert.Equal("MenuItem.NullDailyMenus", result.Error.Code);
@@ -56,8 +56,8 @@ public class ResultValidationTests
     public void UpdateMenu_WithDefaultDate_PreservesEntireMenu()
     {
         var date = new DateOnly(2026, 10, 21);
-        var menu = DailyMenu.Create(Guid.NewGuid(), date, new TimeOnly(10, 0)).Value!;
-        var entry = DailyMenuEntry.Create(Guid.NewGuid(), Guid.NewGuid(), 10).Value!;
+        var menu = DailyMenu.Create(date, new TimeOnly(10, 0)).Value!;
+        var entry = DailyMenuEntry.Create(Guid.Parse("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), 10).Value!;
         Assert.True(menu.AddEntry(entry).IsSuccess);
 
         var result = menu.UpdateMenu(default, new TimeOnly(11, 0), []);
@@ -74,7 +74,7 @@ public class ResultValidationTests
     [InlineData(2)]
     public void OrderLine_WithMaximumPrice_HandlesOverflowWithoutExceptions(int quantity)
     {
-        var result = OrderLine.Create(Guid.NewGuid(), Guid.NewGuid(), quantity, decimal.MaxValue);
+        var result = OrderLine.Create(Guid.Parse("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), quantity, decimal.MaxValue);
 
         Assert.Equal(quantity == 1, result.IsSuccess);
         if (result.IsSuccess)

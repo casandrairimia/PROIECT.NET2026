@@ -11,10 +11,8 @@ public sealed class OrderLine
     public decimal UnitPrice { get; private set; }
     public decimal Subtotal { get; private set; }
 
-    public static Result<OrderLine> Create(Guid id, Guid dailyMenuEntryId, int quantity, decimal unitPrice)
+    public static Result<OrderLine> Create(Guid dailyMenuEntryId, int quantity, decimal unitPrice)
     {
-        if (id == Guid.Empty)
-            return Result<OrderLine>.Failure(Error.Validation("OrderLine.EmptyId", "Order line ID cannot be empty."));
 
         if (dailyMenuEntryId == Guid.Empty)
             return Result<OrderLine>.Failure(Error.Validation("OrderLine.EmptyEntryId", "Daily menu entry ID cannot be empty."));
@@ -35,12 +33,12 @@ public sealed class OrderLine
         if (coefficient * quantity > maximum * BigInteger.Pow(10, scale))
             return Result<OrderLine>.Failure(Error.Validation("OrderLine.TotalTooLarge", "The order line total is too large."));
 
-        return Result<OrderLine>.Success(new OrderLine(id, dailyMenuEntryId, quantity, unitPrice));
+        return Result<OrderLine>.Success(new OrderLine(dailyMenuEntryId, quantity, unitPrice));
     }
 
-    private OrderLine(Guid id, Guid dailyMenuEntryId, int quantity, decimal unitPrice)
+    private OrderLine(Guid dailyMenuEntryId, int quantity, decimal unitPrice)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         DailyMenuEntryId = dailyMenuEntryId;
         Quantity = quantity;
         UnitPrice = unitPrice;

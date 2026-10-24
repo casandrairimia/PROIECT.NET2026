@@ -13,24 +13,19 @@ public class DailyMenu
 
     public IReadOnlyList<DailyMenuEntry> Entries => _entries.AsReadOnly();
 
-    public static Result<DailyMenu> Create(Guid id, DateOnly date, TimeOnly orderCutoff)
+    public static Result<DailyMenu> Create(DateOnly date, TimeOnly orderCutoff)
     {
-        if (id == Guid.Empty)
-        {
-            return Result<DailyMenu>.Failure(Error.Validation("DailyMenu.EmptyId", "Daily menu ID cannot be empty."));
-        }
-
         if (date == default)
         {
             return Result<DailyMenu>.Failure(Error.Validation("DailyMenu.InvalidDate", "A valid date is required."));
         }
 
-        return Result<DailyMenu>.Success(new DailyMenu(id, date, orderCutoff));
+        return Result<DailyMenu>.Success(new DailyMenu(date, orderCutoff));
     }
 
-    private DailyMenu(Guid id, DateOnly date, TimeOnly orderCutoff)
+    private DailyMenu(DateOnly date, TimeOnly orderCutoff)
     {
-        Id = id;
+        Id = Guid.NewGuid();
         Date = date;
         OrderCutoff = orderCutoff;
         IsPublished = false;
@@ -162,7 +157,7 @@ public class DailyMenu
             var existing = _entries.FirstOrDefault(e => e.MenuItemId == menuItemId);
             if (existing is null)
             {
-                var created = DailyMenuEntry.Create(Guid.NewGuid(), menuItemId, stock);
+                var created = DailyMenuEntry.Create(menuItemId, stock);
                 if (created.IsFailure)
                     return Result<bool>.Failure(created.Error);
                 additions.Add(created.Value);
