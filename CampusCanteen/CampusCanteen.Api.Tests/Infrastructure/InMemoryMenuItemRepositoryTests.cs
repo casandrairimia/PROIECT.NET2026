@@ -58,6 +58,37 @@ public class InMemoryMenuItemRepositoryTests
         Assert.NotEqual(CreateItem().Id, CreateItem().Id);
     }
 
+    [Fact]
+    public void Add_WithSameItemTwice_ReturnsConflictAndPreservesOriginal()
+    {
+        var repo = new InMemoryMenuItemRepository();
+        var item = CreateItem();
+
+        Assert.True(repo.Add(item).IsSuccess);
+        var duplicate = repo.Add(item);
+
+        Assert.True(duplicate.IsFailure);
+        Assert.Equal("MenuItem.DuplicateId", duplicate.Error.Code);
+        Assert.Same(item, Assert.Single(repo.GetAll()));
+    }
+
+    [Fact]
+    public void ConcurrentAdds_WithSameItem_ExactlyOneShouldWin()
+    {
+        var repo = new InMemoryMenuItemRepository();
+        var item = CreateItem();
+        var wins = 0;
+
+        Parallel.For(0, 200, _ =>
+        {
+            if (repo.Add(item).IsSuccess)
+                Interlocked.Increment(ref wins);
+        });
+
+        Assert.Equal(1, wins);
+        Assert.Same(item, Assert.Single(repo.GetAll()));
+    }
+
     // ---------- resurse inexistente ----------
 
     [Fact]
