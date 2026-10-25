@@ -9,7 +9,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- CRUD ----------
 
     [Fact]
-    public void Add_ThenGetById_ShouldReturnItem()
+    public void GivenMenuItem_WhenAddingAndGettingById_ThenReturnsSameItem()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -19,7 +19,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Update_ExistingItem_ShouldReturnTrue_AndKeepNewState()
+    public void GivenExistingMenuItem_WhenUpdatingRepository_ThenReturnsTrueAndKeepsNewState()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -32,7 +32,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Delete_ExistingItem_ShouldReturnTrue_AndRemoveIt()
+    public void GivenExistingMenuItem_WhenDeletingFromRepository_ThenReturnsTrueAndRemovesIt()
     {
         var repo = new InMemoryMenuItemRepository();
         var item = CreateItem();
@@ -43,7 +43,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void GetAll_ShouldReturnAllItems()
+    public void GivenRepositoryWithItems_WhenGettingAllItems_ThenReturnsAllItems()
     {
         var repo = new InMemoryMenuItemRepository();
         repo.Add(CreateItem("A"));
@@ -53,7 +53,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Create_GeneratesDistinctIds()
+    public void GivenMultipleMenuItems_WhenCreatingItems_ThenGeneratesDistinctIds()
     {
         Assert.NotEqual(CreateItem().Id, CreateItem().Id);
     }
@@ -92,7 +92,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- resurse inexistente ----------
 
     [Fact]
-    public void GetById_WhenMissing_ShouldReturnNull()
+    public void GivenMissingMenuItem_WhenGettingById_ThenReturnsNull()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -100,7 +100,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Update_WhenMissing_ShouldReturnFalse_WithoutException()
+    public void GivenMissingMenuItem_WhenUpdatingRepository_ThenReturnsFalseWithoutException()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -108,7 +108,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void Delete_WhenMissing_ShouldReturnFalse_WithoutException()
+    public void GivenMissingMenuItem_WhenDeletingFromRepository_ThenReturnsFalseWithoutException()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -118,7 +118,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- snapshot ----------
 
     [Fact]
-    public void GetAll_ShouldReturnSnapshot_NotAffectedByLaterChanges()
+    public void GivenRepositorySnapshot_WhenRepositoryChangesLater_ThenSnapshotRemainsUnchanged()
     {
         var repo = new InMemoryMenuItemRepository();
         var first = CreateItem("A");
@@ -137,7 +137,7 @@ public class InMemoryMenuItemRepositoryTests
     // ---------- acces concurent ----------
 
     [Fact]
-    public void ConcurrentAdds_WithDistinctIds_ShouldAllSucceed()
+    public void GivenDistinctMenuItems_WhenAddingConcurrently_ThenAllAddsSucceed()
     {
         var repo = new InMemoryMenuItemRepository();
 
@@ -147,7 +147,7 @@ public class InMemoryMenuItemRepositoryTests
     }
 
     [Fact]
-    public void ConcurrentReadsAndWrites_ShouldNotThrow()
+    public void GivenConcurrentReadsAndWrites_WhenAccessingRepository_ThenDoesNotThrow()
     {
         var repo = new InMemoryMenuItemRepository();
         var seed = Enumerable.Range(0, 50).Select(i => CreateItem($"Item {i}")).ToList();
