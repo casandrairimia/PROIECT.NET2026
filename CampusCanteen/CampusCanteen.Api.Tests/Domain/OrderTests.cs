@@ -14,7 +14,7 @@ public class OrderTests
     private static readonly Guid SecondEntryId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b000d");
 
     [Fact]
-    public void Create_CreatesPlacedOrderAndSnapshotsLines()
+    public void GivenValidOrderData_WhenCreatingOrder_ThenPlacesOrderAndSnapshotsLines()
     {
         var lines = new List<OrderLine> { CreateLine(2, 12.5m, FirstEntryId), CreateLine(1, 8m, SecondEntryId) };
         var order = CreateOrder(lines: lines);
@@ -32,7 +32,7 @@ public class OrderTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void Create_WithEmptyIdentity_RejectsOrder(int emptyIdIndex)
+    public void GivenEmptyIdentity_WhenCreatingOrder_ThenRejectsOrder(int emptyIdIndex)
     {
         var ids = new[] { Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0001"), StudentId, DailyMenuId };
         ids[emptyIdIndex] = Guid.Empty;
@@ -42,26 +42,26 @@ public class OrderTests
     }
 
     [Fact]
-    public void Create_WithNoLines_RejectsOrder()
+    public void GivenNoLines_WhenCreatingOrder_ThenRejectsOrder()
     {
         Assert.True((CreateOrderResult(lines: [])).IsFailure);
     }
 
     [Fact]
-    public void Create_WithNullLine_RejectsOrder()
+    public void GivenNullLine_WhenCreatingOrder_ThenRejectsOrder()
     {
         Assert.True((CreateOrderResult(lines: [null!])).IsFailure);
     }
 
     [Fact]
-    public void Create_WithNullCollection_RejectsOrder()
+    public void GivenNullLineCollection_WhenCreatingOrder_ThenRejectsOrder()
     {
         Assert.True((Order.Create(StudentId,
             DailyMenuId, MenuDate, CreateWindow(), null!, CreateClock(), CampusZone)).IsFailure);
     }
 
     [Fact]
-    public void Create_WithDuplicateMenuEntries_RejectsOrder()
+    public void GivenDuplicateMenuEntries_WhenCreatingOrder_ThenRejectsOrder()
     {
         var entryId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0004");
         var lines = new[]
@@ -86,41 +86,41 @@ public class OrderTests
     [Theory]
     [InlineData(10, 0)]
     [InlineData(10, 1)]
-    public void Create_AtOrAfterCutoff_RejectsOrder(int hour, int minute)
+    public void GivenTimeAtOrAfterCutoff_WhenCreatingOrder_ThenRejectsOrder(int hour, int minute)
     {
         Assert.True((CreateOrderResult(clock: CreateClock(hour, minute))).IsFailure);
     }
 
     [Fact]
-    public void Create_OnDifferentDate_RejectsOrder()
+    public void GivenDifferentDate_WhenCreatingOrder_ThenRejectsOrder()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.Parse("2026-10-20T09:00:00+03:00"));
         Assert.True((CreateOrderResult(clock)).IsFailure);
     }
 
     [Fact]
-    public void Create_WithPickupOnAnotherDay_RejectsOrder()
+    public void GivenPickupOnAnotherDay_WhenCreatingOrder_ThenRejectsOrder()
     {
         var start = DateTimeOffset.Parse("2026-10-22T12:00:00+03:00");
         Assert.True((CreateOrderResult(window: PickupWindow.Create(start, start.AddMinutes(15)).Value)).IsFailure);
     }
 
     [Fact]
-    public void Create_WithPastPickup_RejectsOrder()
+    public void GivenPastPickup_WhenCreatingOrder_ThenRejectsOrder()
     {
         var start = DateTimeOffset.Parse("2026-10-21T08:30:00+03:00");
         Assert.True((CreateOrderResult(window: PickupWindow.Create(start, start.AddMinutes(15)).Value)).IsFailure);
     }
 
     [Fact]
-    public void Create_WithOverflowingTotal_RejectsOrder()
+    public void GivenOverflowingTotal_WhenCreatingOrder_ThenRejectsOrder()
     {
         Assert.True((CreateOrderResult(lines:
             [CreateLine(1, decimal.MaxValue, FirstEntryId), CreateLine(1, decimal.MaxValue, SecondEntryId)])).IsFailure);
     }
 
     [Fact]
-    public void Cancel_BeforeCutoff_ChangesStatusOnce()
+    public void GivenPlacedOrderBeforeCutoff_WhenCancelling_ThenChangesStatusOnce()
     {
         var clock = CreateClock();
         var order = CreateOrder(clock);
@@ -138,7 +138,7 @@ public class OrderTests
     [InlineData("2026-10-21T10:00:00+03:00")]
     [InlineData("2026-10-21T10:01:00+03:00")]
     [InlineData("2026-10-22T09:00:00+03:00")]
-    public void Cancel_AtOrAfterAbsoluteDeadline_LeavesOrderUnchanged(string now)
+    public void GivenPlacedOrderAtOrAfterDeadline_WhenCancelling_ThenLeavesOrderUnchanged(string now)
     {
         var clock = CreateClock();
         var order = CreateOrder(clock);
@@ -152,7 +152,7 @@ public class OrderTests
     [Theory]
     [InlineData(21, 7)]
     [InlineData(26, 8)]
-    public void CancellationDeadline_UsesCampusTimezoneIncludingDaylightSaving(int day, int utcCutoffHour)
+    public void GivenOrderDateInCampusTimezone_WhenCalculatingCancellationDeadline_ThenAccountsForDaylightSaving(int day, int utcCutoffHour)
     {
         var date = new DateOnly(2026, 10, day);
         var now = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(9, 0)), CampusZone);
@@ -166,7 +166,7 @@ public class OrderTests
     }
 
     [Fact]
-    public void MarkPickedUp_FromPlaced_ChangesStatus()
+    public void GivenPlacedOrder_WhenMarkingPickedUp_ThenChangesStatus()
     {
         var order = CreateOrder();
         order.MarkPickedUp();
@@ -176,7 +176,7 @@ public class OrderTests
     }
 
     [Fact]
-    public void MarkNoShow_BeforePickupEnds_LeavesOrderUnchanged()
+    public void GivenPickupWindowNotEnded_WhenMarkingNoShow_ThenLeavesOrderUnchanged()
     {
         var clock = CreateClock();
         var order = CreateOrder(clock);
@@ -188,7 +188,7 @@ public class OrderTests
     }
 
     [Fact]
-    public void MarkNoShow_WhenPickupEnds_ChangesStatus()
+    public void GivenPickupWindowEnded_WhenMarkingNoShow_ThenChangesStatus()
     {
         var clock = CreateClock();
         var order = CreateOrder(clock);
@@ -203,7 +203,7 @@ public class OrderTests
     [InlineData(OrderStatus.Cancelled)]
     [InlineData(OrderStatus.PickedUp)]
     [InlineData(OrderStatus.NoShow)]
-    public void TerminalStatus_RejectsEveryFurtherTransition(OrderStatus terminalStatus)
+    public void GivenTerminalOrderStatus_WhenApplyingFurtherTransitions_ThenRejectsEveryTransition(OrderStatus terminalStatus)
     {
         var clock = CreateClock();
         var order = CreateOrder(clock);

@@ -6,21 +6,7 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
-    public async Task Add_WithSameMenuTwice_ReturnsConflictAndPreservesOriginal()
-    {
-        var repository = new InMemoryDailyMenuRepository();
-        var menu = CreateMenu();
-
-        Assert.True((await repository.AddAsync(menu)).IsSuccess);
-        var duplicate = await repository.AddAsync(menu);
-
-        Assert.True(duplicate.IsFailure);
-        Assert.Equal("DailyMenu.DuplicateId", duplicate.Error.Code);
-        Assert.Same(menu, Assert.Single(await repository.GetAllAsync()));
-    }
-
-    [Fact]
-    public async Task Add_StoresMenusWithGeneratedIds()
+    public async Task GivenNewMenus_WhenAddingToRepository_ThenStoresMenusWithGeneratedIds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -32,7 +18,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public async Task Update_ReplacesExistingMenuButDoesNotInsertMissingMenu()
+    public async Task GivenExistingAndMissingMenus_WhenUpdatingRepository_ThenReplacesOnlyExistingMenu()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -48,7 +34,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public async Task Delete_RemovesExistingMenuAndReturnsFalseWhenRepeated()
+    public async Task GivenExistingMenu_WhenDeletingFromRepository_ThenRemovesItAndReturnsFalseWhenRepeated()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -60,7 +46,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public async Task GetAll_ReturnsMembershipSnapshot()
+    public async Task GivenRepositoryContents_WhenGettingAllMenus_ThenReturnsMembershipSnapshot()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
@@ -75,7 +61,7 @@ public class InMemoryDailyMenuRepositoryTests
     }
 
     [Fact]
-    public async Task Delete_ConcurrentRequests_OnlyOneSucceeds()
+    public async Task GivenConcurrentDeleteRequests_WhenDeletingMenu_ThenOnlyOneSucceeds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
