@@ -22,16 +22,13 @@ public static class UpdateMenuItemEndpoint
             return TypedResults.NotFound();
         }
 
-        try
+        var result = item.UpdateDetails(request.Name, request.Description, request.Price);
+        if (result.IsFailure)
         {
-            item.UpdateDetails(request.Name, request.Description, request.Price);
-        }
-        catch (ArgumentException ex)
-        {
-            return TypedResults.BadRequest(ex.Message);
+            return TypedResults.BadRequest(result.Error.Message);
         }
 
-        if (!repository.Update(item))
+        if (repository.Update(item).IsFailure)
         {
             return TypedResults.NotFound();
         }

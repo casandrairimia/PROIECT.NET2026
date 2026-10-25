@@ -6,9 +6,9 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class MenuItemTests
 {
     [Fact]
-    public void Constructor_ShouldSetValues_AndTrimText()
+    public void Create_ShouldSetValues_AndTrimText()
     {
-        var item = new MenuItem("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
+        var item = MenuItem.Create("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []).Value;
 
         Assert.NotEqual(Guid.Empty, item.Id);
         Assert.Equal("Ciorbă", item.Name);
@@ -21,7 +21,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m);
+        Assert.True(item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m).IsSuccess);
 
         Assert.Equal("Nou", item.Name);
         Assert.Equal("Altă descriere", item.Description);
@@ -33,7 +33,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("Nou", null!, 10m);
+        Assert.True(item.UpdateDetails("Nou", null, 10m).IsSuccess);
 
         Assert.Equal(string.Empty, item.Description);
     }
@@ -43,13 +43,12 @@ public class MenuItemTests
     [InlineData("   ", "d", 5)]
     [InlineData("ok", "d", 0)]
     [InlineData("ok", "d", -1)]
-    public void UpdateDetails_WithInvalidData_ShouldThrow_AndKeepState(
+    public void UpdateDetails_WithInvalidData_ShouldReturnFailure_AndKeepState(
         string name, string description, decimal price)
     {
         var item = CreateItem();
 
-        Assert.Throws<ArgumentException>(() =>
-            item.UpdateDetails(name, description, price));
+        Assert.True((item.UpdateDetails(name, description, price)).IsFailure);
 
         Assert.Equal("Original", item.Name);
         Assert.Equal("Desc", item.Description);
@@ -57,18 +56,19 @@ public class MenuItemTests
     }
 
     [Fact]
-    public void UpdateDetails_WithTooLongName_ShouldThrowException()
+    public void UpdateDetails_WithTooLongName_ShouldReturnFailure()
     {
         var item = CreateItem();
 
-        Assert.Throws<ArgumentException>(() =>
-            item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m));
+        var result = item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m);
+        Assert.True(result.IsFailure);
+        Assert.Equal("MenuItem.MaxNameLength", result.Error.Code);
 
         Assert.Equal("Original", item.Name);
     }
 
     private static MenuItem CreateItem()
     {
-        return new MenuItem("Original", "Desc", 10m, ["Ingredient"], []);
+        return MenuItem.Create("Original", "Desc", 10m, ["Ingredient"], []).Value;
     }
 }

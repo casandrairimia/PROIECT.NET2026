@@ -1,4 +1,5 @@
-﻿using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
@@ -12,29 +13,28 @@ public static class CreateMenuItem
                 CreateMenuItemRequest request,
                 IMenuItemRepository repository) =>
             {
-                try
-                {
-                    var item = new MenuItem(
-                        request.Title,
-                        request.Description,
-                        request.Price,
-                        request.Ingredients,
-                        request.Allergens
-                    );
+                Result<MenuItem> item = MenuItem.Create(request.Title,
+                    request.Description,
+                    request.Price,
+                    request.Ingredients,
+                    request.Allergens
+                );
 
-                    if (!repository.Add(item))
-                        return TypedResults.BadRequest(
-                            "Produsul exista deja!");
 
-                    return TypedResults.Created(
-                        $"/api/menu-items/{item.Id}",
-                        new CreateMenuItemResponse(item.Id)
-                    );
-                }
-                catch (ArgumentException ex)
+                if (item.IsFailure)
                 {
-                    return TypedResults.BadRequest(ex.Message);
+                    return TypedResults.BadRequest(item.Error.Message);
                 }
+                var checkedItem = item.Value;
+                if (repository.Add(checkedItem).IsFailure)
+                    return TypedResults.BadRequest(
+                        "Produsul exista deja!");
+
+
+                return TypedResults.Created(
+                    $"/api/menu-items/{checkedItem.Id}",
+                    new CreateMenuItemResponse(checkedItem.Id)
+                );
             });
     }
 }
