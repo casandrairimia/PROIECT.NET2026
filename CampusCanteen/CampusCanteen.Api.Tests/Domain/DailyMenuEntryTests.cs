@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.DailyMenus;
 using Xunit;
 
 namespace CampusCanteen.Api.Tests.Domain;
@@ -10,7 +10,7 @@ public class DailyMenuEntryTests
     {
         var menuItemId = new Guid("b8c9d0e1-f2a3-44c5-86d7-e8f9a0b1c2d3");
 
-        var entry = new DailyMenuEntry(menuItemId, 20);
+        var entry = DailyMenuEntry.Create(menuItemId, 20).Value;
 
         Assert.NotEqual(Guid.Empty, entry.Id);
         Assert.Equal(menuItemId, entry.MenuItemId);
@@ -22,15 +22,13 @@ public class DailyMenuEntryTests
     [Fact]
     public void GivenEmptyMenuItemId_WhenCreatingDailyMenuEntry_ThenThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new DailyMenuEntry(Guid.Empty, 20));
+        Assert.True((DailyMenuEntry.Create(Guid.Empty, 20)).IsFailure);
     }
 
     [Fact]
     public void GivenNegativeStock_WhenCreatingDailyMenuEntry_ThenThrowsArgumentOutOfRangeException()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new DailyMenuEntry(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), -1));
+        Assert.True((DailyMenuEntry.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), -1)).IsFailure);
     }
 
     [Fact]
@@ -50,8 +48,7 @@ public class DailyMenuEntryTests
     {
         var entry = CreateEntry(20);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            entry.Reserve(25));
+        Assert.True((entry.Reserve(25)).IsFailure);
 
         Assert.Equal(20, entry.AvailableStock);
         Assert.Equal(0, entry.Version);
@@ -64,8 +61,7 @@ public class DailyMenuEntryTests
     {
         var entry = CreateEntry(20);
 
-        Assert.Throws<ArgumentException>(() =>
-            entry.Reserve(quantity));
+        Assert.True((entry.Reserve(quantity)).IsFailure);
 
         Assert.Equal(20, entry.AvailableStock);
         Assert.Equal(0, entry.Version);
@@ -90,8 +86,7 @@ public class DailyMenuEntryTests
         var entry = CreateEntry(20);
         entry.Reserve(5);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            entry.Release(8));
+        Assert.True((entry.Release(8)).IsFailure);
 
         Assert.Equal(15, entry.AvailableStock);
         Assert.Equal(1, entry.Version);
@@ -105,8 +100,7 @@ public class DailyMenuEntryTests
         var entry = CreateEntry(20);
         entry.Reserve(5);
 
-        Assert.Throws<ArgumentException>(() =>
-            entry.Release(quantity));
+        Assert.True((entry.Release(quantity)).IsFailure);
 
         Assert.Equal(15, entry.AvailableStock);
         Assert.Equal(1, entry.Version);
@@ -114,6 +108,6 @@ public class DailyMenuEntryTests
 
     private static DailyMenuEntry CreateEntry(int stock)
     {
-        return new DailyMenuEntry(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), stock);
+        return DailyMenuEntry.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), stock).Value;
     }
 }

@@ -8,7 +8,7 @@ public class MenuItemTests
     [Fact]
     public void GivenPaddedText_WhenCreatingMenuItem_ThenTrimsTextAndSetsValues()
     {
-        var item = new MenuItem("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []);
+        var item = MenuItem.Create("  Ciorbă  ", "  Cu smântână ", 12.5m, ["Ingredient"], []).Value;
 
         Assert.NotEqual(Guid.Empty, item.Id);
         Assert.Equal("Ciorbă", item.Name);
@@ -21,7 +21,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m);
+        Assert.True(item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m).IsSuccess);
 
         Assert.Equal("Nou", item.Name);
         Assert.Equal("Altă descriere", item.Description);
@@ -33,7 +33,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("Nou", null!, 10m);
+        Assert.True(item.UpdateDetails("Nou", null, 10m).IsSuccess);
 
         Assert.Equal(string.Empty, item.Description);
     }
@@ -48,8 +48,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.Throws<ArgumentException>(() =>
-            item.UpdateDetails(name, description, price));
+        Assert.True((item.UpdateDetails(name, description, price)).IsFailure);
 
         Assert.Equal("Original", item.Name);
         Assert.Equal("Desc", item.Description);
@@ -61,14 +60,15 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.Throws<ArgumentException>(() =>
-            item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m));
+        var result = item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m);
+        Assert.True(result.IsFailure);
+        Assert.Equal("MenuItem.MaxNameLength", result.Error.Code);
 
         Assert.Equal("Original", item.Name);
     }
 
     private static MenuItem CreateItem()
     {
-        return new MenuItem("Original", "Desc", 10m, ["Ingredient"], []);
+        return MenuItem.Create("Original", "Desc", 10m, ["Ingredient"], []).Value;
     }
 }

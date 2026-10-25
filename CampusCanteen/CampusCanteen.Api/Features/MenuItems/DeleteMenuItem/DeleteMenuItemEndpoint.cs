@@ -21,16 +21,13 @@ public static class DeleteMenuItemEndpoint
         if (repository.GetById(request.Id) is null)
             return TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
 
-        try
+        var result = MenuItemDeletionPolicy.EnsureCanDelete(request.Id, dailyMenuRepository.GetAll());
+        if (result.IsFailure)
         {
-            MenuItemDeletionPolicy.EnsureCanDelete(request.Id, dailyMenuRepository.GetAll());
-        }
-        catch (InvalidOperationException ex)
-        {
-            return TypedResults.BadRequest(new DeleteMenuItemResponse(ex.Message));
+            return TypedResults.BadRequest(new DeleteMenuItemResponse(result.Error.Message));
         }
 
-        return repository.Delete(request.Id)
+        return repository.Delete(request.Id).IsSuccess
             ? TypedResults.NoContent()
             : TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
     }
