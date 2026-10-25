@@ -13,21 +13,22 @@ public static class DeleteMenuItemEndpoint
             .WithSummary("Deletes a menu item that is not referenced by a daily menu");
     }
 
-    private static Results<NoContent, NotFound<DeleteMenuItemResponse>, BadRequest<DeleteMenuItemResponse>> Handle(
+    private static async Task<Results<NoContent, NotFound<DeleteMenuItemResponse>, BadRequest<DeleteMenuItemResponse>>> Handle(
         [AsParameters] DeleteMenuItemRequest request,
         IMenuItemRepository repository,
-        IDailyMenuRepository dailyMenuRepository)
+        IDailyMenuRepository dailyMenuRepository,
+        CancellationToken cancellationToken)
     {
-        if (repository.GetById(request.Id) is null)
+        if (await repository.GetByIdAsync(request.Id, cancellationToken) is null)
             return TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
 
-        var result = MenuItemDeletionPolicy.EnsureCanDelete(request.Id, dailyMenuRepository.GetAll());
+        var result = MenuItemDeletionPolicy.EnsureCanDelete(request.Id, await dailyMenuRepository.GetAllAsync(cancellationToken));
         if (result.IsFailure)
         {
             return TypedResults.BadRequest(new DeleteMenuItemResponse(result.Error.Message));
         }
 
-        return repository.Delete(request.Id).IsSuccess
+        return (await repository.DeleteAsync(request.Id, cancellationToken)).IsSuccess
             ? TypedResults.NoContent()
             : TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
     }

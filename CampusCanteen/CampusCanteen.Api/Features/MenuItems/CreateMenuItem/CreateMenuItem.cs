@@ -1,4 +1,4 @@
-using CampusCanteen.Api.Domain.MenuItems;
+﻿using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -9,9 +9,10 @@ public static class CreateMenuItem
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapPost("/",
-            Results<Created<CreateMenuItemResponse>, BadRequest<string>> (
+            async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>>> (
                 CreateMenuItemRequest request,
-                IMenuItemRepository repository) =>
+                IMenuItemRepository repository,
+                CancellationToken cancellationToken) =>
             {
                 Result<MenuItem> item = MenuItem.Create(request.Title,
                     request.Description,
@@ -26,7 +27,7 @@ public static class CreateMenuItem
                     return TypedResults.BadRequest(item.Error.Message);
                 }
                 var checkedItem = item.Value;
-                if (repository.Add(checkedItem).IsFailure)
+                if ((await repository.AddAsync(checkedItem, cancellationToken)).IsFailure)
                     return TypedResults.BadRequest(
                         "Produsul exista deja!");
 

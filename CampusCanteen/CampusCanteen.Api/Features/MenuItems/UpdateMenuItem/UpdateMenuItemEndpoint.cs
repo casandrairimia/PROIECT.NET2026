@@ -11,12 +11,13 @@ public static class UpdateMenuItemEndpoint
             .WithSummary("Updates a menu item");
     }
 
-    private static IResult Handle(
+    private static async Task <IResult> Handle(
         Guid id,
         UpdateMenuItemRequest request,
-        IMenuItemRepository repository)
+        IMenuItemRepository repository,
+        CancellationToken cancellationToken)
     {
-        var item = repository.GetById(id);
+        var item = await repository.GetByIdAsync(id, cancellationToken);
         if (item is null)
         {
             return TypedResults.NotFound();
@@ -28,7 +29,7 @@ public static class UpdateMenuItemEndpoint
             return TypedResults.BadRequest(result.Error.Message);
         }
 
-        if (repository.Update(item).IsFailure)
+        if ((await repository.UpdateAsync(item, cancellationToken)).IsFailure)
         {
             return TypedResults.NotFound();
         }

@@ -9,7 +9,7 @@ public class GetDailyMenuByIdEndpoint
         group.MapGet("/{id:guid}", Handle).WithName("GetDailyMenuById").WithSummary("Gets a daily menu by ID");
     }
 
-    private static IResult Handle(Guid id, IDailyMenuRepository repository)
+    private static async Task<IResult> Handle(Guid id, IDailyMenuRepository repository, CancellationToken cancellationToken)
     {
         var request = new GetDailyMenuByIdRequest(id);
 
@@ -18,7 +18,7 @@ public class GetDailyMenuByIdEndpoint
             return TypedResults.BadRequest("Daily menu ID cannot be empty.");
         }
         
-        var menu = repository.GetById(request.Id);
+        var menu = await repository.GetByIdAsync(request.Id, cancellationToken);
 
         if (menu is null)
         {

@@ -10,21 +10,26 @@ public static class UpdateDailyMenuEndpoint
         group.MapPut("/{id:guid}", Handle).WithName("UpdateDailyMenu").WithSummary("Updates a daily menu");
     }
 
-    public static IResult Handle(
+    public static async Task<IResult> Handle(
         Guid id,
         UpdateDailyMenuRequest request,
         IDailyMenuRepository dailyMenus,
-        IMenuItemRepository menuItems)
+        IMenuItemRepository menuItems,
+        CancellationToken cancellationToken)
     {
-        DailyMenu? menu = dailyMenus.GetById(id);
+        DailyMenu? menu = await dailyMenus.GetByIdAsync(id, cancellationToken);
         if (menu is null)
             return TypedResults.NotFound();
 
         if (request.Entries is null)
             return ValidationError("entries", "Entries are required.");
-
+    
+        var existingIds = (await menuItems.GetAllAsync(cancellationToken))
+            .Select(item => item.Id)
+            .ToHashSet();
+        
         string[] missing = request.Entries
-            .Where(e => menuItems.GetById(e.MenuItemId) is null)
+            .Where(e => !existingIds.Contains(e.MenuItemId))
             .Select(e => $"Menu item {e.MenuItemId} does not exist.")
             .ToArray();
 
@@ -43,7 +48,7 @@ public static class UpdateDailyMenuEndpoint
             return ValidationError("dailyMenu", updated.Error.Message);
         }
 
-        var saved = dailyMenus.Update(menu);
+        var saved = await dailyMenus.UpdateAsync(menu, cancellationToken);
         if (saved.IsFailure)
             return TypedResults.NotFound();
 
