@@ -11,9 +11,9 @@ public static class GetMenuItemsEndpoint
             .WithSummary("Gets all menu items");
     }
 
-    private static IResult Handle(IMenuItemRepository repository)
+    private static async Task <IResult> Handle(IMenuItemRepository repository, CancellationToken cancellationToken)
     {
-        var response = repository.GetAll()
+        var response = (await repository.GetAllAsync(cancellationToken))
             .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(item => new GetMenuItemsResponse(
                 item.Id,

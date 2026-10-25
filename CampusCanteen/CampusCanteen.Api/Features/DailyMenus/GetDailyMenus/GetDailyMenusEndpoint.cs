@@ -9,11 +9,11 @@ public static class GetDailyMenusEndpoint
         group.MapGet("/", Handle).WithName("GetDailyMenus").WithSummary("Gets all daily menus");
     }
 
-    public static IResult Handle(IDailyMenuRepository repository)
+    public static async Task<IResult> Handle(IDailyMenuRepository repository, CancellationToken cancellationToken)
     {
         var request = new GetDailyMenusRequest();
 
-        IReadOnlyList<DailyMenu> menus = repository.GetAll();
+        IReadOnlyList<DailyMenu> menus = await repository.GetAllAsync(cancellationToken);
 
         var response = menus
             .Select(menu => new GetDailyMenusResponse(

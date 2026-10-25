@@ -8,32 +8,36 @@ public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 {
     private readonly ConcurrentDictionary<Guid, DailyMenu> _items = new();
 
-    public Result<bool> Add(DailyMenu menu)
+    public Task <Result<bool>> AddAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
         if (menu is null)
-            return Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required."));
-        return _items.TryAdd(menu.Id, menu)
+            return Task.FromResult(Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required.")));
+        return Task.FromResult(_items.TryAdd(menu.Id, menu)
             ? Result<bool>.Success(true)
-            : Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateId", "DailyMenu with this ID already exists."));
+            : Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateId", "DailyMenu with this ID already exists.")));
     }
 
-    public DailyMenu? GetById(Guid id) => _items.TryGetValue(id, out var item) ? item : null;
+    public Task <DailyMenu?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_items.TryGetValue(id, out var item) ? item : null);
 
-    public IReadOnlyList<DailyMenu> GetAll() => _items.Values.OrderBy(menu => menu.Date).ToArray();
+    public Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>Task.FromResult<IReadOnlyList<DailyMenu>>(_items.Values.OrderBy(menu => menu.Date).ToArray());
 
-    public Result<bool> Update(DailyMenu menu)
+    public Task <Result<bool>> UpdateAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
         if (menu is null)
-            return Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required."));
+            return Task.FromResult(Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required.")));
         while (_items.TryGetValue(menu.Id, out var current))
         {
             if (_items.TryUpdate(menu.Id, menu, current))
-                return Result<bool>.Success(true);
+                return Task.FromResult(Result<bool>.Success(true));
         }
-        return Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
+        return Task.FromResult(Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found.")));
     }
 
-    public Result<bool> Delete(Guid id) => _items.TryRemove(id, out _)
-        ? Result<bool>.Success(true)
-        : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
+    public Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+            var result = _items.TryRemove(id, out _)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
+            return Task.FromResult(result);
+    }
 }

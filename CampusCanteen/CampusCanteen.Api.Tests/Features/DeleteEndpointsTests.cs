@@ -26,13 +26,13 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteMenuItem_WhenExisting_Returns204WithEmptyBody()
     {
-        var item = AddItem();
+        var item = await AddItem();
 
         var response = await _client.DeleteAsync($"/api/menu-items/{item.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Empty(await response.Content.ReadAsStringAsync());
-        Assert.Null(Items.GetById(item.Id));
+        Assert.Null(await Items.GetByIdAsync(item.Id));
     }
 
     [Fact]
@@ -48,22 +48,22 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteMenuItem_WhenReferenced_Returns400AndPreservesBothResources()
     {
-        var item = AddItem();
-        var menu = AddMenu(item.Id);
+        var item = await AddItem();
+        var menu = await AddMenu(item.Id);
 
         var response = await _client.DeleteAsync($"/api/menu-items/{item.Id}");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("referenced", (await response.Content.ReadFromJsonAsync<DeleteMenuItemResponse>())!.Message);
-        Assert.NotNull(Items.GetById(item.Id));
-        Assert.Single(Menus.GetById(menu.Id)!.Entries);
+        Assert.NotNull(await Items.GetByIdAsync(item.Id));
+        Assert.Single((await Menus.GetByIdAsync(menu.Id))!.Entries);
     }
 
     [Fact]
     public async Task DeleteMenuItem_AfterReferencingMenuIsDeleted_Succeeds()
     {
-        var item = AddItem();
-        var menu = AddMenu(item.Id);
+        var item = await AddItem();
+        var menu = await AddMenu(item.Id);
 
         Assert.Equal(HttpStatusCode.NoContent,
             (await _client.DeleteAsync($"/api/daily-menus/{menu.Id}")).StatusCode);
@@ -74,28 +74,28 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteMenuItem_ConcurrentRequests_OnlyOneReturns204()
     {
-        var item = AddItem();
+        var item = await AddItem();
         var responses = await Task.WhenAll(
             _client.DeleteAsync($"/api/menu-items/{item.Id}"),
             _client.DeleteAsync($"/api/menu-items/{item.Id}"));
 
         Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
         Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NotFound);
-        Assert.Null(Items.GetById(item.Id));
+        Assert.Null(await Items.GetByIdAsync(item.Id));
     }
 
     [Fact]
     public async Task DeleteDailyMenu_WhenExisting_RemovesMenuButPreservesCatalogItems()
     {
-        var item = AddItem();
-        var menu = AddMenu(item.Id);
+        var item = await AddItem();
+        var menu = await AddMenu(item.Id);
 
         var response = await _client.DeleteAsync($"/api/daily-menus/{menu.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Empty(await response.Content.ReadAsStringAsync());
-        Assert.Null(Menus.GetById(menu.Id));
-        Assert.NotNull(Items.GetById(item.Id));
+        Assert.Null(await Menus.GetByIdAsync(menu.Id));
+        Assert.NotNull(await Items.GetByIdAsync(item.Id));
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/daily-menus/{menu.Id}")).StatusCode);
     }
 
@@ -112,7 +112,7 @@ public class DeleteEndpointsTests : IDisposable
     [Fact]
     public async Task DeleteDailyMenu_WhenRepeated_Returns404AfterFirstDeletion()
     {
-        var menu = AddMenu();
+        var menu = await AddMenu();
         Assert.Equal(HttpStatusCode.NoContent,
             (await _client.DeleteAsync($"/api/daily-menus/{menu.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
@@ -146,19 +146,19 @@ public class DeleteEndpointsTests : IDisposable
     private IMenuItemRepository Items => _factory.Services.GetRequiredService<IMenuItemRepository>();
     private IDailyMenuRepository Menus => _factory.Services.GetRequiredService<IDailyMenuRepository>();
 
-    private MenuItem AddItem()
+    private async Task<MenuItem> AddItem()
     {
         var item = MenuItem.Create("Soup", "Vegetable soup", 12m, ["Ingredient"], []).Value;
-        Assert.True(Items.Add(item).IsSuccess);
+        Assert.True((await Items.AddAsync(item)).IsSuccess);
         return item;
     }
 
-    private DailyMenu AddMenu(Guid? itemId = null)
+    private async Task<DailyMenu> AddMenu(Guid? itemId = null)
     {
         var menu = DailyMenu.Create(new DateOnly(2026, 10, 21), new TimeOnly(10, 0)).Value;
         if (itemId is not null)
             menu.AddEntry(DailyMenuEntry.Create(itemId.Value, 10).Value);
-        Assert.True(Menus.Add(menu).IsSuccess);
+        Assert.True((await Menus.AddAsync(menu)).IsSuccess);
         return menu;
     }
 

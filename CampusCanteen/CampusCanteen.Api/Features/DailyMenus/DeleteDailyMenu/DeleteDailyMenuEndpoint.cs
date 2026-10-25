@@ -12,11 +12,12 @@ public static class DeleteDailyMenuEndpoint
             .WithSummary("Deletes a daily menu and its owned entries");
     }
 
-    private static Results<NoContent, NotFound<DeleteDailyMenuResponse>> Handle(
+    private static async Task<Results<NoContent, NotFound<DeleteDailyMenuResponse>>> Handle(
         [AsParameters] DeleteDailyMenuRequest request,
-        IDailyMenuRepository repository)
+        IDailyMenuRepository repository,
+        CancellationToken cancellationToken)
     {
-        return repository.Delete(request.Id).IsSuccess
+        return (await repository.DeleteAsync(request.Id, cancellationToken)).IsSuccess
             ? TypedResults.NoContent()
             : TypedResults.NotFound(new DeleteDailyMenuResponse("Daily menu not found."));
     }
