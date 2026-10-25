@@ -8,27 +8,27 @@ namespace CampusCanteen.Api.Tests.Features.DailyMenus;
 public class GetDailyMenusEndpointTests
 {
     [Fact]
-    public void GivenNoMenus_WhenHandlingGetDailyMenus_ThenReturnsEmptyOkResponse()
+    public async Task GivenNoMenus_WhenHandlingGetDailyMenus_ThenReturnsEmptyOkResponse()
     {
         var repository = new InMemoryDailyMenuRepository();
 
-        var result = GetDailyMenusEndpoint.Handle(repository);
+        var result = await GetDailyMenusEndpoint.Handle(repository, CancellationToken.None);
 
         var okResult = Assert.IsType<Ok<List<GetDailyMenusResponse>>>(result);
         Assert.Empty(okResult.Value!);
     }
 
     [Fact]
-    public void GivenMenusWithEntries_WhenHandlingGetDailyMenus_ThenReturnsMenusAndEntries()
+    public async Task GivenMenusWithEntries_WhenHandlingGetDailyMenus_ThenReturnsMenusAndEntries()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = DailyMenu.Create(new DateOnly(2026, 10, 20), new TimeOnly(10, 0)).Value;
         var entry = DailyMenuEntry.Create(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20).Value;
 
         menu.AddEntry(entry);
-        repository.Add(menu);
+        await repository.AddAsync(menu);
 
-        var result = GetDailyMenusEndpoint.Handle(repository);
+        var result = await GetDailyMenusEndpoint.Handle(repository, CancellationToken.None);
 
         var okResult = Assert.IsType<Ok<List<GetDailyMenusResponse>>>(result);
         var response = Assert.Single(okResult.Value!);

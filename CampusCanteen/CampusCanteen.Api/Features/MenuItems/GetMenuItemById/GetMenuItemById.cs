@@ -8,11 +8,12 @@ public static class GetMenuItemById
     public static void Map(IEndpointRouteBuilder app)
     {
         app.MapGet("/{id:guid}",
-            Results<Ok<GetMenuItemByIdResponse>, NotFound> (
+           async Task <Results<Ok<GetMenuItemByIdResponse>, NotFound>> (
                 Guid id,
-                IMenuItemRepository repository) =>
+                IMenuItemRepository repository,
+                CancellationToken cancellationToken) =>
             {
-                var item = repository.GetById(id);
+                var item = await repository.GetByIdAsync(id, cancellationToken);
 
                 if (item is null)
                 {
