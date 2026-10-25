@@ -16,7 +16,7 @@ public static class DeleteDailyMenuEndpoint
         [AsParameters] DeleteDailyMenuRequest request,
         IDailyMenuRepository repository)
     {
-        return repository.Delete(request.Id)
+        return repository.Delete(request.Id).IsSuccess
             ? TypedResults.NoContent()
             : TypedResults.NotFound(new DeleteDailyMenuResponse("Daily menu not found."));
     }

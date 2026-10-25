@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Infrastructure;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -22,8 +22,8 @@ public class GetDailyMenusEndpointTests
     public void Handle_ReturnsMenusAndTheirEntries()
     {
         var repository = new InMemoryDailyMenuRepository();
-        var menu = new DailyMenu(new DateOnly(2026, 10, 20), new TimeOnly(10, 0));
-        var entry = new DailyMenuEntry(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20);
+        var menu = DailyMenu.Create(new DateOnly(2026, 10, 20), new TimeOnly(10, 0)).Value;
+        var entry = DailyMenuEntry.Create(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20).Value;
 
         menu.AddEntry(entry);
         repository.Add(menu);

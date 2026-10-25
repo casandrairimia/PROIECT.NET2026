@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Tests.Fakes;
 
@@ -7,11 +8,15 @@ public class OrderTests
 {
     private static readonly TimeZoneInfo CampusZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest");
     private static readonly DateOnly MenuDate = new(2026, 10, 21);
+    private static readonly Guid StudentId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0002");
+    private static readonly Guid DailyMenuId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0003");
+    private static readonly Guid FirstEntryId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b000b");
+    private static readonly Guid SecondEntryId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b000d");
 
     [Fact]
-    public void Constructor_CreatesPlacedOrderAndSnapshotsLines()
+    public void Create_CreatesPlacedOrderAndSnapshotsLines()
     {
-        var lines = new List<OrderLine> { CreateLine(2, 12.5m, 10), CreateLine(1, 8m, 12) };
+        var lines = new List<OrderLine> { CreateLine(2, 12.5m, FirstEntryId), CreateLine(1, 8m, SecondEntryId) };
         var order = CreateOrder(lines: lines);
         lines.Clear();
 
@@ -27,81 +32,91 @@ public class OrderTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void Constructor_WithEmptyIdentity_RejectsOrder(int emptyIdIndex)
+    public void Create_WithEmptyIdentity_RejectsOrder(int emptyIdIndex)
     {
-        var ids = new[] { Id(1), Id(2), Id(3) };
+        var ids = new[] { Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0001"), StudentId, DailyMenuId };
         ids[emptyIdIndex] = Guid.Empty;
 
-        Assert.Throws<ArgumentException>(() => new Order(ids[1], ids[2], MenuDate,
-            CreateWindow(), [CreateLine()], CreateClock(), CampusZone));
+        Assert.True((Order.Create(ids[1], ids[2], MenuDate,
+            CreateWindow(), [CreateLine()], CreateClock(), CampusZone)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithNoLines_RejectsOrder()
+    public void Create_WithNoLines_RejectsOrder()
     {
-        Assert.Throws<ArgumentException>(() => CreateOrder(lines: []));
+        Assert.True((CreateOrderResult(lines: [])).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithNullLine_RejectsOrder()
+    public void Create_WithNullLine_RejectsOrder()
     {
-        Assert.Throws<ArgumentException>(() => CreateOrder(lines: [null!]));
+        Assert.True((CreateOrderResult(lines: [null!])).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithNullCollection_RejectsOrder()
+    public void Create_WithNullCollection_RejectsOrder()
     {
-        Assert.Throws<ArgumentNullException>(() => new Order(Id(2),
-            Id(3), MenuDate, CreateWindow(), null!, CreateClock(), CampusZone));
+        Assert.True((Order.Create(StudentId,
+            DailyMenuId, MenuDate, CreateWindow(), null!, CreateClock(), CampusZone)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithDuplicateMenuEntries_RejectsOrder()
+    public void Create_WithDuplicateMenuEntries_RejectsOrder()
     {
-        var entryId = Id(4);
+        var entryId = Guid.Parse("a17c4e92-6b35-4d81-9f20-7a3c5e8b0004");
         var lines = new[]
         {
-            new OrderLine(entryId, 1, 10m),
-            new OrderLine(entryId, 2, 10m)
+            OrderLine.Create(entryId, 1, 10m).Value,
+            OrderLine.Create(entryId, 2, 10m).Value
         };
 
-        Assert.Throws<ArgumentException>(() => CreateOrder(lines: lines));
+        Assert.True((CreateOrderResult(lines: lines)).IsFailure);
+    }
+
+    [Fact]
+    public void Create_WithSameLineTwice_ReturnsDuplicateLineIdsFailure()
+    {
+        var line = CreateLine();
+        var result = CreateOrderResult(lines: [line, line]);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("Order.DuplicateLineIds", result.Error.Code);
     }
 
     [Theory]
     [InlineData(10, 0)]
     [InlineData(10, 1)]
-    public void Constructor_AtOrAfterCutoff_RejectsOrder(int hour, int minute)
+    public void Create_AtOrAfterCutoff_RejectsOrder(int hour, int minute)
     {
-        Assert.Throws<InvalidOperationException>(() => CreateOrder(clock: CreateClock(hour, minute)));
+        Assert.True((CreateOrderResult(clock: CreateClock(hour, minute))).IsFailure);
     }
 
     [Fact]
-    public void Constructor_OnDifferentDate_RejectsOrder()
+    public void Create_OnDifferentDate_RejectsOrder()
     {
         var clock = new ManualTimeProvider(DateTimeOffset.Parse("2026-10-20T09:00:00+03:00"));
-        Assert.Throws<InvalidOperationException>(() => CreateOrder(clock));
+        Assert.True((CreateOrderResult(clock)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithPickupOnAnotherDay_RejectsOrder()
+    public void Create_WithPickupOnAnotherDay_RejectsOrder()
     {
         var start = DateTimeOffset.Parse("2026-10-22T12:00:00+03:00");
-        Assert.Throws<ArgumentException>(() => CreateOrder(window: new PickupWindow(start, start.AddMinutes(15))));
+        Assert.True((CreateOrderResult(window: PickupWindow.Create(start, start.AddMinutes(15)).Value)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithPastPickup_RejectsOrder()
+    public void Create_WithPastPickup_RejectsOrder()
     {
         var start = DateTimeOffset.Parse("2026-10-21T08:30:00+03:00");
-        Assert.Throws<ArgumentException>(() => CreateOrder(window: new PickupWindow(start, start.AddMinutes(15))));
+        Assert.True((CreateOrderResult(window: PickupWindow.Create(start, start.AddMinutes(15)).Value)).IsFailure);
     }
 
     [Fact]
-    public void Constructor_WithOverflowingTotal_RejectsOrder()
+    public void Create_WithOverflowingTotal_RejectsOrder()
     {
-        Assert.Throws<ArgumentException>(() => CreateOrder(lines:
-            [CreateLine(1, decimal.MaxValue, 10), CreateLine(1, decimal.MaxValue, 12)]));
+        Assert.True((CreateOrderResult(lines:
+            [CreateLine(1, decimal.MaxValue, FirstEntryId), CreateLine(1, decimal.MaxValue, SecondEntryId)])).IsFailure);
     }
 
     [Fact]
@@ -115,7 +130,7 @@ public class OrderTests
 
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.Equal(1, order.Version);
-        Assert.Throws<InvalidOperationException>(() => order.Cancel(clock));
+        Assert.True((order.Cancel(clock)).IsFailure);
         Assert.Equal(1, order.Version);
     }
 
@@ -129,7 +144,7 @@ public class OrderTests
         var order = CreateOrder(clock);
         clock.SetUtcNow(DateTimeOffset.Parse(now));
 
-        Assert.Throws<InvalidOperationException>(() => order.Cancel(clock));
+        Assert.True((order.Cancel(clock)).IsFailure);
         Assert.Equal(OrderStatus.Placed, order.Status);
         Assert.Equal(0, order.Version);
     }
@@ -142,9 +157,9 @@ public class OrderTests
         var date = new DateOnly(2026, 10, day);
         var now = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(9, 0)), CampusZone);
         var pickupStart = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(12, 0)), CampusZone);
-        var order = new Order(Id(2), Id(3), date,
-            new PickupWindow(pickupStart, pickupStart.AddMinutes(15)), [CreateLine()],
-            new ManualTimeProvider(now), CampusZone);
+        var order = Order.Create(StudentId, DailyMenuId, date,
+            PickupWindow.Create(pickupStart, pickupStart.AddMinutes(15)).Value, [CreateLine()],
+            new ManualTimeProvider(now), CampusZone).Value;
 
         Assert.Equal(new DateTimeOffset(2026, 10, day, utcCutoffHour, 0, 0, TimeSpan.Zero),
             order.CancellationDeadline);
@@ -167,7 +182,7 @@ public class OrderTests
         var order = CreateOrder(clock);
         clock.SetUtcNow(order.PickupWindow.EndsAt.AddSeconds(-1));
 
-        Assert.Throws<InvalidOperationException>(() => order.MarkNoShow(clock));
+        Assert.True((order.MarkNoShow(clock)).IsFailure);
         Assert.Equal(OrderStatus.Placed, order.Status);
         Assert.Equal(0, order.Version);
     }
@@ -202,22 +217,25 @@ public class OrderTests
                 break;
         }
 
-        Assert.Throws<InvalidOperationException>(() => order.Cancel(clock));
-        Assert.Throws<InvalidOperationException>(() => order.MarkPickedUp());
-        Assert.Throws<InvalidOperationException>(() => order.MarkNoShow(clock));
+        Assert.True((order.Cancel(clock)).IsFailure);
+        Assert.True((order.MarkPickedUp()).IsFailure);
+        Assert.True((order.MarkNoShow(clock)).IsFailure);
         Assert.Equal(terminalStatus, order.Status);
         Assert.Equal(1, order.Version);
     }
 
-    private static Order CreateOrder(ManualTimeProvider? clock = null,
+    private static Result<Order> CreateOrderResult(ManualTimeProvider? clock = null,
         IEnumerable<OrderLine>? lines = null, PickupWindow? window = null) =>
-        new(Id(2), Id(3), MenuDate,
+        Order.Create(StudentId, DailyMenuId, MenuDate,
             window ?? CreateWindow(), lines ?? [CreateLine()], clock ?? CreateClock(), CampusZone);
 
-    private static OrderLine CreateLine(int quantity = 1, decimal price = 10m, int id = 10) =>
-        new(Id(id + 1), quantity, price);
+    private static Order CreateOrder(ManualTimeProvider? clock = null,
+        IEnumerable<OrderLine>? lines = null, PickupWindow? window = null) =>
+        CreateOrderResult(clock, lines, window).Value;
 
-    private static Guid Id(int value) => Guid.Parse($"a17c4e92-6b35-4d81-9f20-7a3c5e8b{value:x4}");
+    private static OrderLine CreateLine(int quantity = 1, decimal price = 10m, Guid? entryId = null) =>
+        OrderLine.Create(entryId ?? FirstEntryId, quantity, price).Value;
+
 
     private static ManualTimeProvider CreateClock(int hour = 9, int minute = 0) =>
         new(new DateTimeOffset(2026, 10, 21, hour, minute, 0, TimeSpan.FromHours(3)));
@@ -225,6 +243,6 @@ public class OrderTests
     private static PickupWindow CreateWindow()
     {
         var start = new DateTimeOffset(2026, 10, 21, 12, 0, 0, TimeSpan.FromHours(3));
-        return new PickupWindow(start, start.AddMinutes(15));
+        return PickupWindow.Create(start, start.AddMinutes(15)).Value;
     }
 }

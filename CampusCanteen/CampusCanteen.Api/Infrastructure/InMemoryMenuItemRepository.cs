@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Infrastructure;
@@ -7,43 +8,32 @@ public sealed class InMemoryMenuItemRepository : IMenuItemRepository
 {
     private readonly ConcurrentDictionary<Guid, MenuItem> _items = new();
 
-    
-    public bool Add(MenuItem item)
+    public Result<bool> Add(MenuItem item)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        return _items.TryAdd(item.Id, item);
+        if (item is null)
+            return Result<bool>.Failure(Error.Validation("MenuItem.Required", "MenuItem is required."));
+        return _items.TryAdd(item.Id, item)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.Conflict("MenuItem.DuplicateId", "MenuItem with this ID already exists."));
     }
 
-    
-    public MenuItem? GetById(Guid id)
-    {
-        return _items.TryGetValue(id, out var item) ? item : null;
-    }
+    public MenuItem? GetById(Guid id) => _items.TryGetValue(id, out var item) ? item : null;
 
-    
-    public IReadOnlyList<MenuItem> GetAll()
-    {
-        return _items.Values.ToList();
-    }
+    public IReadOnlyList<MenuItem> GetAll() => _items.Values.ToList();
 
-    
-    public bool Update(MenuItem item)
+    public Result<bool> Update(MenuItem item)
     {
-        ArgumentNullException.ThrowIfNull(item);
-
+        if (item is null)
+            return Result<bool>.Failure(Error.Validation("MenuItem.Required", "MenuItem is required."));
         while (_items.TryGetValue(item.Id, out var current))
         {
             if (_items.TryUpdate(item.Id, item, current))
-            {
-                return true;
-            }
+                return Result<bool>.Success(true);
         }
+        return Result<bool>.Failure(Error.NotFound("MenuItem.NotFound", "MenuItem not found."));
+    }
 
-        return false;
-    }
-    
-    public bool Delete(Guid id)
-    {
-        return _items.TryRemove(id, out _);
-    }
+    public Result<bool> Delete(Guid id) => _items.TryRemove(id, out _)
+        ? Result<bool>.Success(true)
+        : Result<bool>.Failure(Error.NotFound("MenuItem.NotFound", "MenuItem not found."));
 }
