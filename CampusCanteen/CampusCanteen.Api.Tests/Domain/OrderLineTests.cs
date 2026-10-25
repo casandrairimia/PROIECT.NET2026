@@ -8,7 +8,7 @@ public class OrderLineTests
     public void GivenValidOrderLineData_WhenCreatingOrderLine_ThenSnapshotsPriceAndComputesSubtotal()
     {
         var entryId = new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02");
-        var line = new OrderLine(entryId, 3, 12.50m);
+        var line = OrderLine.Create(entryId, 3, 12.50m).Value;
 
         Assert.NotEqual(Guid.Empty, line.Id);
         Assert.Equal(entryId, line.DailyMenuEntryId);
@@ -20,7 +20,7 @@ public class OrderLineTests
     [Fact]
     public void GivenEmptyEntryId_WhenCreatingOrderLine_ThenRejectsLine()
     {
-        Assert.Throws<ArgumentException>(() => new OrderLine(Guid.Empty, 1, 10m));
+        Assert.True((OrderLine.Create(Guid.Empty, 1, 10m)).IsFailure);
     }
 
     [Theory]
@@ -28,8 +28,7 @@ public class OrderLineTests
     [InlineData(-1)]
     public void GivenNonPositiveQuantity_WhenCreatingOrderLine_ThenRejectsLine(int quantity)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new OrderLine(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), quantity, 10m));
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), quantity, 10m)).IsFailure);
     }
 
     [Theory]
@@ -37,14 +36,12 @@ public class OrderLineTests
     [InlineData(-1)]
     public void GivenNonPositivePrice_WhenCreatingOrderLine_ThenRejectsLine(int price)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new OrderLine(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), 1, price));
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), 1, price)).IsFailure);
     }
 
     [Fact]
     public void GivenOverflowingSubtotal_WhenCreatingOrderLine_ThenRejectsLine()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new OrderLine(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), 2, decimal.MaxValue));
+        Assert.True((OrderLine.Create(new Guid("c9b26a54-1d87-43f0-a6e2-5b8d0c7f2a02"), 2, decimal.MaxValue)).IsFailure);
     }
 }

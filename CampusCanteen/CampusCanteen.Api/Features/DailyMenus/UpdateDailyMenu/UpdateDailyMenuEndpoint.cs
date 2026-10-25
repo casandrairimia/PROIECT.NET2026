@@ -32,21 +32,20 @@ public static class UpdateDailyMenuEndpoint
             return TypedResults.ValidationProblem(
                 new Dictionary<string, string[]> { ["entries"] = missing });
 
-        try
-        {
-            menu.UpdateMenu(
+        var updated = menu.UpdateMenu(
                 request.Date,
                 request.OrderCutoff,
                 request.Entries
                     .Select(e => (e.MenuItemId, e.InitialStock))
                     .ToList());
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        if (updated.IsFailure)
         {
-            return ValidationError("dailyMenu", ex.Message);
+            return ValidationError("dailyMenu", updated.Error.Message);
         }
 
-        dailyMenus.Update(menu);
+        var saved = dailyMenus.Update(menu);
+        if (saved.IsFailure)
+            return TypedResults.NotFound();
 
         var response = new UpdateDailyMenuResponse(
             menu.Id,
