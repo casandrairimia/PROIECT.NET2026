@@ -73,6 +73,16 @@ public class OrderTests
         Assert.True((CreateOrderResult(lines: lines)).IsFailure);
     }
 
+    [Fact]
+    public void Create_WithSameLineTwice_ReturnsDuplicateLineIdsFailure()
+    {
+        var line = CreateLine();
+        var result = CreateOrderResult(lines: [line, line]);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("Order.DuplicateLineIds", result.Error.Code);
+    }
+
     [Theory]
     [InlineData(10, 0)]
     [InlineData(10, 1)]

@@ -21,7 +21,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m);
+        Assert.True(item.UpdateDetails("  Nou  ", "Altă descriere", 9.999m).IsSuccess);
 
         Assert.Equal("Nou", item.Name);
         Assert.Equal("Altă descriere", item.Description);
@@ -33,7 +33,7 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        item.UpdateDetails("Nou", null!, 10m);
+        Assert.True(item.UpdateDetails("Nou", null, 10m).IsSuccess);
 
         Assert.Equal(string.Empty, item.Description);
     }
@@ -60,7 +60,9 @@ public class MenuItemTests
     {
         var item = CreateItem();
 
-        Assert.True((item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m)).IsFailure);
+        var result = item.UpdateDetails(new string('a', MenuItem.MaxNameLength + 1), "d", 5m);
+        Assert.True(result.IsFailure);
+        Assert.Equal("MenuItem.MaxNameLength", result.Error.Code);
 
         Assert.Equal("Original", item.Name);
     }

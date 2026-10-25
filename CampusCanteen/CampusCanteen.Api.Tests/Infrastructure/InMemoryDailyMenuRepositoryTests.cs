@@ -6,6 +6,20 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
+    public void Add_WithSameMenuTwice_ReturnsConflictAndPreservesOriginal()
+    {
+        var repository = new InMemoryDailyMenuRepository();
+        var menu = CreateMenu();
+
+        Assert.True(repository.Add(menu).IsSuccess);
+        var duplicate = repository.Add(menu);
+
+        Assert.True(duplicate.IsFailure);
+        Assert.Equal("DailyMenu.DuplicateId", duplicate.Error.Code);
+        Assert.Same(menu, Assert.Single(repository.GetAll()));
+    }
+
+    [Fact]
     public void Add_StoresMenusWithGeneratedIds()
     {
         var repository = new InMemoryDailyMenuRepository();
