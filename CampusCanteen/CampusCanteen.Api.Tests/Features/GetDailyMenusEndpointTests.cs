@@ -8,7 +8,7 @@ namespace CampusCanteen.Api.Tests.Features.DailyMenus;
 public class GetDailyMenusEndpointTests
 {
     [Fact]
-    public async Task Handle_WhenThereAreNoMenus_ReturnsEmptyOkResponse()
+    public async Task GivenNoMenus_WhenHandlingGetDailyMenus_ThenReturnsEmptyOkResponse()
     {
         var repository = new InMemoryDailyMenuRepository();
 
@@ -19,7 +19,7 @@ public class GetDailyMenusEndpointTests
     }
 
     [Fact]
-    public async Task Handle_ReturnsMenusAndTheirEntries()
+    public async Task GivenMenusWithEntries_WhenHandlingGetDailyMenus_ThenReturnsMenusAndEntries()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = DailyMenu.Create(new DateOnly(2026, 10, 20), new TimeOnly(10, 0)).Value;
