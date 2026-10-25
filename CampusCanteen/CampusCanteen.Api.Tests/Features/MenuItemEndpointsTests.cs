@@ -46,7 +46,7 @@ public class MenuItemEndpointsTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("Price must be greater than zero.", await response.Content.ReadFromJsonAsync<string>());
-        Assert.Empty(_factory.Services.GetRequiredService<IMenuItemRepository>().GetAll());
+        Assert.Empty(await _factory.Services.GetRequiredService<IMenuItemRepository>().GetAllAsync());
     }
 
     [Fact]
@@ -54,13 +54,13 @@ public class MenuItemEndpointsTests : IDisposable
     {
         var repository = _factory.Services.GetRequiredService<IMenuItemRepository>();
         var item = MenuItem.Create("Soup", "Original", 12m, ["Carrot"], []).Value!;
-        Assert.True(repository.Add(item).IsSuccess);
+        Assert.True((await repository.AddAsync(item)).IsSuccess);
 
         var response = await _client.PutAsJsonAsync($"/api/menu-items/{item.Id}",
             new { Name = "Changed", Description = "Changed", Price = 0m });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var stored = repository.GetById(item.Id)!;
+        var stored = (await repository.GetByIdAsync(item.Id))!;
         Assert.Equal("Soup", stored.Name);
         Assert.Equal("Original", stored.Description);
         Assert.Equal(12m, stored.Price);

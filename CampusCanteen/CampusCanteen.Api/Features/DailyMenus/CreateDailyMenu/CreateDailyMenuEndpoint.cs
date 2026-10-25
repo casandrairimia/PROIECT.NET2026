@@ -9,14 +9,14 @@ public static class CreateDailyMenuEndpoint
         group.MapPost("/", Handle).WithName("CreateDailyMenu").WithSummary("Creates a daily menu");
     }
 
-    private static IResult Handle(CreateDailyMenuRequest request, IDailyMenuRepository repository)
+    private static async Task<IResult> Handle(CreateDailyMenuRequest request, IDailyMenuRepository repository, CancellationToken cancellationToken)
     {
         var result = DailyMenu.Create(request.Date, request.OrderCutoff);
         if (result.IsFailure)
             return TypedResults.BadRequest(result.Error.Message);
 
         var menu = result.Value;
-        var added = repository.Add(menu);
+        var added = await repository.AddAsync(menu, cancellationToken);
         
         if (added.IsFailure)
         {
