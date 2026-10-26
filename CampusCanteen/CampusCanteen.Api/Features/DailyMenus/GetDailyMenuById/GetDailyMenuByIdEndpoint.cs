@@ -1,48 +1,27 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+﻿using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Domain.Common;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 
-public class GetDailyMenuByIdEndpoint
+public static class GetDailyMenuByIdEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{id:guid}", Handle).WithName("GetDailyMenuById").WithSummary("Gets a daily menu by ID");
+        group.MapGet("/{id:guid}", Handle)
+            .WithName("GetDailyMenuById")
+            .WithSummary("Gets a daily menu by ID");
     }
 
-    private static async Task<IResult> Handle(Guid id, IDailyMenuRepository repository, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<GetDailyMenuByIdResponse>, NotFound, BadRequest<string>>> Handle(
+        Guid id,
+        IQueryHandler<GetDailyMenuByIdQuery, Result<GetDailyMenuByIdResponse>> handler,
+        CancellationToken cancellationToken)
     {
-        var request = new GetDailyMenuByIdRequest(id);
+        var query = new GetDailyMenuByIdQuery(id);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
-        if (request.Id == Guid.Empty)
-        {
-            return TypedResults.BadRequest("Daily menu ID cannot be empty.");
-        }
-        
-        var menu = await repository.GetByIdAsync(request.Id, cancellationToken);
-
-        if (menu is null)
-        {
-            return TypedResults.NotFound();
-        }
-
-        var entries = menu.Entries
-            .Select(entry => new DailyMenuEntryResponse(
-                entry.Id,
-                entry.MenuItemId,
-                entry.InitialStock,
-                entry.AvailableStock,
-                entry.Version
-            ))
-            .ToList();
-
-        var response = new GetDailyMenuByIdResponse(
-            menu.Id,
-            menu.Date,
-            menu.OrderCutoff,
-            menu.IsPublished,
-            entries
-        );
-
-        return TypedResults.Ok(response);
+        return ResultHttpMapper.ToGetDailyMenuByIdResult(result);
     }
 }
