@@ -1,4 +1,7 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+﻿using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Domain.Common;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 
@@ -6,33 +9,18 @@ public static class GetDailyMenusEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/", Handle).WithName("GetDailyMenus").WithSummary("Gets all daily menus");
+        group.MapGet("/", Handle)
+            .WithName("GetDailyMenus")
+            .WithSummary("Gets all daily menus");
     }
 
-    public static async Task<IResult> Handle(IDailyMenuRepository repository, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<IReadOnlyList<GetDailyMenusResponse>>, BadRequest<string>>> Handle(
+        IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>> handler,
+        CancellationToken cancellationToken)
     {
-        var request = new GetDailyMenusRequest();
+        var query = new GetDailyMenusQuery();
+        var result = await handler.HandleAsync(query, cancellationToken);
 
-        IReadOnlyList<DailyMenu> menus = await repository.GetAllAsync(cancellationToken);
-
-        var response = menus
-            .Select(menu => new GetDailyMenusResponse(
-                menu.Id,
-                menu.Date,
-                menu.OrderCutoff,
-                menu.IsPublished,
-                menu.Entries
-                    .Select(entry => new GetDailyMenusEntryResponse(
-                        entry.Id,
-                        entry.MenuItemId,
-                        entry.InitialStock,
-                        entry.AvailableStock,
-                        entry.Version
-                    ))
-                    .ToList()
-            ))
-            .ToList();
-
-        return TypedResults.Ok(response);
+        return ResultHttpMapper.ToGetDailyMenusResult(result);
     }
 }
