@@ -1,18 +1,20 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 
 public static class CreateMenuItemEndpoint
 {
-    public static void Map(IEndpointRouteBuilder app)
+    public static void Map(RouteGroupBuilder group)
     {
-        app.MapPost("/", Handle);
+        group.MapPost("/", Handle)
+            .WithName("CreateMenuItem")
+            .WithSummary("Creates a new menu item");
     }
 
-    private static Results<Created<CreateMenuItemResponse>, BadRequest<string>> Handle(
+    private static async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>>> Handle(
         CreateMenuItemRequest request,
         ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>> handler,
         CancellationToken cancellationToken)
@@ -21,13 +23,12 @@ public static class CreateMenuItemEndpoint
             request.Title,
             request.Description,
             request.Price,
-            CopyOrNull(request.Ingredients),
-            CopyOrNull(request.Allergens));
+            request.Ingredients,
+            request.Allergens);
 
-        var result = handler.Handle(command, cancellationToken);
-        return ResultHttpMapper.ToCreateMenuItemResult(result);
+        var result = await handler.HandleAsync(command, cancellationToken);
+        var location = $"/api/menu-items/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
+        
+        return ResultHttpMapper.ToCreateMenuItemResult(result, location);
     }
-
-    private static IReadOnlyList<string>? CopyOrNull(string[]? values) =>
-        values is null ? null : Array.AsReadOnly(values.ToArray());
 }

@@ -1,6 +1,6 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
@@ -14,16 +14,15 @@ public static class UpdateMenuItemEndpoint
             .WithSummary("Updates a menu item");
     }
 
-    private static Results<Ok<UpdateMenuItemResponse>, NotFound, BadRequest<string>> Handle(
+    private static async Task<Results<Ok<UpdateMenuItemResponse>, NotFound, BadRequest<string>>> Handle(
         Guid id,
         UpdateMenuItemRequest request,
         ICommandHandler<UpdateMenuItemCommand, Result<UpdateMenuItemResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateMenuItemCommand(
-            id, request.Name, request.Description, request.Price);
-
-        var result = handler.Handle(command, cancellationToken);
+        var command = new UpdateMenuItemCommand(id, request.Name, request.Description, request.Price);
+        var result = await handler.HandleAsync(command, cancellationToken);
+        
         return ResultHttpMapper.ToUpdateMenuItemResult(result);
     }
 }

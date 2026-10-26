@@ -1,34 +1,38 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 
 public sealed class GetDailyMenusHandler(IDailyMenuRepository repository)
-    : IQueryHandler<GetDailyMenusQuery, Result<IReadOnlyList<GetDailyMenusResponse>>>
+    : IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>>
 {
-    public Result<IReadOnlyList<GetDailyMenusResponse>> Handle(
-        GetDailyMenusQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<GetDailyMenusListResponse>> HandleAsync(
+        GetDailyMenusQuery query,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Ordinea vine din repository (nemodificata); lista goala este succes.
-        var menus = repository.GetAll()
-            .Select(menu => new GetDailyMenusResponse(
-                menu.Id,
-                menu.Date,
-                menu.OrderCutoff,
-                menu.IsPublished,
-                Array.AsReadOnly(menu.Entries
-                    .Select(entry => new GetDailyMenusEntryResponse(
-                        entry.Id,
-                        entry.MenuItemId,
-                        entry.InitialStock,
-                        entry.AvailableStock,
-                        entry.Version))
-                    .ToArray())))
-            .ToArray();
+        var menus = await repository.GetAllAsync(cancellationToken);
 
-        return Result<IReadOnlyList<GetDailyMenusResponse>>.Success(Array.AsReadOnly(menus));
+        var response = menus
+            .OrderBy(m => m.Date)
+            .Select(m => new GetDailyMenusResponse(
+                m.Id,
+                m.Date,
+                m.OrderCutoff,
+                m.IsPublished,
+                m.Entries
+                    .Select(e => new GetDailyMenusEntryResponse(
+                        e.Id,
+                        e.MenuItemId,
+                        e.InitialStock,
+                        e.AvailableStock,
+                        e.Version))
+                    .ToList()))
+            .ToList();
+
+        return Result<GetDailyMenusListResponse>.Success(
+            new GetDailyMenusListResponse(Array.AsReadOnly(response.ToArray())));
     }
 }

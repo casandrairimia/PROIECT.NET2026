@@ -1,27 +1,30 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Features.MenuItems.GetMenuItems;
 
 public sealed class GetMenuItemsHandler(IMenuItemRepository repository)
-    : IQueryHandler<GetMenuItemsQuery, Result<IReadOnlyList<GetMenuItemsResponse>>>
+    : IQueryHandler<GetMenuItemsQuery, Result<GetMenuItemsListResponse>>
 {
-    public Result<IReadOnlyList<GetMenuItemsResponse>> Handle(
-        GetMenuItemsQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<GetMenuItemsListResponse>> HandleAsync(
+        GetMenuItemsQuery query,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Snapshot proiectat; aceeasi ordonare ca inainte de refactorizare.
-        var items = repository.GetAll()
+        var items = await repository.GetAllAsync(cancellationToken);
+
+        var response = items
             .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(item => new GetMenuItemsResponse(
                 item.Id,
                 item.Name,
                 item.Description,
                 item.Price))
-            .ToArray();
+            .ToList();
 
-        return Result<IReadOnlyList<GetMenuItemsResponse>>.Success(Array.AsReadOnly(items));
+        return Result<GetMenuItemsListResponse>.Success(
+            new GetMenuItemsListResponse(Array.AsReadOnly(response.ToArray())));
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Common;
+
+namespace CampusCanteen.Api.Domain.DailyMenus;
 
 public sealed class DailyMenuEntry
 {
@@ -8,18 +10,23 @@ public sealed class DailyMenuEntry
     public int AvailableStock { get; private set; }
     public long Version { get; private set; }
 
-    public DailyMenuEntry(Guid menuItemId, int initialStock)
+    public static Result<DailyMenuEntry> Create(Guid menuItemId, int initialStock)
     {
         if (menuItemId == Guid.Empty)
         {
-            throw new ArgumentException("MenuItem ID cannot be empty.");
+            return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.EmptyMenuItemId", "MenuItem ID cannot be empty."));
         }
 
         if (initialStock < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(initialStock));
+            return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.NegativeStock", "Stock cannot be negative."));
         }
 
+        return Result<DailyMenuEntry>.Success(new DailyMenuEntry(menuItemId, initialStock));
+    }
+
+    private DailyMenuEntry(Guid menuItemId, int initialStock)
+    {
         Id = Guid.NewGuid();
         MenuItemId = menuItemId;
         InitialStock = initialStock;
@@ -27,49 +34,50 @@ public sealed class DailyMenuEntry
         Version = 0;
     }
     
-    public void Reserve(int quantity)
+    public Result<bool> Reserve(int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentException("Quantity must be positive.");
+            return Result<bool>.Failure(Error.Validation("DailyMenuEntry.InvalidQuantity", "Quantity must be positive."));
 
         if (quantity > AvailableStock)
-            throw new InvalidOperationException("Insufficient stock.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenuEntry.InsufficientStock", "Insufficient stock."));
 
         AvailableStock -= quantity;
         Version++;
+        return Result<bool>.Success(true);
     }
     
-    public void Release(int quantity)
+    public Result<bool> Release(int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentException("Quantity must be positive.");
+            return Result<bool>.Failure(Error.Validation("DailyMenuEntry.InvalidQuantity", "Quantity must be positive."));
 
         if (quantity > InitialStock - AvailableStock)
-            throw new InvalidOperationException(
-                "Cannot release more portions than reserved.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenuEntry.ExcessRelease", "Cannot release more portions than reserved."));
 
         AvailableStock += quantity;
         Version++;
+        return Result<bool>.Success(true);
     }
     
     public int ReservedCount => InitialStock - AvailableStock;
 
-    public void ChangeInitialStock(int newInitialStock)
+    public Result<bool> ChangeInitialStock(int newInitialStock)
     {
         if (newInitialStock < 0)
-            throw new ArgumentOutOfRangeException(nameof(newInitialStock), "Stock cannot be negative.");
+            return Result<bool>.Failure(Error.Validation("DailyMenuEntry.NegativeStock", "Stock cannot be negative."));
 
         int reserved = ReservedCount;
 
         if (newInitialStock < reserved)
-            throw new InvalidOperationException(
-                $"Stock cannot be lower than the {reserved} portions already reserved.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenuEntry.StockBelowReserved", $"Stock cannot be lower than the {reserved} portions already reserved."));
 
         if (newInitialStock == InitialStock)
-            return;
+            return Result<bool>.Success(true);
 
         InitialStock = newInitialStock;
         AvailableStock = newInitialStock - reserved;
         Version++;
+        return Result<bool>.Success(true);
     }
 }

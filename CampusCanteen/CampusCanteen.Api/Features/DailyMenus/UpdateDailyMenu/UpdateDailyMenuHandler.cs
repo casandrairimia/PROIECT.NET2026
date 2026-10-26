@@ -1,5 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 
@@ -10,48 +10,55 @@ public sealed class UpdateDailyMenuHandler(
     IMenuItemRepository menuItems)
     : ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>>
 {
-    public Result<UpdateDailyMenuResponse> Handle(
-        UpdateDailyMenuCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<UpdateDailyMenuResponse>> HandleAsync(
+        UpdateDailyMenuCommand command,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var menu = dailyMenus.GetById(command.Id);
+        var menu = await dailyMenus.GetByIdAsync(command.Id, cancellationToken);
         if (menu is null)
-            return Result<UpdateDailyMenuResponse>.NotFound(
-                "DailyMenu.NotFound", "Daily menu not found.");
+            return Result<UpdateDailyMenuResponse>.Failure(
+                Error.NotFound("DailyMenu.NotFound", "Daily menu not found."));
 
         if (command.Entries is null)
-            return FieldValidation("DailyMenu.EntriesRequired", "entries", "Entries are required.");
+            return Result<UpdateDailyMenuResponse>.Failure(
+                Error.Validation("entries", "Entries are required."));
 
-        string[] missing = command.Entries
-            .Where(e => menuItems.GetById(e.MenuItemId) is null)
-            .Select(e => $"Menu item {e.MenuItemId} does not exist.")
+        if (command.Entries.Any(e => e is null))
+            return Result<UpdateDailyMenuResponse>.Failure(
+                Error.Validation("entries", "Entries cannot contain null values."));
+
+        var existingIds = (await menuItems.GetAllAsync(cancellationToken))
+            .Select(item => item.Id)
+            .ToHashSet();
+
+        var missingItems = command.Entries
+            .Where(e => e is not null && !existingIds.Contains(e.MenuItemId))
+            .Select(e => $"Menu item {e!.MenuItemId} does not exist.")
             .ToArray();
 
-        if (missing.Length > 0)
-            return Result<UpdateDailyMenuResponse>.Validation(
-                "DailyMenu.MenuItemsNotFound",
-                "One or more menu items do not exist.",
-                new Dictionary<string, string[]> { ["entries"] = missing });
-
-        try
+        if (missingItems.Length > 0)
         {
-            // Domeniul valideaza tot inainte de mutatii; try/catch acopera doar apelul.
-            menu.UpdateMenu(
-                command.Date,
-                command.OrderCutoff,
-                command.Entries
-                    .Select(e => (e.MenuItemId, e.InitialStock))
-                    .ToList());
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            return FieldValidation("DailyMenu.InvalidUpdate", "dailyMenu", ex.Message);
+            var fieldErrors = new Dictionary<string, string[]> { ["entries"] = missingItems };
+            return Result<UpdateDailyMenuResponse>.Failure(
+                Error.ValidationWithFields("entries", "One or more menu items do not exist.", fieldErrors));
         }
 
-        if (!dailyMenus.Update(menu))
-            return Result<UpdateDailyMenuResponse>.NotFound(
-                "DailyMenu.NotFound", "Daily menu not found.");
+        var updated = menu.UpdateMenu(
+            command.Date,
+            command.OrderCutoff,
+            command.Entries
+                .Where(e => e is not null)
+                .Select(e => (e!.MenuItemId, e.InitialStock))
+                .ToList());
+
+        if (updated.IsFailure)
+            return Result<UpdateDailyMenuResponse>.Failure(updated.Error);
+
+        var saved = await dailyMenus.UpdateAsync(menu, cancellationToken);
+        if (saved.IsFailure)
+            return Result<UpdateDailyMenuResponse>.Failure(saved.Error);
 
         var entries = menu.Entries
             .Select(e => new UpdateDailyMenuEntryResponse(
@@ -60,20 +67,13 @@ public sealed class UpdateDailyMenuHandler(
                 e.InitialStock,
                 e.AvailableStock,
                 e.Version))
-            .ToArray();
+            .ToList();
 
         return Result<UpdateDailyMenuResponse>.Success(new UpdateDailyMenuResponse(
             menu.Id,
             menu.Date,
             menu.OrderCutoff,
             menu.IsPublished,
-            Array.AsReadOnly(entries)));
+            Array.AsReadOnly(entries.ToArray())));
     }
-
-    private static Result<UpdateDailyMenuResponse> FieldValidation(
-        string code, string field, string message) =>
-        Result<UpdateDailyMenuResponse>.Validation(
-            code,
-            message,
-            new Dictionary<string, string[]> { [field] = [message] });
 }

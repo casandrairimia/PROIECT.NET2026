@@ -1,10 +1,12 @@
-﻿namespace CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Common;
+
+namespace CampusCanteen.Api.Domain.DailyMenus;
 
 public interface IDailyMenuRepository
 {
-    bool Add(DailyMenu menu);
-    DailyMenu? GetById(Guid id);
-    IReadOnlyList<DailyMenu> GetAll();
-    bool Update(DailyMenu menu);
-    bool Delete(Guid id);
+    Task<Result<bool>> AddAsync(DailyMenu menu, CancellationToken cancellationToken = default);
+    Task<DailyMenu?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<Result<bool>> UpdateAsync(DailyMenu menu, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

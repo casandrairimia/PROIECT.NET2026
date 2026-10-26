@@ -1,4 +1,6 @@
-﻿namespace CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Common;
+
+namespace CampusCanteen.Api.Domain.DailyMenus;
 
 public class DailyMenu
 {
@@ -11,32 +13,38 @@ public class DailyMenu
 
     public IReadOnlyList<DailyMenuEntry> Entries => _entries.AsReadOnly();
 
-    public DailyMenu(DateOnly date, TimeOnly orderCutoff)
+    public static Result<DailyMenu> Create(DateOnly date, TimeOnly orderCutoff)
     {
         if (date == default)
         {
-            throw new ArgumentException("A valid date is required.", nameof(date));
+            return Result<DailyMenu>.Failure(Error.Validation("DailyMenu.InvalidDate", "A valid date is required."));
         }
 
+        return Result<DailyMenu>.Success(new DailyMenu(date, orderCutoff));
+    }
+
+    private DailyMenu(DateOnly date, TimeOnly orderCutoff)
+    {
         Id = Guid.NewGuid();
         Date = date;
         OrderCutoff = orderCutoff;
         IsPublished = false;
     }
 
-    public void AddEntry(DailyMenuEntry entry)
+    public Result<bool> AddEntry(DailyMenuEntry entry)
     {
         if (entry == null)
         {
-            throw new ArgumentNullException(nameof(entry));
+            return Result<bool>.Failure(Error.Validation("DailyMenu.NullEntry", "Entry is required."));
         }
 
         if (_entries.Any(e => e.MenuItemId == entry.MenuItemId))
         {
-            throw new InvalidOperationException("This menu item already exists in the daily menu.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateItem", "This menu item already exists in the daily menu."));
         }
 
         _entries.Add(entry);
+        return Result<bool>.Success(true);
     }
     
     public bool AcceptsOrders(DateTimeOffset now)
@@ -58,101 +66,116 @@ public class DailyMenu
         return currentTime < OrderCutoff;
     }
     
-    public void Publish()
+    public Result<bool> Publish()
     {
         if (IsPublished)
         {
-            throw new InvalidOperationException("Daily menu is already published.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.AlreadyPublished", "Daily menu is already published."));
         }
 
         if (_entries.Count == 0)
         {
-            throw new InvalidOperationException("Cannot publish a daily menu without entries.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.NoEntries", "Cannot publish a daily menu without entries."));
         }
 
         IsPublished = true;
+        return Result<bool>.Success(true);
     }
     
-    public void ReservePortions(Guid entryId, int qty)
+    public Result<bool> ReservePortions(Guid entryId, int qty)
     {
         if (!IsPublished)
         {
-            throw new InvalidOperationException("Cannot reserve portions from an unpublished menu.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.Unpublished", "Cannot reserve portions from an unpublished menu."));
         }
 
         DailyMenuEntry? entry = _entries.FirstOrDefault(e => e.Id == entryId);
 
         if (entry == null)
         {
-            throw new InvalidOperationException("Entry not found in the daily menu.");
+            return Result<bool>.Failure(Error.NotFound("DailyMenu.EntryNotFound", "Entry not found in the daily menu."));
         }
 
-        entry.Reserve(qty);
+        return entry.Reserve(qty);
     }
     
-    public void ReleasePortions(Guid entryId, int qty)
+    public Result<bool> ReleasePortions(Guid entryId, int qty)
     {
         DailyMenuEntry? entry = _entries.FirstOrDefault(e => e.Id == entryId);
 
         if (entry == null)
         {
-            throw new InvalidOperationException("Entry not found in the daily menu.");
+            return Result<bool>.Failure(Error.NotFound("DailyMenu.EntryNotFound", "Entry not found in the daily menu."));
         }
 
-        entry.Release(qty);
+        return entry.Release(qty);
     }
-    public void UpdateMenu(
+    public Result<bool> UpdateMenu(
         DateOnly date,
         TimeOnly orderCutoff,
-        IReadOnlyCollection<(Guid menuItemId, int initialStock)> entries)
+        IReadOnlyCollection<(Guid MenuItemId, int InitialStock)> entries)
     {
-        ArgumentNullException.ThrowIfNull(entries);
+        if (entries is null)
+            return Result<bool>.Failure(Error.Validation("DailyMenu.NullEntries", "entries is required."));
+
+        if (date == default)
+            return Result<bool>.Failure(Error.Validation("DailyMenu.InvalidDate", "A valid date is required."));
 
         if (IsPublished && date != Date)
-            throw new InvalidOperationException("Cannot change the date of a published menu.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.PublishedDateChange", "Cannot change the date of a published menu."));
 
-        if (entries.Any(e => e.menuItemId == Guid.Empty))
-            throw new ArgumentException("MenuItem ID cannot be empty.");
+        if (entries.Any(e => e.MenuItemId == Guid.Empty))
+            return Result<bool>.Failure(Error.Validation("DailyMenu.EmptyMenuItemId", "MenuItem ID cannot be empty."));
 
-        if (entries.Any(e => e.initialStock < 0))
-            throw new ArgumentOutOfRangeException(nameof(entries), "Stock cannot be negative.");
+        if (entries.Any(e => e.InitialStock < 0))
+            return Result<bool>.Failure(Error.Validation("DailyMenu.NegativeStock", "Stock cannot be negative."));
 
-        if (entries.Select(e => e.menuItemId).Distinct().Count() != entries.Count)
-            throw new InvalidOperationException("The same menu item appears more than once.");
+        if (entries.Select(e => e.MenuItemId).Distinct().Count() != entries.Count)
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateItem", "The same menu item appears more than once."));
 
         if (IsPublished && entries.Count == 0)
-            throw new InvalidOperationException("A published menu must have at least one entry.");
+            return Result<bool>.Failure(Error.Conflict("DailyMenu.NoEntries", "A published menu must have at least one entry."));
 
-        var desired = entries.ToDictionary(e => e.menuItemId, e => e.initialStock);
+        var desired = entries.ToDictionary(e => e.MenuItemId, e => e.InitialStock);
 
         foreach (var existing in _entries)
         {
             if (!desired.TryGetValue(existing.MenuItemId, out int newStock))
             {
                 if (existing.ReservedCount > 0)
-                    throw new InvalidOperationException(
-                        "Cannot remove a menu item that already has reserved portions.");
+                    return Result<bool>.Failure(Error.Conflict("DailyMenu.ReservedEntryRemoval", "Cannot remove a menu item that already has reserved portions."));
             }
             else if (newStock < existing.ReservedCount)
             {
-                throw new InvalidOperationException(
-                    "Stock cannot be lower than the portions already reserved.");
+                return Result<bool>.Failure(Error.Conflict("DailyMenu.StockBelowReserved", "Stock cannot be lower than the portions already reserved."));
             }
         }
 
-        Date = date;
-        OrderCutoff = orderCutoff;
-
-        _entries.RemoveAll(e => !desired.ContainsKey(e.MenuItemId));
-
+        var additions = new List<DailyMenuEntry>();
         foreach (var (menuItemId, stock) in desired)
         {
             var existing = _entries.FirstOrDefault(e => e.MenuItemId == menuItemId);
-
             if (existing is null)
-                _entries.Add(new DailyMenuEntry(menuItemId, stock));
-            else
-                existing.ChangeInitialStock(stock);
+            {
+                var created = DailyMenuEntry.Create(menuItemId, stock);
+                if (created.IsFailure)
+                    return Result<bool>.Failure(created.Error);
+                additions.Add(created.Value);
+            }
         }
+
+        // All requested stocks and removals have been validated before changing state.
+        foreach (var existing in _entries.Where(e => desired.ContainsKey(e.MenuItemId)))
+        {
+            var changed = existing.ChangeInitialStock(desired[existing.MenuItemId]);
+            if (changed.IsFailure)
+                return changed;
+        }
+
+        _entries.RemoveAll(e => !desired.ContainsKey(e.MenuItemId));
+        _entries.AddRange(additions);
+        Date = date;
+        OrderCutoff = orderCutoff;
+        return Result<bool>.Success(true);
     }
 }

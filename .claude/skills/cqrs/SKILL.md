@@ -1,54 +1,43 @@
 ---
 name: cqrs
-description: >-
-  Creeaza sau refactorizeaza CRUD in CampusCanteen cu commands, queries si handlers
-  prin DI. Foloseste pentru CQRS si mutarea logicii din endpointuri in handlers.
+description: Refactor CampusCanteen CRUD into commands, queries and DI handlers while preserving existing domain rules and HTTP contracts.
 ---
 
-# CQRS pentru CampusCanteen
+# CQRS for CampusCanteen
 
-## Scop si limite
+## Scope
 
-Separa operatiile care modifica datele de cele care citesc datele, pastrand codul
-clar si potrivit pentru un proiect de facultate. CQRS nu cere baze de date separate,
-event sourcing sau infrastructura de mesagerie.
+Separate writes from reads with explicit handlers and small interfaces. Keep the
+code suitable for a university project. Do not introduce MediatR, reflection-based
+registration, event sourcing, separate databases or a generic CRUD framework.
 
-- Create, Update si Delete sunt commands; GetById si GetAll sunt queries.
-- Scrie handlers expliciti, prin interfete mici si DI. Nu adauga MediatR sau alta
-  biblioteca de mediator, reflection, auto-discovery ori un framework CRUD generic.
-- Aplica skill-ul numai resurselor si operatiilor cerute. Nu crea automat API-uri
-  pentru Order doar pentru ca exista clasele de domeniu.
-- Nu implementa aici migrarea EF Core, raportul de coverage sau celelalte skill-uri.
-- Daca solicitarea este doar redactarea skill-ului, modifica numai documentatia
-  skill-ului si jurnalul aferent; nu refactoriza aplicatia.
-- Nu face commit, push sau pull request fara o cerere explicita.
+- Create, Update and Delete are commands; GetById and GetAll are queries.
+- Change only the requested resources and operations. The existence of Order
+  domain classes does not authorize creating Order endpoints.
+- EF Core migration, coverage reporting and other assignment skills are separate
+  tasks. If asked only to edit the skill, do not refactor application code.
 
-## Inainte de generare
+## Inspect the current project
 
-Citeste instructiunile repository-ului, fisierul proiectului, endpointurile,
-request/response-urile, entitatile, interfetele repository-urilor, inregistrarile
-DI si testele existente pentru operatiile vizate.
+Read repository instructions, project files, endpoints, request/response types,
+domain methods, repository interfaces, DI registration and relevant tests.
+Use the supplied project as the source of truth, not code from older generations.
 
-In acest proiect, aplicatia este in `CampusCanteen/CampusCanteen.Api/`, iar testele
-in `CampusCanteen/CampusCanteen.Api.Tests/`. Verifica structura reala inainte de editare.
+The API is under `CampusCanteen/CampusCanteen.Api/` and tests are under
+`CampusCanteen/CampusCanteen.Api.Tests/`. Confirm these paths before editing.
+For each operation, identify the route and all HTTP responses: status, JSON shape,
+messages, field errors and Location. Preserve these unless the user explicitly
+requests a behavior change. Preserve domain invariants and JSON property names,
+including the existing distinction between Create/Get `Title` and Update `Name`.
 
-Pentru fiecare operatie ceruta, identifica ruta, request-ul, raspunsul de succes
-si raspunsurile de eroare: status, corp, mesaje, erori pe campuri si Location.
-Acestea definesc contractul de pastrat in refactorizare, inclusiv cazurile limita.
+The current project already has asynchronous repositories and domain Result types.
+Reuse them; do not undo teammates' refactoring to fit an older CQRS example.
+If requirements still conflict after applying explicit user instructions, report
+the conflict before changing public behavior.
 
-Prioritatea este cererea explicita a utilizatorului. Daca nu cere schimbarea
-contractului HTTP, pastreaza-l integral; introducerea CQRS nu autorizeaza
-normalizarea statusurilor sau a corpurilor de eroare. Exemplele de mai jos descriu
-contracte concrete, nu reguli HTTP universale.
+## Structure and naming
 
-Pastreaza regulile de domeniu si numele proprietatilor JSON. De exemplu, `Title`
-din Create/GetMenuItem si `Name` din UpdateMenuItem nu se redenumesc automat.
-Daca solicitarea ramane contradictorie dupa aceasta ordine de prioritate,
-semnaleaza conflictul inainte sa schimbi comportamentul public.
-
-## Structura si conventii
-
-Un folder pentru fiecare use case, sub `Features/<Resursa>/<UseCase>/`:
+Use one folder per use case, under `Features/<Resource>/<UseCase>/`:
 
 ```text
 CampusCanteen/CampusCanteen.Api/
@@ -56,12 +45,14 @@ CampusCanteen/CampusCanteen.Api/
     Cqrs/
       ICommandHandler.cs
       IQueryHandler.cs
-    Results/
+      CqrsServiceCollectionExtensions.cs
+    Http/
+      ResultHttpMapper.cs
+  Domain/
+    Common/
       Result.cs
       Error.cs
       ErrorType.cs
-    Http/
-      ResultHttpMapper.cs
   Features/
     MenuItems/
       MenuItemEndpoints.cs
@@ -79,158 +70,169 @@ CampusCanteen/CampusCanteen.Api/
         GetMenuItemByIdEndpoint.cs
     DailyMenus/
       DailyMenuEndpoints.cs
-      ...
 ```
 
-- Aplica acelasi model pentru Update, Delete si GetAll; pastreaza numele existente
-  `GetMenuItems` si `GetDailyMenus` pentru liste.
-- Commands: `CreateMenuItemCommand`, `UpdateDailyMenuCommand`, `DeleteMenuItemCommand`.
-  Queries: `GetMenuItemByIdQuery`, `GetDailyMenusQuery`.
-- Request, response, command si query sunt `sealed record`. Un record fara date,
-  precum `GetMenuItemsRequest`, poate fi fara parametri; nu inventa filtre.
-- Tipuri, metode, proprietati si parametri de record positional: PascalCase.
-  Parametri obisnuiti si variabile locale: camelCase. Campuri private: `_camelCase`.
-- Un fisier per tip; namespace-ul urmeaza folderele. Pastreaza versiunea .NET existenta.
-- Record-urile nu fac automat colectiile imutabile: nu expune `List<T>` modificabile.
-  Cand colectiile trec o limita de responsabilitate, foloseste copii protejate prin
-  `IReadOnlyList<T>`; nu transmite mai departe colectii de entitati mutabile.
-- Un slice nu importa alt slice si nu apeleaza handlerul lui. Tipurile realmente
-  comune merg in `Common/`; politicile de business comune raman in `Domain/`.
-  Fiecare query are propriile DTO-uri de raspuns, inclusiv pentru elementele listei.
+`Domain/Common/` contains existing types, not new copies. Apply the same slice
+structure to Update, Delete and GetAll. Keep existing list operation names
+`GetMenuItems` and `GetDailyMenus`.
 
-## Contractele handlerelor
+- Use imperative command names such as `CreateMenuItemCommand`; query names start
+  with Get, such as `GetDailyMenusQuery`.
+- Request, response, command and query types are `sealed record`. A request without
+  data may be parameterless; do not invent filters or a success body for 204.
+- Use PascalCase for types, methods, properties and positional record parameters;
+  camelCase for ordinary parameters and locals; `_camelCase` for private fields.
+- Use one file per type, folder-aligned namespaces and the existing .NET version.
+- Records and IReadOnlyList do not guarantee immutable contents. Copy collections
+  at responsibility boundaries and expose protected IReadOnlyList values. Do not
+  pass mutable domain entities as command data or query responses.
+- A slice must not import another slice or invoke its handler. Shared application
+  contracts belong in Common; shared business policies remain in Domain. Each query
+  owns its response DTOs, including list element DTOs.
+- Avoid redundant comments that repeat a type, method name or obvious code flow.
+  Keep comments only when they explain a non-obvious decision or constraint, such
+  as an intentional compatibility mapping. Do not add a comment to every record,
+  projection or switch branch.
 
-Defineste o singura data cele doua interfete in `Common/Cqrs/`:
+## Handler contracts and dependencies
+
+Define these interfaces once in `Common/Cqrs/`:
 
 ```csharp
 public interface ICommandHandler<TCommand, TResult>
 {
-    TResult Handle(TCommand command, CancellationToken cancellationToken = default);
+    Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken = default);
 }
 
 public interface IQueryHandler<TQuery, TResult>
 {
-    TResult Handle(TQuery query, CancellationToken cancellationToken = default);
+    Task<TResult> HandleAsync(TQuery query, CancellationToken cancellationToken = default);
 }
 ```
 
-`TResult` este `Result<TResponse>` pentru operatii cu date si `Result<bool>` pentru
-succes fara corp; pentru acesta, succesul se reprezinta prin `Success(true)`.
+TResult is `Result<TResponse>` when data is returned, or `Result<bool>` for success
+without a body; use Success(true) for the latter.
 
-- Un handler rezolva un singur use case si depinde de interfetele repository-urilor,
-  niciodata de clasele in-memory, `DbContext`, ASP.NET, `HttpContext` sau `IResult`.
-- Interfetele repository-urilor existente sunt sincrone: pastreaza-le si foloseste
-  `Handle` sincron. Nu introduce `Task.Run`, `.Result`, `.Wait()` sau async fictiv.
-  Daca proiectul are deja contracte repository asincrone, adapteaza ambele interfete
-  consecvent la `Task<TResult> HandleAsync(...)`, cu `await` si propagarea tokenului.
-- Primeste `CancellationToken` din endpoint. Pentru apelurile sincrone verifica-l
-  la inceput; pentru cele asincrone transmite-l mai departe. Nu transforma anularea
-  cererii intr-o eroare de validare.
-- Injecteaza `TimeProvider` daca use case-ul are reguli temporale; nu folosi
-  `DateTime.Now`, `DateTime.UtcNow` sau ceasul static in logica de business.
+A handler implements one use case and depends on repository interfaces, never the
+in-memory implementation, DbContext, ASP.NET, HttpContext or IResult.
+Use await with existing AddAsync/GetByIdAsync/GetAllAsync/UpdateAsync/DeleteAsync
+methods. Keep their contracts intact even if the in-memory implementation returns
+Task.FromResult. Do not introduce Task.Run, .Result, .Wait() or async void.
+Receive CancellationToken from the endpoint, check it at handler entry and forward
+it to every repository call. Cancellation is not a validation failure.
+Inject TimeProvider for time-based business rules; do not use static clock access.
 
-## Rezultate si validare
+## Results and validation
 
-Defineste sau reutilizeaza un singur contract, independent de ASP.NET, in
-`Common/Results/`. Nu crea variante diferite de Result in fiecare slice.
+Reuse `Domain/Common/Result<T>`, Error and ErrorType. Do not create another Result
+family in `Common/Results/` or individual slices.
 
-- `ErrorType`: `Validation`, `NotFound`, `Conflict`.
-- `Error`: record cu `Type`, `Code` si `Message`; coduri stabile, precum
-  `MenuItem.NotFound`. Este un tip intern aplicatiei, nu un corp HTTP obligatoriu.
-  Nu expune stack traces sau detalii interne. Daca un contract existent returneaza
-  erori pe campuri, pastreaza si acele date in rezultatul handlerului, prin tipuri
-  .NET independente de ASP.NET; nu le reduce la un singur mesaj.
-- `Result<T>`: clasa sealed cu `IsSuccess`, `Value`, `Error`. Constructori privati si fabrici
-  `Success(value)`, `Validation(code, message)`, `NotFound(code, message)` si
-  `Conflict(code, message)`. Succesul nu are eroare; esecul are eroare si nu are
-  valoare utilizabila. Nu permite rezultate simultan de succes si esec.
+- Result already exposes IsSuccess, IsFailure, Value, Error, Success(value) and
+  Failure(error). Propagate existing errors with Result<TResponse>.Failure(error).
+  Result does not have Validation, NotFound or Conflict factory methods.
+- Error provides Code, Message, Type and Error.Validation/NotFound/Conflict factories.
+  Preserve existing domain/repository error codes; use stable codes for new errors,
+  such as MenuItem.NotFound. Do not expose stack traces or infrastructure details.
+- Inspect actual namespaces: Result and Error currently use
+  `CampusCanteen.Api.Domain.Common`, while ErrorType uses
+  `CampusCanteen.Api.Domain`. Do not move types only to normalize namespaces.
+- Keep these contracts independent of ASP.NET. If UpdateDailyMenu needs field
+  errors, minimally extend the existing Error with optional .NET data while
+  keeping existing callers compatible. Preserve all messages and field keys;
+  do not create a parallel Result or reduce field errors to a single string.
+- Access Value only on success and Error only on failure. Use existing factories
+  such as MenuItem.Create and DailyMenu.Create instead of public constructors.
 
-Handlerul verifica formatul/inputul necesar apelului si existenta resurselor
-referentiate prin repository-uri. Entitatile si politicile de domeniu pastreaza
-invariantele: pret pozitiv, stoc valid, preparate neduplicate, tranzitii de status
-si reguli de anulare. Nu muta aceste reguli in endpoint sau exclusiv in handler.
+Handlers validate input needed for orchestration and check referenced resources
+through repositories. Entities and domain policies retain invariants: positive
+prices, valid stocks, duplicate dishes, status transitions and cancellation rules.
+Do not move those rules into endpoints or duplicate them exclusively in handlers.
+The domain already returns Result for expected failures: check and propagate these
+results rather than wrapping them in validation try/catch blocks. Unexpected bugs
+and infrastructure failures must not be disguised as validation errors.
 
-Returneaza Result pentru esecurile asteptate; handlerul nu arunca pentru ele.
-La adaptarea domeniului existent, poti captura strict exceptiile cunoscute de
-validare ale constructorului/metodei apelate si le poti traduce in Result. Limiteaza
-`try/catch` la apelul respectiv; nu captura generic `Exception`, toate
-`InvalidOperationException` sau erorile de infrastructura ca fiind validari.
-Nu rescrie intreg domeniul doar pentru a introduce CQRS.
+Writes return Task<Result<bool>>, GetById returns Task<T?> and GetAll returns
+Task<IReadOnlyList<T>>. Await and check the actual write result; a successful read
+does not guarantee a later update/delete succeeds. Duplicate Add is Conflict;
+missing Update/Delete is NotFound. Preserve the actual error while mapping it to
+the operation's existing HTTP status, body and fixed messages when applicable.
+Keep MenuItemDeletionPolicy in Domain, preserving rejection of referenced items
+with HTTP 400. Do not introduce cascading deletes.
 
-Verifica rezultatul `bool` al Add/Update/Delete, nu presupune succesul dupa un
-GetById. Pentru contractele actuale: Add duplicat devine Conflict, Update/Delete
-pentru o resursa disparuta devin NotFound. Acestea sunt categorii interne; statusul
-HTTP se stabileste separat, dupa contractul operatiei. Pastreaza politica de stergere a unui
-MenuItem referentiat de DailyMenu; aceasta ramane in domeniu, cu comportamentul
-HTTP existent de 400. Nu implementa stergeri in cascada.
+Validate changes before mutating state. An expected failure must not leave partial
+changes; ConcurrentDictionary does not protect the mutable entities it contains.
+Report any pre-existing violation separately and keep necessary fixes narrowly
+scoped to validation before mutation.
 
-Valideaza toate modificarile inainte de aplicare. Un esec asteptat nu trebuie sa
-lase entitatea partial modificata; dictionary-ul concurent nu protejeaza automat
-starea obiectelor din el. Daca observi o astfel de problema, identifica metoda de
-domeniu afectata si limita schimbarea la validarea ei inainte de mutatii.
+## Null values in request collections
+
+JSON can contain null collections and null elements despite C# non-nullable
+annotations. Inspect nested request collections before projecting their members.
+For example, both `Entries: [null]` and a mixture of valid entries and null entries
+must not throw while constructing UpdateDailyMenuCommand.
+
+Keep endpoint mapping null-safe: preserve a null collection or null element in
+nullable command data instead of dereferencing it. The handler then returns a
+validation Result before accessing members, checking references or mutating data.
+This keeps validation decisions in the handler and HTTP translation in the endpoint.
+Do not silently remove invalid elements or replace them with default objects.
+String collections must reach existing domain validation without dereferencing
+null strings during mapping.
+
+The requested null-element fix intentionally changes previously unhandled invalid
+input into HTTP 400. For UpdateDailyMenu, use the existing ValidationProblem shape
+with the `entries` key and a clear message. Preserve all other HTTP contracts.
 
 ## Queries
 
-- Nu modifica entitati, stocuri sau statusuri si nu apeleaza Add, Update ori Delete.
-- Proiecteaza rezultatele in response DTO-uri; nu returna direct entitati de domeniu.
-- GetAll returneaza un snapshot proiectat, iar lista goala este succes cu `[]`.
-  GetById pentru o resursa inexistenta este NotFound.
-- Nu adauga validari care schimba cazurile limita existente: GetMenuItemById cu
-  Guid.Empty ramane NotFound/404. GetDailyMenuById are deja validare cu 400 pentru
-  Guid.Empty; pastreaza diferenta, nu aplica automat exemplul MenuItem tuturor queries.
+Queries never mutate entities or call repository write methods. Project results
+into response DTOs rather than returning domain entities. GetAll returns a
+projected snapshot; an empty list succeeds with `[]`.
+GetMenuItemById with Guid.Empty retains 404. GetDailyMenuById retains its existing
+400 for Guid.Empty; do not generalize one operation's validation to every query.
 
-## Endpointuri si HTTP
+## Endpoints and HTTP mapping
 
-Endpointul doar leaga parametrii HTTP de request, construieste command/query,
-apeleaza handlerul injectat prin interfata si mapeaza rezultatul. Nu acceseaza
-repository-uri, nu verifica reguli de business si nu construieste entitati.
+An endpoint binds HTTP data, safely constructs a command/query, awaits the injected
+handler interface and maps its Result. It does not access repositories, construct
+domain entities or enforce business rules.
 
-Centralizeaza maparea in `Common/Http/ResultHttpMapper.cs`, folosind `TypedResults`
-si uniuni `Results<...>` explicite. Nu ascunde toate raspunsurile sub `IResult`.
-Genereaza numai metodele de mapare necesare operatiilor cerute si numai variantele
-HTTP pe care acestea le pot returna. De exemplu, Create/GetById nu necesita un
-mapper pentru 204. Pentru operatii cu contracte diferite, foloseste metode mici,
-cu nume explicite sau overload-uri; nu forta un contract global si nu introduce
-un framework de configurare a maparii.
+Centralize HTTP mapping in `Common/Http/ResultHttpMapper.cs` using TypedResults and
+explicit Results unions. Do not hide every response behind IResult. Generate only
+the mapper methods and HTTP variants needed by requested operations. Use small
+explicit methods or overloads for differing contracts, not a configurable mapping
+framework or copied switches in every endpoint.
 
-Pentru cele doua operatii folosite la prima verificare, contractul existent este:
+Existing examples:
 
-| Operatie | Succes | Esecuri |
+| Operation | Success | Failure |
 | --- | --- | --- |
-| GetMenuItemById | 200 cu response | NotFound -> 404 fara corp, inclusiv Guid.Empty |
-| CreateMenuItem | 201 cu response si Location | Validation si Conflict -> 400 cu mesaj string |
+| GetMenuItemById | 200 with response | 404 without body, including Guid.Empty |
+| CreateMenuItem | 201 with response and Location | Validation/Conflict: 400 with string message |
 
-Handlerul CreateMenuItem returneaza tot Result.Conflict pentru Add duplicat;
-mapper-ul ii pastreaza reprezentarea HTTP existenta de 400 cu string. Nu schimba
-automat aceasta reprezentare in 409 sau in corp Error. Alte operatii, precum
-CreateDailyMenu, folosesc deja 409 pentru duplicat; pastreaza contractul lor.
-Nu elimina raspunsurile ValidationProblem sau DTO-urile de eroare existente atunci
-cand refactorizezi operatiile care le folosesc. Pastreaza maparea in metodele comune,
-fara switch-uri copiate in fiecare endpoint. Daca mediul permite, verifica prin
-compilare conversiile dintre uniunile de rezultate tipizate.
+Internal Conflict does not universally mean HTTP 409: CreateMenuItem keeps its
+existing 400, whereas CreateDailyMenu already uses 409 for duplicate Add. Preserve
+fixed duplicate messages even when they differ from repository Error.Message.
+Retain ValidationProblem and existing error DTOs for operations that use them.
+Create returns 201 with Location targeting GetById, such as `/api/menu-items/{id}`.
+GetById/GetAll return 200; Delete returns 204. Preserve Update's existing 200 with
+response; use 204 only for an existing bodyless contract. Retain `{id:guid}` routes;
+malformed IDs may be rejected by routing before a handler runs.
 
-Create foloseste 201 si Location catre GetById, de exemplu `/api/menu-items/{id}`.
-GetById/GetAll folosesc 200; Delete foloseste 204. Pastreaza 200 cu response pentru
-Update-urile care returneaza deja date; 204 este pentru un Update proiectat fara corp.
-Nu inventa un response de succes pentru 204. Pastreaza rutele `{id:guid}`; un ID cu
-format invalid poate fi respins de routing inainte sa ajunga la handler.
+## DI and route registration
 
-## DI si inregistrarea rutelor
+Register each closed handler interface explicitly with AddScoped through one
+AddCqrsHandlers(IServiceCollection) extension in Common/Cqrs, called by Program.cs.
+Do not use service location or reflection scanning. Keep in-memory repositories
+Singleton. Future storage migration should change infrastructure/DI, not handlers.
+MenuItemEndpoints and DailyMenuEndpoints retain their MapGroup and map each route
+exactly once. Remove replaced endpoint implementations and update references to
+avoid duplicate registrations.
 
-- Inregistreaza fiecare handler cu interfata sa inchisa, prin `AddScoped`.
-- Foloseste o singura extensie explicita `AddCqrsHandlers(IServiceCollection)` in
-  `Common/Cqrs/`, apelata din Program.cs. Fara service locator sau scanare automata.
-- Pastreaza repository-urile in-memory `Singleton`; nu le schimba durata de viata
-  odata cu handler-ele. Migrarea EF Core va putea folosi repository-uri Scoped,
-  schimband infrastructura si DI, fara schimbari in slice-uri sau handlers.
-- `MenuItemEndpoints` si `DailyMenuEndpoints` pastreaza `MapGroup` existent si
-  apeleaza `Map` din fiecare endpoint, exact o data per ruta.
-- Daca inlocuiesti un endpoint vechi cu unul redenumit, elimina implementarea veche
-  inlocuita si actualizeaza referintele; nu lasa rute duplicate.
+## Short query example
 
-## Exemplu mic de output
-
-Un handler pentru citire primeste query-ul si intoarce date sau eroare, nu HTTP:
+These snippets use existing domain Result types and repository interfaces. Put
+each type in its own file and supply the actual namespaces/usings in full output.
 
 ```csharp
 public sealed record GetMenuItemByIdQuery(Guid Id);
@@ -238,91 +240,68 @@ public sealed record GetMenuItemByIdQuery(Guid Id);
 public sealed class GetMenuItemByIdHandler(IMenuItemRepository repository)
     : IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>>
 {
-    public Result<GetMenuItemByIdResponse> Handle(
+    public async Task<Result<GetMenuItemByIdResponse>> HandleAsync(
         GetMenuItemByIdQuery query, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        var item = repository.GetById(query.Id);
+        var item = await repository.GetByIdAsync(query.Id, cancellationToken);
         if (item is null)
-            return Result<GetMenuItemByIdResponse>.NotFound(
-                "MenuItem.NotFound", "Menu item not found.");
+            return Result<GetMenuItemByIdResponse>.Failure(
+                Error.NotFound("MenuItem.NotFound", "Menu item not found."));
 
-        var response = new GetMenuItemByIdResponse(
+        return Result<GetMenuItemByIdResponse>.Success(new GetMenuItemByIdResponse(
             item.Id, item.Title, item.Description, item.Price,
             Array.AsReadOnly(item.Ingredients.ToArray()),
-            Array.AsReadOnly(item.Allergens.ToArray()));
-        return Result<GetMenuItemByIdResponse>.Success(response);
+            Array.AsReadOnly(item.Allergens.ToArray())));
     }
 }
 ```
 
-Acesta este un fragment: tipurile comune si response-ul sunt definite in fisierele
-lor, iar codul generat complet include namespace-uri si using-uri. Lipsa unei
-validari separate pentru Guid.Empty pastreaza raspunsul existent 404.
-
-Endpointul lui are doar urmatorul flux, fara acces direct la repository.
-`ToGetMenuItemByIdResult` mapeaza succesul la Ok(response) si NotFound la un
-TypedResults.NotFound() fara corp; nu adauga variante 400/409 pentru aceasta query.
+## Short command example
 
 ```csharp
-private static Results<Ok<GetMenuItemByIdResponse>, NotFound> Handle(
-    [AsParameters] GetMenuItemByIdRequest request,
-    IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>> handler,
-    CancellationToken cancellationToken)
+public sealed record CreateMenuItemCommand(
+    string Title,
+    string? Description,
+    decimal Price,
+    IReadOnlyList<string>? Ingredients,
+    IReadOnlyList<string>? Allergens);
+
+public sealed class CreateMenuItemHandler(IMenuItemRepository repository)
+    : ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>>
 {
-    var query = new GetMenuItemByIdQuery(request.Id);
-    var result = handler.Handle(query, cancellationToken);
-    return ResultHttpMapper.ToGetMenuItemByIdResult(result);
+    public async Task<Result<CreateMenuItemResponse>> HandleAsync(
+        CreateMenuItemCommand command, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var created = MenuItem.Create(command.Title, command.Description, command.Price,
+            command.Ingredients?.ToArray(), command.Allergens?.ToArray());
+        if (created.IsFailure)
+            return Result<CreateMenuItemResponse>.Failure(created.Error);
+
+        var added = await repository.AddAsync(created.Value, cancellationToken);
+        if (added.IsFailure)
+            return Result<CreateMenuItemResponse>.Failure(added.Error);
+
+        return Result<CreateMenuItemResponse>.Success(
+            new CreateMenuItemResponse(created.Value.Id));
+    }
 }
 ```
 
-Request-ul este `public sealed record GetMenuItemByIdRequest(Guid Id);`.
-Inregistrarea DI corespunzatoare este explicita:
+The HTTP mapper preserves each operation's existing representation; it is not part
+of either handler. Explicit DI registers each handler with its closed interface.
 
-```csharp
-services.AddScoped<
-    IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>>,
-    GetMenuItemByIdHandler>();
-```
+## Verification
 
-## Verificare si jurnal
-
-Daca mediul are SDK .NET si poate executa proiectul, ruleaza build-ul si testele
-existente inainte si dupa generare, pentru a separa problemele preexistente de
-regresii. Daca nu are, livreaza codul si spune explicit ca verificarile sunt
-nerulate; nu modifica proiectul pentru a ocoli lipsa SDK-ului si nu pretinde succes.
-
-La verificarea locala, pentru operatiile schimbate compara succesul, resursa
-inexistenta, inputul invalid si conflictul daca operatia il permite, inclusiv
-statusurile si corpurile erorilor. Confirma ca esecurile nu schimba datele,
-GetAll gol ramane 200 cu `[]`, iar Create are Location corect. Nu modifica testele
-existente doar pentru a ascunde o regresie.
-
-Verifica si ca endpointurile nu mai folosesc repository-uri, handler-ele nu depind
-de ASP.NET/infrastructura, queries nu scriu si toate handler-ele sunt rezolvate
-prin DI. Nu pretinde teste sau coverage pe care nu le-ai rulat.
-
-Adauga o intrare scurta in `PROMPTS.md`: solicitarea reala, skill-ul folosit,
-rezultatul generarii, problemele observate si verificarile efectuate. Distinge
-verificarile rulate de Claude de cele efectuate ulterior local.
-
-Cand este ceruta o noua iteratie, corecteaza instructiunea relevanta din skill si
-regenereaza codul cu Claude; nu repara manual codul generat. Daca solicitarea este
-numai generarea codului, raporteaza ambiguitatile, fara sa rescrii automat skill-ul.
-Documenteaza separat ce instructiune s-a schimbat si de ce, apoi rezultatul noii
-rulari dupa ce exista. Nu inventa rulari sau imbunatatiri care nu au avut loc.
-
-## Livrare prin arhiva
-
-In Claude Chat/Desktop, daca este cerut un ZIP, include fisierele noi si modificate
-cu aceleasi cai relative si aceeasi radacina ca proiectul primit. Fara bin, obj sau
-.git. Enumera separat, in raspuns si intr-un fisier `DELETED_FILES.txt` din radacina
-proiectului inclus in arhiva, caile relative la proiect ale fisierelor de eliminat
-(de exemplu `CampusCanteen/CampusCanteen.Api/Features/...`). Daca nu exista
-stergeri, precizeaza explicit acest lucru, fara sa creezi un fisier gol.
-
-Suprapunerea unui ZIP nu elimina fisierele vechi. Nu afirma ca fisierele au fost
-sterse din copia utilizatorului. In cazul redenumirilor de endpointuri, lista de
-stergeri trebuie sa includa implementarile inlocuite. Precizeaza ce verificari au
-fost rulate efectiv si ce ramane de rulat local.
+When execution is available, build and run existing tests before and after changes
+to distinguish pre-existing failures from regressions. State clearly which checks
+could not run; do not claim success or coverage without evidence.
+Compare changed operations' success, missing-resource, validation and conflict
+cases, including status, bodies, field errors, Location and unchanged state after
+rejection. Confirm empty GetAll returns 200 with `[]`. Include null collections,
+null elements and mixed valid/null entries; verify 400 and no partial mutation for
+the requested null-element fix. Do not weaken tests to conceal regressions.
+Check that endpoints no longer use repositories, handlers do not depend on ASP.NET
+or infrastructure, queries do not write and DI resolves every handler. Inspect
+comments for redundant descriptions of obvious code before delivery.

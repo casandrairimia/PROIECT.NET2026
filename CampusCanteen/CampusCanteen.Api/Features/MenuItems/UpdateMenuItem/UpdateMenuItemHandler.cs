@@ -1,5 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
@@ -7,29 +7,24 @@ namespace CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
 public sealed class UpdateMenuItemHandler(IMenuItemRepository repository)
     : ICommandHandler<UpdateMenuItemCommand, Result<UpdateMenuItemResponse>>
 {
-    public Result<UpdateMenuItemResponse> Handle(
-        UpdateMenuItemCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<UpdateMenuItemResponse>> HandleAsync(
+        UpdateMenuItemCommand command,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = repository.GetById(command.Id);
+        var item = await repository.GetByIdAsync(command.Id, cancellationToken);
         if (item is null)
-            return Result<UpdateMenuItemResponse>.NotFound(
-                "MenuItem.NotFound", "Menu item not found.");
+            return Result<UpdateMenuItemResponse>.Failure(
+                Error.NotFound("MenuItem.NotFound", "Menu item not found."));
 
-        try
-        {
-            // Domeniul valideaza tot inainte sa modifice entitatea.
-            item.UpdateDetails(command.Name, command.Description, command.Price);
-        }
-        catch (ArgumentException ex)
-        {
-            return Result<UpdateMenuItemResponse>.Validation("MenuItem.Invalid", ex.Message);
-        }
+        var updated = item.UpdateDetails(command.Name, command.Description, command.Price);
+        if (updated.IsFailure)
+            return Result<UpdateMenuItemResponse>.Failure(updated.Error);
 
-        if (!repository.Update(item))
-            return Result<UpdateMenuItemResponse>.NotFound(
-                "MenuItem.NotFound", "Menu item not found.");
+        var saved = await repository.UpdateAsync(item, cancellationToken);
+        if (saved.IsFailure)
+            return Result<UpdateMenuItemResponse>.Failure(saved.Error);
 
         return Result<UpdateMenuItemResponse>.Success(new UpdateMenuItemResponse(
             item.Id,
