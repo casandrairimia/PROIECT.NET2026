@@ -1,5 +1,6 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
@@ -7,34 +8,33 @@ namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 public sealed class CreateMenuItemHandler(IMenuItemRepository repository)
     : ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>>
 {
-    public Result<CreateMenuItemResponse> Handle(
-        CreateMenuItemCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<CreateMenuItemResponse>> HandleAsync(
+        CreateMenuItemCommand command,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        MenuItem item;
-        try
-        {
-            // Invariantele raman in domeniu; try/catch acopera doar constructorul.
-            // ArgumentNullException deriva din ArgumentException (comportament existent).
-            item = new MenuItem(
-                command.Title,
-                command.Description,
-                command.Price,
-                command.Ingredients?.ToArray()!,
-                command.Allergens?.ToArray()!);
-        }
-        catch (ArgumentException ex)
-        {
-            return Result<CreateMenuItemResponse>.Validation(
-                "MenuItem.Invalid", ex.Message);
-        }
+        var created = MenuItem.Create(
+            command.Title,
+            command.Description,
+            command.Price,
+            command.Ingredients?.ToArray(),
+            command.Allergens?.ToArray());
 
-        if (!repository.Add(item))
-            return Result<CreateMenuItemResponse>.Conflict(
-                "MenuItem.Duplicate", "Produsul exista deja!");
+        if (created.IsFailure)
+            return Result<CreateMenuItemResponse>.Failure(created.Error);
+
+        var added = await repository.AddAsync(created.Value, cancellationToken);
+        if (added.IsFailure)
+        {
+            if (added.Error.Type == ErrorType.Conflict)
+                return Result<CreateMenuItemResponse>.Failure(
+                    Error.Conflict("MenuItem.AlreadyExists", "Produsul exista deja!"));
+
+            return Result<CreateMenuItemResponse>.Failure(added.Error);
+        }
 
         return Result<CreateMenuItemResponse>.Success(
-            new CreateMenuItemResponse(item.Id));
+            new CreateMenuItemResponse(created.Value.Id));
     }
 }

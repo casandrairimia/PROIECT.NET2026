@@ -1,6 +1,7 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
@@ -11,16 +12,17 @@ public static class DeleteDailyMenuEndpoint
     {
         group.MapDelete("/{id:guid}", Handle)
             .WithName("DeleteDailyMenu")
-            .WithSummary("Deletes a daily menu and its owned entries");
+            .WithSummary("Deletes a daily menu");
     }
 
-    private static Results<NoContent, NotFound<DeleteDailyMenuResponse>> Handle(
-        [AsParameters] DeleteDailyMenuRequest request,
+    private static async Task<Results<NoContent, NotFound<DeleteDailyMenuResponse>, BadRequest<DeleteDailyMenuResponse>>> Handle(
+        Guid id,
         ICommandHandler<DeleteDailyMenuCommand, Result<bool>> handler,
         CancellationToken cancellationToken)
     {
-        var command = new DeleteDailyMenuCommand(request.Id);
-        var result = handler.Handle(command, cancellationToken);
-        return ResultHttpMapper.ToDeleteDailyMenuResult(result);
+        var command = new DeleteDailyMenuCommand(id);
+        var result = await handler.HandleAsync(command, cancellationToken);
+
+        return ResultHttpMapper.ToDeleteResult(result, msg => new DeleteDailyMenuResponse(msg));
     }
 }

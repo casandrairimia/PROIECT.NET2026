@@ -1,38 +1,41 @@
-﻿using CampusCanteen.Api.Common.Http;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Infrastructure;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Tests.Features.DailyMenus;
 
 public class GetDailyMenusEndpointTests
 {
     [Fact]
-    public void Handle_WhenThereAreNoMenus_ReturnsEmptyOkResponse()
+    public async Task GivenNoMenus_WhenHandlingGetDailyMenus_ThenReturnsEmptyOkResponse()
     {
         var repository = new InMemoryDailyMenuRepository();
+        var handler = new GetDailyMenusHandler(repository);
+        var query = new GetDailyMenusQuery();
 
-        var result = Execute(repository);
+        var result = await handler.HandleAsync(query, CancellationToken.None);
 
-        var okResult = Assert.IsType<Ok<IReadOnlyList<GetDailyMenusResponse>>>(result);
-        Assert.Empty(okResult.Value!);
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value.Items);
     }
 
     [Fact]
-    public void Handle_ReturnsMenusAndTheirEntries()
+    public async Task GivenMenusWithEntries_WhenHandlingGetDailyMenus_ThenReturnsMenusAndEntries()
     {
         var repository = new InMemoryDailyMenuRepository();
-        var menu = new DailyMenu(new DateOnly(2026, 10, 20), new TimeOnly(10, 0));
-        var entry = new DailyMenuEntry(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20);
+        var menu = DailyMenu.Create(new DateOnly(2026, 10, 20), new TimeOnly(10, 0)).Value;
+        var entry = DailyMenuEntry.Create(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20).Value;
 
         menu.AddEntry(entry);
-        repository.Add(menu);
+        await repository.AddAsync(menu);
 
-        var result = Execute(repository);
+        var handler = new GetDailyMenusHandler(repository);
+        var query = new GetDailyMenusQuery();
 
-        var okResult = Assert.IsType<Ok<IReadOnlyList<GetDailyMenusResponse>>>(result);
-        var response = Assert.Single(okResult.Value!);
+        var result = await handler.HandleAsync(query, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var response = Assert.Single(result.Value.Items);
         var responseEntry = Assert.Single(response.Entries);
 
         Assert.Equal(menu.Id, response.Id);
@@ -44,14 +47,5 @@ public class GetDailyMenusEndpointTests
         Assert.Equal(entry.InitialStock, responseEntry.InitialStock);
         Assert.Equal(entry.AvailableStock, responseEntry.AvailableStock);
         Assert.Equal(entry.Version, responseEntry.Version);
-    }
-
-    // Logica endpointului a fost mutata in GetDailyMenusHandler; endpointul doar
-    // apeleaza handlerul si mapeaza rezultatul. Testul ruleaza acelasi flux, fara HTTP.
-    private static Ok<IReadOnlyList<GetDailyMenusResponse>> Execute(IDailyMenuRepository repository)
-    {
-        var handler = new GetDailyMenusHandler(repository);
-        var result = handler.Handle(new GetDailyMenusQuery());
-        return ResultHttpMapper.ToGetDailyMenusResult(result);
     }
 }

@@ -6,77 +6,73 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public class InMemoryDailyMenuRepositoryTests
 {
     [Fact]
-    public void Add_StoresMenusWithGeneratedIds()
+    public async Task GivenNewMenus_WhenAddingToRepository_ThenStoresMenusWithGeneratedIds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
-        Assert.True(repository.Add(menu));
-        var other = new DailyMenu(menu.Date.AddDays(1), menu.OrderCutoff);
+        Assert.True((await repository.AddAsync(menu)).IsSuccess);
+        var other = DailyMenu.Create(menu.Date.AddDays(1), menu.OrderCutoff).Value;
         Assert.NotEqual(menu.Id, other.Id);
-        Assert.True(repository.Add(other));
-        Assert.Same(menu, repository.GetById(menu.Id));
+        Assert.True((await repository.AddAsync(other)).IsSuccess);
+        Assert.Same(menu, await repository.GetByIdAsync(menu.Id));
     }
 
     [Fact]
-    public void Update_ReplacesExistingMenuButDoesNotInsertMissingMenu()
+    public async Task GivenExistingAndMissingMenus_WhenUpdatingRepository_ThenReplacesOnlyExistingMenu()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
-        Assert.False(repository.Update(menu));
-        Assert.Null(repository.GetById(menu.Id));
-        repository.Add(menu);
+        Assert.False((await repository.UpdateAsync(menu)).IsSuccess);
+        Assert.Null(await repository.GetByIdAsync(menu.Id));
+        await repository.AddAsync(menu);
         menu.UpdateMenu(menu.Date.AddDays(1), menu.OrderCutoff,
             menu.Entries.Select(entry => (entry.MenuItemId, entry.InitialStock)).ToArray());
 
-        Assert.True(repository.Update(menu));
-        Assert.Same(menu, repository.GetById(menu.Id));
-        Assert.Equal(menu.Date, repository.GetById(menu.Id)!.Date);
+        Assert.True((await repository.UpdateAsync(menu)).IsSuccess);
+        Assert.Same(menu, await repository.GetByIdAsync(menu.Id));
+        Assert.Equal(menu.Date, (await repository.GetByIdAsync(menu.Id))!.Date);
     }
 
     [Fact]
-    public void Delete_RemovesExistingMenuAndReturnsFalseWhenRepeated()
+    public async Task GivenExistingMenu_WhenDeletingFromRepository_ThenRemovesItAndReturnsFalseWhenRepeated()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
-        repository.Add(menu);
+        await repository.AddAsync(menu);
 
-        Assert.True(repository.Delete(menu.Id));
-        Assert.Null(repository.GetById(menu.Id));
-        Assert.False(repository.Delete(menu.Id));
+        Assert.True((await repository.DeleteAsync(menu.Id)).IsSuccess);
+        Assert.Null(await repository.GetByIdAsync(menu.Id));
+        Assert.False((await repository.DeleteAsync(menu.Id)).IsSuccess);
     }
 
     [Fact]
-    public void GetAll_ReturnsMembershipSnapshot()
+    public async Task GivenRepositoryContents_WhenGettingAllMenus_ThenReturnsMembershipSnapshot()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
-        repository.Add(menu);
-        var snapshot = repository.GetAll();
-        repository.Delete(menu.Id);
-        repository.Add(CreateMenu(2));
+        await repository.AddAsync(menu);
+        var snapshot = await repository.GetAllAsync();
+        await repository.DeleteAsync(menu.Id);
+        await repository.AddAsync(CreateMenu(2));
 
         Assert.Single(snapshot);
         Assert.Same(menu, snapshot[0]);
-        Assert.NotEqual(menu.Id, repository.GetAll()[0].Id);
+        Assert.NotEqual(menu.Id, (await repository.GetAllAsync())[0].Id);
     }
 
     [Fact]
-    public void Delete_ConcurrentRequests_OnlyOneSucceeds()
+    public async Task GivenConcurrentDeleteRequests_WhenDeletingMenu_ThenOnlyOneSucceeds()
     {
         var repository = new InMemoryDailyMenuRepository();
         var menu = CreateMenu();
-        repository.Add(menu);
-        var successes = 0;
-        Parallel.For(0, 100, _ =>
-        {
-            if (repository.Delete(menu.Id))
-                Interlocked.Increment(ref successes);
-        });
+        await repository.AddAsync(menu);
+        var results = await Task.WhenAll(Enumerable.Range(0, 100)
+            .Select(_ => Task.Run(() => repository.DeleteAsync(menu.Id))));
 
-        Assert.Equal(1, successes);
-        Assert.Null(repository.GetById(menu.Id));
+        Assert.Single(results, result => result.IsSuccess);
+        Assert.Null(await repository.GetByIdAsync(menu.Id));
     }
 
     private static DailyMenu CreateMenu(int offset = 0) =>
-        new(new DateOnly(2026, 10, 21).AddDays(offset), new TimeOnly(10, 0));
+        DailyMenu.Create(new DateOnly(2026, 10, 21).AddDays(offset), new TimeOnly(10, 0)).Value;
 }

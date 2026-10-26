@@ -1,5 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
@@ -7,24 +7,23 @@ namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 public sealed class GetMenuItemByIdHandler(IMenuItemRepository repository)
     : IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>>
 {
-    public Result<GetMenuItemByIdResponse> Handle(
-        GetMenuItemByIdQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<GetMenuItemByIdResponse>> HandleAsync(
+        GetMenuItemByIdQuery query,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var item = repository.GetById(query.Id);
+        var item = await repository.GetByIdAsync(query.Id, cancellationToken);
         if (item is null)
-            return Result<GetMenuItemByIdResponse>.NotFound(
-                "MenuItem.NotFound", "Menu item not found.");
+            return Result<GetMenuItemByIdResponse>.Failure(
+                Error.NotFound("MenuItem.NotFound", "Menu item not found."));
 
-        var response = new GetMenuItemByIdResponse(
+        return Result<GetMenuItemByIdResponse>.Success(new GetMenuItemByIdResponse(
             item.Id,
             item.Title,
             item.Description,
             item.Price,
             Array.AsReadOnly(item.Ingredients.ToArray()),
-            Array.AsReadOnly(item.Allergens.ToArray()));
-
-        return Result<GetMenuItemByIdResponse>.Success(response);
+            Array.AsReadOnly(item.Allergens.ToArray())));
     }
 }

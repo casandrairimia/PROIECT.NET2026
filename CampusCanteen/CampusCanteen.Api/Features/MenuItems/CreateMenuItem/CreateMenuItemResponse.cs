@@ -1,3 +1,3 @@
-namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
+﻿namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 
-public sealed record CreateMenuItemResponse(Guid Id);
+public record CreateMenuItemResponse(Guid Id);

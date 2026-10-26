@@ -1,24 +1,27 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 
 public static class GetMenuItemByIdEndpoint
 {
-    public static void Map(IEndpointRouteBuilder app)
+    public static void Map(RouteGroupBuilder group)
     {
-        app.MapGet("/{id:guid}", Handle);
+        group.MapGet("/{id:guid}", Handle)
+            .WithName("GetMenuItemById")
+            .WithSummary("Gets a menu item by ID");
     }
 
-    private static Results<Ok<GetMenuItemByIdResponse>, NotFound> Handle(
-        [AsParameters] GetMenuItemByIdRequest request,
+    private static async Task<Results<Ok<GetMenuItemByIdResponse>, NotFound>> Handle(
+        Guid id,
         IQueryHandler<GetMenuItemByIdQuery, Result<GetMenuItemByIdResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var query = new GetMenuItemByIdQuery(request.Id);
-        var result = handler.Handle(query, cancellationToken);
-        return ResultHttpMapper.ToGetMenuItemByIdResult(result);
+        var query = new GetMenuItemByIdQuery(id);
+        var result = await handler.HandleAsync(query, cancellationToken);
+        
+        return ResultHttpMapper.ToGetByIdResult(result);
     }
 }

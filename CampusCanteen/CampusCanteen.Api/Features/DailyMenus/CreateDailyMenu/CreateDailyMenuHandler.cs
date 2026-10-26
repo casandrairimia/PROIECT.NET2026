@@ -1,5 +1,6 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Results;
+using CampusCanteen.Api.Domain;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
@@ -7,30 +8,30 @@ namespace CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
 public sealed class CreateDailyMenuHandler(IDailyMenuRepository repository)
     : ICommandHandler<CreateDailyMenuCommand, Result<CreateDailyMenuResponse>>
 {
-    public Result<CreateDailyMenuResponse> Handle(
-        CreateDailyMenuCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<CreateDailyMenuResponse>> HandleAsync(
+        CreateDailyMenuCommand command,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        DailyMenu menu;
-        try
-        {
-            // Invariantele raman in domeniu; try/catch acopera doar constructorul.
-            menu = new DailyMenu(command.Date, command.OrderCutoff);
-        }
-        catch (ArgumentException ex)
-        {
-            return Result<CreateDailyMenuResponse>.Validation("DailyMenu.Invalid", ex.Message);
-        }
+        var created = DailyMenu.Create(command.Date, command.OrderCutoff);
+        if (created.IsFailure)
+            return Result<CreateDailyMenuResponse>.Failure(created.Error);
 
-        if (!repository.Add(menu))
-            return Result<CreateDailyMenuResponse>.Conflict(
-                "DailyMenu.Duplicate", "A daily menu with this ID already exists.");
+        var added = await repository.AddAsync(created.Value, cancellationToken);
+        if (added.IsFailure)
+        {
+            if (added.Error.Type == ErrorType.Conflict)
+                return Result<CreateDailyMenuResponse>.Failure(
+                    Error.Conflict("DailyMenu.AlreadyExists", "A daily menu with this ID already exists."));
+
+            return Result<CreateDailyMenuResponse>.Failure(added.Error);
+        }
 
         return Result<CreateDailyMenuResponse>.Success(new CreateDailyMenuResponse(
-            menu.Id,
-            menu.Date,
-            menu.OrderCutoff,
-            menu.IsPublished));
+            created.Value.Id,
+            created.Value.Date,
+            created.Value.OrderCutoff,
+            created.Value.IsPublished));
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.Common;
+
+namespace CampusCanteen.Api.Domain.MenuItems;
 
 public sealed class MenuItem
 {
@@ -13,42 +15,82 @@ public sealed class MenuItem
     public IReadOnlyList<string> Ingredients { get; }
     public IReadOnlyList<string> Allergens { get; }
 
-    public MenuItem(
+    private MenuItem(
         string title,
-        string? description,
+        string description,
         decimal price,
         string[] ingredients,
         string[] allergens)
     {
-        var details = ValidateDetails(title, description, price);
-        ValidateIngredients(ingredients);
-        ValidateAllergens(allergens);
-
         Id = Guid.NewGuid();
-        Title = details.Title;
-        Description = details.Description;
-        Price = details.Price;
+        Title = title;
+        Description = description;
+        Price = price;
+
         Ingredients = Array.AsReadOnly(ingredients.ToArray());
         Allergens = Array.AsReadOnly(allergens.ToArray());
     }
 
-    public void UpdateDetails(string name, string? description, decimal price)
+    public static Result<MenuItem> Create(
+        string title,
+        string? description,
+        decimal price,
+        string[]? ingredients,
+        string[]? allergens)
+    {
+        var details = ValidateDetails(title, description, price);
+
+        if (details.IsFailure)
+        {
+            return Result<MenuItem>.Failure(details.Error);
+        }
+
+        var ingredientsResult = ValidateIngredients(ingredients);
+
+        if (ingredientsResult.IsFailure)
+        {
+            return Result<MenuItem>.Failure(ingredientsResult.Error);
+        }
+
+        var allergensResult = ValidateAllergens(allergens);
+
+        if (allergensResult.IsFailure)
+        {
+            return Result<MenuItem>.Failure(allergensResult.Error);
+        }
+
+        MenuItem item = new MenuItem(
+            details.Value.Title,
+            details.Value.Description,
+            details.Value.Price,
+            ingredients!,
+            allergens!
+        );
+
+        return Result<MenuItem>.Success(item);
+    }
+    public Result<bool> UpdateDetails(string name, string? description, decimal price)
     {
         var details = ValidateDetails(name, description, price);
-
-        Title = details.Title;
-        Description = details.Description;
-        Price = details.Price;
+        if (details.IsFailure)
+        {
+            return Result<bool>.Failure(details.Error);
+        }
+        Title = details.Value.Title;
+        Description = details.Value.Description;
+        Price = details.Value.Price;
+        return Result<bool>.Success(true);
     }
 
-    private static (string Title, string Description, decimal Price) ValidateDetails(
+    private static Result<(string Title,string Description, decimal Price)> ValidateDetails(
         string title,
         string? description,
         decimal price)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
-            throw new ArgumentException("Name is required.", nameof(title));
+            return Result<(string, string, decimal)>.Failure(Error.Validation("MenuItem.EmptyTitle",
+                "Items must have a name"));
         }
 
         string normalizedTitle = title.Trim();
@@ -56,52 +98,54 @@ public sealed class MenuItem
 
         if (normalizedTitle.Length > MaxNameLength)
         {
-            throw new ArgumentException(
-                $"Name cannot exceed {MaxNameLength} characters.",
-                nameof(title));
+            return Result<(string, string, decimal)>.Failure(Error.Validation("MenuItem.MaxNameLength",
+                $"Name cannot exceed {MaxNameLength} characters."
+                ));
         }
 
         if (normalizedDescription.Length > MaxDescriptionLength)
         {
-            throw new ArgumentException(
-                $"Description cannot exceed {MaxDescriptionLength} characters.",
-                nameof(description));
+            return Result<(string, string, decimal)>.Failure(Error.Validation(
+                "MenuItem.MaxDescriptionLength",
+                $"Description cannot exceed {MaxDescriptionLength} characters."
+                ));
         }
 
         decimal normalizedPrice = decimal.Round(price, 2);
 
         if (normalizedPrice <= 0)
         {
-            throw new ArgumentException(
-                "Price must be greater than zero.",
-                nameof(price));
+            return Result<(string, string, decimal)>.Failure(Error.Validation("MenuItem.NormalizedPrice",
+                "Price must be greater than zero."));
         }
 
-        return (normalizedTitle, normalizedDescription, normalizedPrice);
+        return Result<(string,string,decimal)>.Success((normalizedTitle,normalizedDescription,normalizedPrice));
     }
 
-    private static void ValidateIngredients(string[] ingredients)
+    private static Result<bool> ValidateIngredients(string[]? ingredients)
     {
-        ArgumentNullException.ThrowIfNull(ingredients);
+        if (ingredients is null)
+            return Result<bool>.Failure(Error.Validation("MenuItem.NullIngredients", "Ingredients cannot be null."));
 
         if (ingredients.Length == 0 ||
             ingredients.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException(
-                "At least one valid ingredient is required.",
-                nameof(ingredients));
+            return Result<bool>.Failure(Error.Validation("MenuItem.EmptyIngredients",
+                "At least one valid ingredient is required."));
         }
+        return Result<bool>.Success(true);
     }
 
-    private static void ValidateAllergens(string[] allergens)
+    private static Result<bool> ValidateAllergens(string[]? allergens)
     {
-        ArgumentNullException.ThrowIfNull(allergens);
+        if (allergens is null)
+            return Result<bool>.Failure(Error.Validation("MenuItem.NullAllergens", "Allergens cannot be null."));
 
         if (allergens.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException(
-                "Allergens cannot contain blank values.",
-                nameof(allergens));
+            return Result<bool>.Failure(Error.Validation("MenuItem.EmptyAllergens",
+                "Allergens cannot contain empty values."));
         }
+        return Result<bool>.Success(true);
     }
 }

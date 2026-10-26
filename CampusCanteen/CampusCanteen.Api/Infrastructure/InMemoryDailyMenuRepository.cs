@@ -1,40 +1,43 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 
 namespace CampusCanteen.Api.Infrastructure;
 
 public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 {
-    private readonly ConcurrentDictionary<Guid, DailyMenu> _menus = new();
+    private readonly ConcurrentDictionary<Guid, DailyMenu> _items = new();
 
-    public bool Add(DailyMenu menu)
+    public Task <Result<bool>> AddAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(menu);
-        return _menus.TryAdd(menu.Id, menu);
+        if (menu is null)
+            return Task.FromResult(Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required.")));
+        return Task.FromResult(_items.TryAdd(menu.Id, menu)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateId", "DailyMenu with this ID already exists.")));
     }
 
-    public DailyMenu? GetById(Guid id) =>
-        _menus.TryGetValue(id, out var menu) ? menu : null;
+    public Task <DailyMenu?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_items.TryGetValue(id, out var item) ? item : null);
 
-    public IReadOnlyList<DailyMenu> GetAll() =>
-        _menus.Values
-            .OrderBy(menu => menu.Date)
-            .ToArray();
+    public Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>Task.FromResult<IReadOnlyList<DailyMenu>>(_items.Values.OrderBy(menu => menu.Date).ToArray());
 
-    public bool Update(DailyMenu menu)
+    public Task <Result<bool>> UpdateAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(menu);
-
-        while (_menus.TryGetValue(menu.Id, out var current))
+        if (menu is null)
+            return Task.FromResult(Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required.")));
+        while (_items.TryGetValue(menu.Id, out var current))
         {
-            if (_menus.TryUpdate(menu.Id, menu, current))
-            {
-                return true;
-            }
+            if (_items.TryUpdate(menu.Id, menu, current))
+                return Task.FromResult(Result<bool>.Success(true));
         }
-
-        return false;
+        return Task.FromResult(Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found.")));
     }
 
-    public bool Delete(Guid id) => _menus.TryRemove(id, out _);
+    public Task<Result<bool>> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+            var result = _items.TryRemove(id, out _)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
+            return Task.FromResult(result);
+    }
 }

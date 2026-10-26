@@ -1,4 +1,4 @@
-﻿using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.DailyMenus;
 using Xunit;
 
 namespace CampusCanteen.Api.Tests.Domain;
@@ -6,12 +6,12 @@ namespace CampusCanteen.Api.Tests.Domain;
 public class DailyMenuTests
 {
     [Fact]
-    public void Constructor_ShouldSetInitialValues()
+    public void GivenValidData_WhenCreatingDailyMenu_ThenSetsInitialValues()
     {
         var date = new DateOnly(2026, 10, 20);
         var cutoff = new TimeOnly(10, 0);
 
-        var menu = new DailyMenu(date, cutoff);
+        var menu = DailyMenu.Create(date, cutoff).Value;
 
         Assert.NotEqual(Guid.Empty, menu.Id);
         Assert.Equal(date, menu.Date);
@@ -21,17 +21,16 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void Constructor_WithDefaultDate_ShouldThrowException()
+    public void GivenDefaultDate_WhenCreatingDailyMenu_ThenThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() =>
-            new DailyMenu(
+        Assert.True((DailyMenu.Create(
                 default,
                 new TimeOnly(10, 0)
-            ));
+            )).IsFailure);
     }
 
     [Fact]
-    public void AddEntry_ShouldAddEntryToMenu()
+    public void GivenDailyMenuAndEntry_WhenAddingEntry_ThenAddsEntryToMenu()
     {
         var menu = CreateMenu();
         var entry = CreateEntry();
@@ -43,34 +42,32 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void AddEntry_WithDuplicateMenuItem_ShouldThrowException()
+    public void GivenDuplicateMenuItem_WhenAddingEntry_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
         var menuItemId = new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03");
 
-        var firstEntry = new DailyMenuEntry(menuItemId, 20);
+        var firstEntry = DailyMenuEntry.Create(menuItemId, 20).Value;
 
-        var secondEntry = new DailyMenuEntry(menuItemId, 10);
+        var secondEntry = DailyMenuEntry.Create(menuItemId, 10).Value;
 
         menu.AddEntry(firstEntry);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.AddEntry(secondEntry));
+        Assert.True((menu.AddEntry(secondEntry)).IsFailure);
 
         Assert.Single(menu.Entries);
     }
 
     [Fact]
-    public void AddEntry_WithNull_ShouldThrowException()
+    public void GivenNullEntry_WhenAddingEntry_ThenThrowsArgumentNullException()
     {
         var menu = CreateMenu();
 
-        Assert.Throws<ArgumentNullException>(() =>
-            menu.AddEntry(null!));
+        Assert.True((menu.AddEntry(null!)).IsFailure);
     }
 
     [Fact]
-    public void Publish_WithEntries_ShouldPublishMenu()
+    public void GivenMenuWithEntries_WhenPublishing_ThenPublishesMenu()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -81,31 +78,29 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void Publish_WithoutEntries_ShouldThrowException()
+    public void GivenMenuWithoutEntries_WhenPublishing_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.Publish());
+        Assert.True((menu.Publish()).IsFailure);
 
         Assert.False(menu.IsPublished);
     }
 
     [Fact]
-    public void Publish_AlreadyPublished_ShouldThrowException()
+    public void GivenAlreadyPublishedMenu_WhenPublishing_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
         menu.Publish();
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.Publish());
+        Assert.True((menu.Publish()).IsFailure);
 
         Assert.True(menu.IsPublished);
     }
 
     [Fact]
-    public void ReservePortions_ShouldDecreaseEntryStock()
+    public void GivenPublishedMenu_WhenReservingPortions_ThenDecreasesEntryStock()
     {
         var menu = CreateMenu();
         var entry = CreateEntry();
@@ -120,31 +115,29 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void ReservePortions_WhenMenuIsUnpublished_ShouldThrowException()
+    public void GivenUnpublishedMenu_WhenReservingPortions_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
         var entry = CreateEntry();
         menu.AddEntry(entry);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.ReservePortions(entry.Id, 5));
+        Assert.True((menu.ReservePortions(entry.Id, 5)).IsFailure);
 
         Assert.Equal(20, entry.AvailableStock);
     }
 
     [Fact]
-    public void ReservePortions_WithUnknownEntry_ShouldThrowException()
+    public void GivenUnknownEntry_WhenReservingPortions_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
         menu.Publish();
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.ReservePortions(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), 5));
+        Assert.True((menu.ReservePortions(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), 5)).IsFailure);
     }
 
     [Fact]
-    public void ReleasePortions_ShouldRestoreEntryStock()
+    public void GivenReservedPortions_WhenReleasingPortions_ThenRestoresEntryStock()
     {
         var menu = CreateMenu();
         var entry = CreateEntry();
@@ -160,16 +153,15 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void ReleasePortions_WithUnknownEntry_ShouldThrowException()
+    public void GivenUnknownEntry_WhenReleasingPortions_ThenThrowsInvalidOperationException()
     {
         var menu = CreateMenu();
 
-        Assert.Throws<InvalidOperationException>(() =>
-            menu.ReleasePortions(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), 3));
+        Assert.True((menu.ReleasePortions(new Guid("7d3a9c51-4e26-48b0-a572-1f8c6d2e9b99"), 3)).IsFailure);
     }
 
     [Fact]
-    public void AcceptsOrders_WhenPublishedBeforeCutoff_ShouldReturnTrue()
+    public void GivenPublishedMenuBeforeCutoff_WhenCheckingOrderAcceptance_ThenReturnsTrue()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -184,7 +176,7 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void AcceptsOrders_WhenUnpublished_ShouldReturnFalse()
+    public void GivenUnpublishedMenu_WhenCheckingOrderAcceptance_ThenReturnsFalse()
     {
         var menu = CreateMenu();
 
@@ -197,7 +189,7 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void AcceptsOrders_AtCutoff_ShouldReturnFalse()
+    public void GivenPublishedMenuAtCutoff_WhenCheckingOrderAcceptance_ThenReturnsFalse()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -212,7 +204,7 @@ public class DailyMenuTests
     }
 
     [Fact]
-    public void AcceptsOrders_OnDifferentDate_ShouldReturnFalse()
+    public void GivenPublishedMenuOnDifferentDate_WhenCheckingOrderAcceptance_ThenReturnsFalse()
     {
         var menu = CreateMenu();
         menu.AddEntry(CreateEntry());
@@ -228,11 +220,11 @@ public class DailyMenuTests
 
     private static DailyMenu CreateMenu()
     {
-        return new DailyMenu(new DateOnly(2026, 10, 20), new TimeOnly(10, 0));
+        return DailyMenu.Create(new DateOnly(2026, 10, 20), new TimeOnly(10, 0)).Value;
     }
 
     private static DailyMenuEntry CreateEntry()
     {
-        return new DailyMenuEntry(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20);
+        return DailyMenuEntry.Create(new Guid("e4a63b19-82d7-4c05-bf31-6d9a2e7c3f03"), 20).Value;
     }
 }
