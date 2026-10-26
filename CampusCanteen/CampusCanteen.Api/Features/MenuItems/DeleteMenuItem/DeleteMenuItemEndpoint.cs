@@ -1,5 +1,7 @@
-using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Domain;
+using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
@@ -10,26 +12,17 @@ public static class DeleteMenuItemEndpoint
     {
         group.MapDelete("/{id:guid}", Handle)
             .WithName("DeleteMenuItem")
-            .WithSummary("Deletes a menu item that is not referenced by a daily menu");
+            .WithSummary("Deletes a menu item");
     }
 
     private static async Task<Results<NoContent, NotFound<DeleteMenuItemResponse>, BadRequest<DeleteMenuItemResponse>>> Handle(
-        [AsParameters] DeleteMenuItemRequest request,
-        IMenuItemRepository repository,
-        IDailyMenuRepository dailyMenuRepository,
+        Guid id,
+        ICommandHandler<DeleteMenuItemCommand, Result<bool>> handler,
         CancellationToken cancellationToken)
     {
-        if (await repository.GetByIdAsync(request.Id, cancellationToken) is null)
-            return TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
+        var command = new DeleteMenuItemCommand(id);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
-        var result = MenuItemDeletionPolicy.EnsureCanDelete(request.Id, await dailyMenuRepository.GetAllAsync(cancellationToken));
-        if (result.IsFailure)
-        {
-            return TypedResults.BadRequest(new DeleteMenuItemResponse(result.Error.Message));
-        }
-
-        return (await repository.DeleteAsync(request.Id, cancellationToken)).IsSuccess
-            ? TypedResults.NoContent()
-            : TypedResults.NotFound(new DeleteMenuItemResponse("Menu item not found."));
+        return ResultHttpMapper.ToDeleteResult(result, msg => new DeleteMenuItemResponse(msg));
     }
 }

@@ -1,0 +1,34 @@
+using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Common.Http;
+using CampusCanteen.Api.Domain.Common;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
+
+public static class CreateMenuItemEndpoint
+{
+    public static void Map(RouteGroupBuilder group)
+    {
+        group.MapPost("/", Handle)
+            .WithName("CreateMenuItem")
+            .WithSummary("Creates a new menu item");
+    }
+
+    private static async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>>> Handle(
+        CreateMenuItemRequest request,
+        ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>> handler,
+        CancellationToken cancellationToken)
+    {
+        var command = new CreateMenuItemCommand(
+            request.Title,
+            request.Description,
+            request.Price,
+            request.Ingredients,
+            request.Allergens);
+
+        var result = await handler.HandleAsync(command, cancellationToken);
+        var location = $"/api/menu-items/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
+        
+        return ResultHttpMapper.ToCreateMenuItemResult(result, location);
+    }
+}
