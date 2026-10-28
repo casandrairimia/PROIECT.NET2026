@@ -14,13 +14,13 @@ public static class GetDailyMenusEndpoint
             .WithSummary("Gets all daily menus");
     }
 
-    private static async Task<Results<Ok<IReadOnlyList<GetDailyMenusResponse>>, BadRequest<string>>> Handle(
+    private static async Task<Ok<IReadOnlyList<GetDailyMenusResponse>>> Handle(
         IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>> handler,
         CancellationToken cancellationToken)
     {
         var query = new GetDailyMenusQuery();
         var result = await handler.HandleAsync(query, cancellationToken);
 
-        return ResultHttpMapper.ToGetDailyMenusResult(result);
+        return ResultHttpMapper.ToOkResult(result, response => response.Items);
     }
 }

@@ -14,7 +14,7 @@ public static class CreateMenuItemEndpoint
             .WithSummary("Creates a new menu item");
     }
 
-    private static async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>>> Handle(
+    private static async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>, Conflict<string>>> Handle(
         CreateMenuItemRequest request,
         ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>> handler,
         CancellationToken cancellationToken)
@@ -29,6 +29,6 @@ public static class CreateMenuItemEndpoint
         var result = await handler.HandleAsync(command, cancellationToken);
         var location = $"/api/menu-items/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
         
-        return ResultHttpMapper.ToCreateMenuItemResult(result, location);
+        return ResultHttpMapper.ToCreateResult(result, location);
     }
 }

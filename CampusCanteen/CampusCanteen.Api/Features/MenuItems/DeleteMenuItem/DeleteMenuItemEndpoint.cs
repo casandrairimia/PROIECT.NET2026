@@ -15,7 +15,7 @@ public static class DeleteMenuItemEndpoint
             .WithSummary("Deletes a menu item");
     }
 
-    private static async Task<Results<NoContent, NotFound<DeleteMenuItemResponse>, BadRequest<DeleteMenuItemResponse>>> Handle(
+    private static async Task<Results<NoContent, NotFound<DeleteMenuItemResponse>, Conflict<DeleteMenuItemResponse>>> Handle(
         Guid id,
         ICommandHandler<DeleteMenuItemCommand, Result<bool>> handler,
         CancellationToken cancellationToken)

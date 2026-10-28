@@ -15,7 +15,7 @@ public static class DeleteDailyMenuEndpoint
             .WithSummary("Deletes a daily menu");
     }
 
-    private static async Task<Results<NoContent, NotFound<DeleteDailyMenuResponse>, BadRequest<DeleteDailyMenuResponse>>> Handle(
+    private static async Task<Results<NoContent, NotFound<DeleteDailyMenuResponse>, Conflict<DeleteDailyMenuResponse>>> Handle(
         Guid id,
         ICommandHandler<DeleteDailyMenuCommand, Result<bool>> handler,
         CancellationToken cancellationToken)

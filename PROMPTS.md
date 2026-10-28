@@ -1399,3 +1399,147 @@ Verificari rulate de Claude:
   niciun fisier `.db` creat in `bin`.
 
 Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
+
+## 2026-10-29 - Iteratia 2 code-review: imbunatatirea skill-ului si rulare pe codul CQRS (Claude Code, branch run/skill4)
+
+Prompturi (exacte, in ordine):
+
+- "vezi daca skillul code review e bun ."
+- "ce e gresit? skillul meu sau cum s au facut testele de integrare?" (cu cerinta 4-5 din assignment lipita)
+- "modifica mi crezi al skillul de code review si apoi da mi un code review care sa semnaleze codului de productie de la cqrs"
+
+Skill folosit: `code-review` (`.claude/skills/code-review/SKILL.md`).
+
+### Modificare de instructiuni (skill), facuta inainte de rulare
+
+Probleme observate la analiza skill-ului (fara rulare) si motivul fiecarei schimbari:
+
+- Regula "Test folders mirror production" se aplica si testelor de integrare, desi skill-ul
+  `integration-testing` le pune intentionat in `IntegrationTests/<Feature>/` -> limitata la testele unitare;
+  motiv: ar fi produs findings false.
+- "At least one happy path and one failure per slice" -> doar esecurile atinse prin HTTP; daca handler-ul
+  nu poate esua, se raporteaza ramura de esec moarta la Error handling; motiv: GetMenuItems/GetDailyMenus
+  nu pot esua, deci testul cerut nu poate exista.
+- Regula noua la Error handling: tipul de rezultat HTTP declara doar rezultate pe care handler-ul le poate produce.
+- Ceas: `IClock`/`FakeClock` din exemplu -> `TimeProvider`/`ManualTimeProvider` (cum foloseste proiectul si skill-ul cqrs).
+- Regula neverificabila "swapping in-memory for EF Core required no change" -> "handlerele depind doar de
+  interfete de repository, nu de `DbContext`/implementari concrete"; adaugat si "fara tipuri nefolosite in slice".
+- Regula 3: bug-urile reale se raporteaza la cea mai apropiata dintre cele 6 categorii (categoriile raman
+  fixe, cum cere assignment-ul; nu s-a adaugat categorie noua).
+- Regula 4: randul separat "same issue in N more places" -> mentiune in celula Problem a randului 5;
+  fiecare rand = un finding in summary (eliminat ambiguitatea de numarare).
+- Regula 7 noua: respectarea scope-ului cerut de utilizator.
+- Linie noua `**Verification:**` dupa summary (scope, build, teste), cerinta din CLAUDE.md.
+- CQRS: interzis `.Result`, `.Wait()`, `Task.Run`, `async void` in handlere (aliniat cu skill-ul cqrs).
+- FluentAssertions: "7.x exact sau 7.*, niciodata 8" (aliniat cu unit-testing si integration-testing).
+- Pasul 1 din proces: proiectele de unit si integration test pot fi acelasi proiect.
+- Exemplul de output rescris cu cai `CampusCanteen/...` in loc de `CampusHub`.
+
+### Rulare dupa modificare (scope: cod de productie generat de skill-ul cqrs)
+
+Rezultat: 8 findings - Critical: 0, Major: 2, Minor: 6.
+
+- Major: `ResultHttpMapper.cs:25` si `:34` - ramura `BadRequest` pentru GetMenuItems/GetDailyMenus nu poate
+  fi atinsa (handler-ele returneaza mereu `Success`), dar apare in contractul HTTP/OpenAPI.
+- Minor: `ResultHttpMapper.cs:3` - codul comun depinde de tipuri din slice-uri (GetMenuItems, GetDailyMenus).
+- Minor: 6 record-uri `*Request` nefolosite (Delete/GetById/GetAll pentru ambele resurse).
+- Neraportate intentionat: Conflict -> 400 la CreateMenuItem/DeleteMenuItem/UpdateDailyMenu (contract
+  pastrat explicit de skill-ul cqrs); `/weatherforecast` cu `DateTime.Now` din `Program.cs` (nu tine de cqrs).
+
+Verificari rulate de Claude:
+
+- `dotnet test CampusCanteen/CampusCanteen.sln`: build reusit, 283/283 teste trecute.
+- Fiecare File:Line din tabel verificat prin citirea fisierului; tipurile `*Request` cautate cu grep (doar declaratia).
+
+Verificari locale ulterioare: inca nerulate. Nu s-a modificat cod de productie; nu s-au facut commit, push sau pull request.
+
+## 2026-10-29 - Rularea code-review pe tot repo-ul si iteratia 3 a skill-ului cqrs (Claude Code, branch run/skill4)
+
+Prompturi (exacte, in ordine):
+
+- "ruleaza mi skillul de code review."
+- "si de ce am probleme? problemele astea nu trebuia sa le rezolve celelalte skilluri?"
+- (cerinta completa a assignment-ului lipita) "asta e cerinta toata"
+- "crezi ca ar merge modificat skillul cu cqrs"
+- "modifica skill ul de cqrs astefel incat sa returneze ce trebuie"
+
+Skill-uri folosite: `code-review` (rulare, fara modificari), apoi editarea `cqrs/SKILL.md`.
+
+### Rulare code-review (scope: tot repo-ul)
+
+Rezultat: 21 findings - Critical: 3, Major: 3, Minor: 15.
+
+- Critical: `ResultHttpMapper.cs:44`, `:97`, `:111` - erorile Conflict (CreateMenuItem, UpdateDailyMenu,
+  DeleteMenuItem cu item referentiat) ajung HTTP 400 in loc de 409.
+- Major: `ResultHttpMapper.cs:3` (codul comun importa tipuri din slice-uri), `:25` si `:34` (ramura
+  `BadRequest` pentru GetAll, pe care handler-ul nu o poate produce).
+- Minor: 6 record-uri `*Request` nefolosite; teste vechi (`Features/*EndpointsTests.cs`,
+  `Domain/ResultValidationTests.cs`) cu nume fara format `Given_When_Then` sau in folder gresit; nume fara
+  underscore in `Infrastructure/*Tests.cs`; `/weatherforecast` din `Program.cs`; duplicatul
+  `Repositories/InMemoryDailyMenuRepository.cs`.
+
+Problema observata: rularea anterioara (iteratia 2 code-review) a omis intentionat Conflict -> 400, iar
+aceasta rulare l-a raportat ca Critical. Cauza: exceptia exista doar in skill-ul `cqrs`, iar skill-ul
+`code-review` cere conflict -> 409. Cele doua skill-uri se contraziceau.
+
+Verificari rulate de Claude: `dotnet test CampusCanteen.sln` - build reusit, 283/283 teste trecute;
+fiecare File:Line citit din fisier.
+
+### Modificare de instructiuni (skill `cqrs`), facuta inainte de orice regenerare
+
+Decizie: se pastreaza regula din code-review (Conflict -> 409) si se corecteaza skill-ul `cqrs`, nu invers.
+Motiv: 409 distinge conflictul de validare pentru client, iar cerinta trateaza conflictul ca esec separat.
+
+- Tabel uniform ErrorType -> status (Validation 400, NotFound 404, Conflict 409); interzis fallback-ul
+  "orice alta eroare -> 400". Eliminata exceptia "CreateMenuItem keeps its existing 400" si regula
+  "MenuItemDeletionPolicy ... HTTP 400"; motiv: findings Critical #1-#3.
+- Tabel per operatie cu toate rezultatele pe care handler-ul le poate produce; uniunea `Results<...>` declara
+  doar acele rezultate (GetAll: doar `Ok`; Delete: fara `BadRequest`); motiv: findings Major #5-#6.
+- `Common/Http` nu importa namespace-uri `Features.*`; mapper generic cu selector pentru `Items`; exemplu de
+  cod pentru `ToDeleteResult` si `ToOkResult`; motiv: finding Major #4.
+- Request record doar pentru endpoint-uri cu body JSON (Create, Update); scos `GetMenuItemByIdRequest.cs` din
+  structura exemplu; motiv: findings Minor #15-#19.
+- Schimbarea 400 -> 409 declarata intentionata; testele vechi care asteapta 400 nu se editeaza in cqrs, se
+  listeaza si se regenereaza cu skill-urile de testare.
+- Sectiunea Verification: verificari explicite pentru cele patru reguli noi.
+
+Generare dupa modificare: inca nerulata. Nu s-a modificat cod C#; nu s-au facut commit, push sau pull request.
+Verificari locale ulterioare: inca nerulate.
+
+## 2026-10-29 - Generare dupa iteratia 3 cqrs, regenerare integration-testing si REVIEW.md (Claude Code, branch run/skill4)
+
+Prompt (exact): "atunci ruleaza mi si skillul de integration din nou si apoi fa un fisier md unde sa pui tabelul  rezoltat de la code review"
+
+### Generare cu skill-ul `cqrs` (versiunea din iteratia 3, nemodificata in aceasta etapa)
+
+- Inainte: `dotnet test` 283/283.
+- Rescris `Common/Http/ResultHttpMapper.cs`: fara importuri `Features.*`; `ToCreateResult` (400/409, folosit de
+  ambele Create), `ToOkResult` cu selector pentru GetAll (doar `Ok`), `ToOkWithValidationResult`
+  (UpdateMenuItem, GetDailyMenuById), `ToUpdateDailyMenuResult` cu `Conflict<string>`, `ToDeleteResult` cu
+  `Conflict<T>` in loc de `BadRequest<T>`; fiecare ErrorType verificat explicit.
+- Actualizate uniunile `Results<...>` in 9 endpoint-uri.
+- Sterse 6 record-uri nefolosite: `GetMenuItemByIdRequest`, `DeleteMenuItemRequest`, `GetMenuItemsRequest`,
+  `GetDailyMenuByIdRequest`, `DeleteDailyMenuRequest`, `GetDailyMenusRequest`.
+- Dupa: build reusit; 280/283 - picau exact cele 3 teste care asteptau 400 la conflict (anticipat de skill).
+
+### Regenerare cu skill-ul `integration-testing` (nemodificat)
+
+- `IntegrationTests/MenuItems/DeleteMenuItemEndpointTests.cs`: item referentiat -> `409 Conflict`, test redenumit
+  `..._Then_ReturnsConflictAndKeepsBothResources`.
+- `IntegrationTests/DailyMenus/UpdateDailyMenuEndpointTests.cs`: item duplicat -> `409` cu mesaj string, test
+  redenumit `..._Then_ReturnsConflictAndKeepsMenu`.
+- `Features/DeleteEndpointsTests.cs` (test vechi, nescris de skill) nu a fost modificat: skill-ul interzice
+  editarea testelor din afara `IntegrationTests/`. Ramane cu asteptarea veche de 400 si pica.
+- Neacoperite prin HTTP: Conflict la Create (doar Guid duplicat) si Conflict la DeleteDailyMenu (doar concurenta).
+
+Verificari rulate de Claude: build reusit; filtrul `IntegrationTests` 28/28; solutia completa rulata de doua ori:
+282/283 de fiecare data (pica doar `DeleteEndpointsTests.GivenReferencedMenuItem_..._ThenReturns400...`).
+
+### Rulare code-review si REVIEW.md
+
+Rezultat: 11 findings - Critical: 1, Major: 0, Minor: 10 (inainte: 21 - Critical 3, Major 3, Minor 15).
+Disparute: Conflict -> 400 (3), ramuri `BadRequest` moarte la GetAll (2), dependenta mapper -> slice-uri (1),
+record-uri `*Request` nefolosite (5 randuri). Critical nou: testul vechi de mai sus care pica.
+Tabelul este in `REVIEW.md`; sectiunea pentru repo-ul colegului este inca goala.
+
+Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
