@@ -1019,3 +1019,10 @@ Nu s-au facut commit, push sau pull request in aceasta etapa.
 - Motiv: aserțiunile concrete arată mai clar ce trebuie să verifice testul generat.
 - Verificare: skill-ul a fost revizuit în fișier; nu s-au generat sau modificat teste ori cod C# în această etapă.
 - Limitare: proiectul inspectat folosea încă repository-uri in-memory și nu avea DbContext EF Core + SQLite. Generarea testelor trebuie făcută după aplicarea skill-ului 2.
+
+### Actualizare după integrarea skillului 2
+
+- Skillul `efcore-sqlite-repositories` și modificările asociate au fost integrate local din `origin/main` în branchul meu. `git show --stat` arată `CampusCanteenDbContext`, `SqliteWebApplicationFactory` și `SqliteTestDatabase`, printre fișierele aduse.
+- Am actualizat skillul `integration-testing`: exemplul folosește acum `CampusCanteenDbContext`; regulile cer izolarea fiecărui test cu o conexiune SQLite proprie și inspectarea helper-elor existente; am adăugat cerința FluentAssertions 7.x.
+- Skillul `integration-testing` nu a fost încă rulat cu Claude. Nu s-au generat teste de integrare în această etapă.
+- Următorul pas: după ce skillul 3 este gata, rulez `/integration-testing`, apoi notez promptul exact, fișierele generate și rezultatele reale ale verificărilor.

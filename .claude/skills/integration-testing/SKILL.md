@@ -15,7 +15,8 @@ description: Generate and update API integration tests using WebApplicationFacto
 - Send real HTTP requests through the test server.
 - Use SQLite in-memory with one connection kept open for the entire test.
 - Give each test a fresh database and dispose the connection and factory after the test.
-- Replace only the production database registration needed to point the app to that test database.
+- Configure the test host to use the isolated database through the existing `SqliteWebApplicationFactory`. Do not add competing DbContext registrations or change production code for test setup.
+- Use FluentAssertions 7.*. If that version is not referenced, report the missing package; do not silently use another major version.
 
 ## Test cases
 - For every API slice, generate at least one successful case and one expected failure.
@@ -38,11 +39,14 @@ Assert: check the status and response, then query SQLite and check the stored me
 - For every query, assert that the database remains unchanged.
 
 ## Isolation and database assertions
-- Each test must own its SQLite connection, database and WebApplicationFactory instance.
-- Keep that test's SQLite connection open until the test ends; dispose the factory and connection afterward.
-- Initialize the schema for the fresh database before sending the request.
-- After the HTTP request, create a service scope and inspect the actual test DbContext to verify persisted state.
-- Do not share fixtures that share a database between tests.
+
+- For HTTP integration tests, inspect and reuse `SqliteWebApplicationFactory`. Give each test its own factory and isolated SQLite in-memory database, and keep the factory's keep-alive connection open until the test ends. Do not require a specific connection string if the existing factory meets these isolation requirements.
+- Use `SqliteTestDatabase` only where it fits the test; do not assume it configures the HTTP test host.
+- Keep the connection open until the HTTP request and database assertions are complete.
+- Initialize the fresh database schema before sending the request.
+- After the HTTP call, use a fresh service scope and `CampusCanteenDbContext` to verify persisted state.
+- Dispose the factory and its SQLite connection after the test ends.
+- Do not share databases or fixtures that share a database between tests.
 
 ## Output example
 Generate a complete xUnit integration test using the project's actual route, request and response types, test factory and DbContext. Follow this shape:
@@ -51,28 +55,34 @@ Generate a complete xUnit integration test using the project's actual route, req
 [Fact]
 public async Task Given_ValidRequest_When_CreatingMenu_Then_ReturnsCreatedAndPersistsMenu()
 {
+    using var factory = new SqliteWebApplicationFactory();
+    using var client = factory.CreateClient();
     var request = new CreateDailyMenuRequest(
-    new DateOnly(2026, 10, 29),
-    new TimeOnly(10, 0));
-
+        new DateOnly(2026, 10, 29),
+        new TimeOnly(10, 0));
+    
     using var response = await client.PostAsJsonAsync("/api/daily-menus", request);
-response.StatusCode.Should().Be(HttpStatusCode.Created);
+    
+    response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-var body = await response.Content.ReadFromJsonAsync<CreateDailyMenuResponse>();
-body.Should().NotBeNull();
-body!.Date.Should().Be(request.Date);
-body.OrderCutoff.Should().Be(request.OrderCutoff);
-body.IsPublished.Should().BeFalse();
-response.Headers.Location!.PathAndQuery
-    .Should().Be($"/api/daily-menus/{body.Id}");
+    var body = await response.Content.ReadFromJsonAsync<CreateDailyMenuResponse>();
+    body.Should().NotBeNull();
 
-using var scope = factory.Services.CreateScope();
-var db = scope.ServiceProvider.GetRequiredService<ActualDbContext>();
-var savedMenu = await db.Set<DailyMenu>()
-    .SingleAsync(menu => menu.Id == body.Id);
+    var createdMenu = body!;
+    createdMenu.Date.Should().Be(request.Date);
+    createdMenu.OrderCutoff.Should().Be(request.OrderCutoff);
+    createdMenu.IsPublished.Should().BeFalse();
 
-savedMenu.Date.Should().Be(request.Date);
-savedMenu.OrderCutoff.Should().Be(request.OrderCutoff);
+    response.Headers.Location!.PathAndQuery
+        .Should().Be($"/api/daily-menus/{createdMenu.Id}");
+
+    var db = factory.CreateScopedService<CampusCanteenDbContext>();
+    var savedMenu = await db.Set<DailyMenu>()
+        .SingleAsync(menu => menu.Id == createdMenu.Id);
+
+    savedMenu.Date.Should().Be(request.Date);
+    savedMenu.OrderCutoff.Should().Be(request.OrderCutoff);
 }
 ```
-ActualDbContext is a placeholder. Replace it with the actual DbContext type from the project. The generated test must include the complete setup for its isolated factory and client.
+Use CampusCanteenDbContext, the DbContext defined by the efcore-sqlite-repositories skill. Before generating tests, inspect SqliteWebApplicationFactory and SqliteTestDatabase and reuse their setup when it meets the isolation requirements below.
+The generated test must also include the complete setup for its factory, client, SQLite connection and schema initialization, using the actual APIs found in the project.
