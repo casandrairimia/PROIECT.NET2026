@@ -21,6 +21,11 @@ description: Generate and update API integration tests using WebApplicationFacto
   assertions or business logic in helpers.
 - Existing endpoint tests outside `IntegrationTests/` (for example `Features/*EndpointsTests.cs`) belong
   to other skills. Do not modify or delete them; list the ones that do not follow these rules in the report.
+- Only exception: a legacy HTTP test that fails solely because it asserts a status or body that the current
+  `ResultHttpMapper` contract intentionally changed (for example Conflict 400 -> 409, documented in the
+  `cqrs` skill). Update only that method: the failing status/body assertion and the status in its name
+  (`ThenReturns400...` -> `ThenReturns409...`). Keep its style, helpers and other assertions; do not touch
+  other methods in the file, do not migrate or delete it. Name the changed method in the report.
 
 ## Test setup and isolation
 - Use xUnit and the existing `SqliteWebApplicationFactory` (a `WebApplicationFactory<Program>`). Each test
