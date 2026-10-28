@@ -134,7 +134,7 @@ public class UpdateDailyMenuEndpointTests
     }
 
     [Fact]
-    public async Task Given_DuplicateMenuItem_When_UpdatingDailyMenu_Then_ReturnsDomainConflictAsValidationProblemAndKeepsMenu()
+    public async Task Given_DuplicateMenuItem_When_UpdatingDailyMenu_Then_ReturnsConflictAndKeepsMenu()
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
@@ -145,10 +145,9 @@ public class UpdateDailyMenuEndpointTests
 
         using var response = await client.PutAsJsonAsync($"/api/daily-menus/{menu.Id}", request);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemBody>();
-        problem!.Errors.Should().ContainKey("dailyMenu")
-            .WhoseValue.Should().Equal("The same menu item appears more than once.");
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadFromJsonAsync<string>())
+            .Should().Be("The same menu item appears more than once.");
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(menu);
     }

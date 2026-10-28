@@ -23,6 +23,6 @@ public static class CreateDailyMenuEndpoint
         var result = await handler.HandleAsync(command, cancellationToken);
         var location = $"/api/daily-menus/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
 
-        return ResultHttpMapper.ToCreateDailyMenuResult(result, location);
+        return ResultHttpMapper.ToCreateResult(result, location);
     }
 }
