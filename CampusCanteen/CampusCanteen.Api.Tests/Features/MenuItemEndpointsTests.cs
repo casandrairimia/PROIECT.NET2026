@@ -4,13 +4,13 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 using CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
+using CampusCanteen.Api.Tests.Infrastructure;
 
 namespace CampusCanteen.Api.Tests.Features;
 
 public class MenuItemEndpointsTests : IDisposable
 {
-    private readonly WebApplicationFactory<Program> _factory = new();
+    private readonly SqliteWebApplicationFactory _factory = new();
     private readonly HttpClient _client;
 
     public MenuItemEndpointsTests()
@@ -46,13 +46,13 @@ public class MenuItemEndpointsTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("Price must be greater than zero.", await response.Content.ReadFromJsonAsync<string>());
-        Assert.Empty(await _factory.Services.GetRequiredService<IMenuItemRepository>().GetAllAsync());
+        Assert.Empty(await _factory.CreateScopedService<IMenuItemRepository>().GetAllAsync());
     }
 
     [Fact]
     public async Task Update_WithInvalidDetails_Returns400AndPreservesOriginalState()
     {
-        var repository = _factory.Services.GetRequiredService<IMenuItemRepository>();
+        var repository = _factory.CreateScopedService<IMenuItemRepository>();
         var item = MenuItem.Create("Soup", "Original", 12m, ["Carrot"], []).Value!;
         Assert.True((await repository.AddAsync(item)).IsSuccess);
 
@@ -60,7 +60,7 @@ public class MenuItemEndpointsTests : IDisposable
             new { Name = "Changed", Description = "Changed", Price = 0m });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var stored = (await repository.GetByIdAsync(item.Id))!;
+        var stored = (await _factory.CreateScopedService<IMenuItemRepository>().GetByIdAsync(item.Id))!;
         Assert.Equal("Soup", stored.Name);
         Assert.Equal("Original", stored.Description);
         Assert.Equal(12m, stored.Price);
