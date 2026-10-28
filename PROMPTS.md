@@ -1226,3 +1226,176 @@ Verificari locale ulterioare: inca nerulate.
 
 Nu s-au facut commit, push sau pull request.
 
+
+## 2026-10-29 - Verificarea skill-urilor 1-3 si rularea skill-ului unit-testing (Claude Code, branch run/skill4)
+
+Prompt exact:
+
+```text
+deci ruleaza mi claude/unit-testing/SKILL.md, dar inainte vezi sa fie bine facute mai intai skillurile in ordinea asta : cqrs, efcore-sqlite-repositories, integration-testion si de abia dupa sa mi implementezi skillul cu unit-testing
+```
+
+Skill-uri folosite: verificare (fara modificare) pentru `cqrs`, `efcore-sqlite-repositories`,
+`integration-testing`; rulare `unit-testing` (`.claude/skills/unit-testing/SKILL.md`, neschimbat).
+
+Nota ulterioara: ordinea din assignment este cqrs -> efcore-sqlite-repositories -> unit-testing ->
+integration-testing -> code-review. Promptul de mai sus inversa ultimele doua; rularea ramane
+valabila, iar faptul ca integration-testing nu a fost rulat nu este o preconditie lipsa pentru
+unit-testing.
+
+### Verificarea skill-urilor 1-3 (review, fara modificari de cod sau skill)
+
+- `cqrs`: codul respecta skill-ul (handler-e async cu `Result`, DI explicit in `AddCqrsHandlers`,
+  endpoint-urile nu folosesc repository-uri, mapare HTTP centralizata in `ResultHttpMapper`).
+  Observatii minore: filtrul `e is not null` din `UpdateDailyMenuHandler` este inaccesibil dupa
+  respingerea null-urilor; `GetDailyMenusResponse.Entries` este construit cu `ToList()` (lista
+  mutabila expusa ca `IReadOnlyList`); `using CampusCanteen.Api.Domain` nefolosit in
+  `CqrsServiceCollectionExtensions`. Skill-ul spune inca "Keep in-memory repositories Singleton",
+  ceea ce contrazice skill-ul 2 (Scoped EF).
+- `efcore-sqlite-repositories`: codul respecta skill-ul (constructori privati legati de EF,
+  JSON + ValueComparer, `Version` ca token de concurenta, mapare coduri SQLite, fara catch generic
+  care inghite erori). Ramane contradictia deja notata intre contractul `:memory:` +
+  `UseSqlite(connection)` si `SqliteWebApplicationFactory` cu `Cache=Shared`.
+- `integration-testing`: skill-ul NU a fost inca rulat; nu exista suita de teste de integrare
+  generata. Testele de endpoint existente (`Features/*EndpointsTests.cs`) sunt mai vechi si nu
+  respecta skill-ul (nume `GivenX_WhenY`, `GetDailyMenusEndpointTests` apeleaza direct endpoint-ul
+  cu repository in-memory). Ambiguitati in skill: nu precizeaza folderul testelor de integrare,
+  ce se intampla cu testele de endpoint existente, iar cerinta "setup complet pentru conexiune si
+  schema" se suprapune cu reutilizarea `SqliteWebApplicationFactory`. Nu l-am rulat: este task-ul
+  altui membru al echipei si nu blocheaza testele unitare.
+
+### Rularea skill-ului unit-testing
+
+- Testele unitare existente (201 teste in `Domain/` si `Features/MenuItems|DailyMenus/`) au fost
+  comparate cu skill-ul: nume `Given_X_When_Y_Then_Z`, AAA, FluentAssertions 7.2.2 fixat, fara
+  logica conditionala, fara ceas de sistem, fake-uri scrise manual. Toate sunt conforme si au fost
+  pastrate. Nu s-au generat teste noi: nu exista comportament de domeniu/handler neacoperit.
+- `Domain/ResultValidationTests.cs` (2 teste de repository, neconforme) ramane in afara scope-ului.
+- Cod de productie si skill: nemodificate.
+
+Verificari rulate de Claude:
+
+- `dotnet build CampusCanteen/CampusCanteen.sln`: 0 avertismente, 0 erori.
+- `dotnet test CampusCanteen/CampusCanteen.sln`: 255/255 trecute (nicio modificare de cod ulterioara).
+- Coverage doar din testele unitare (203 teste), ReportGenerator 5.5.12 instalat temporar in afara
+  repo-ului: linii 672/674 (99,7%), ramuri 228/232 (98,2%); toate cele 10 handler-e la 100%.
+  Fara excluderi. Cele 4 ramuri ramase sunt cod defensiv inaccesibil (`DailyMenu.cs:162-163`,
+  `:172-173`, `Order.cs:64`, `UpdateDailyMenuHandler.cs:37`), verificate din nou in aceasta rulare.
+  Raport: `CampusCanteen/TestResults/unit-coverage/report/index.html`, note: `.../COVERAGE-NOTES.md`.
+
+Ambiguitate in skill-ul unit-testing (raportata, nu rescrisa): "un command esuat lasa starea
+neschimbata" nu se poate aserta pentru esecul `UpdateAsync` din repository, deoarece handler-ul
+modifica agregatul incarcat inainte de salvare (fake-ul partajeaza instanta); in EF, persistenta
+ramane neschimbata prin `ChangeTracker.Clear()`, dar asta tine de testele de integrare.
+
+Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
+
+## 2026-10-29 - Prima generare cu skill-ul integration-testing (Claude Code, branch run/skill4)
+
+Prompt exact (dupa ce ordinea din assignment a fost clarificata: cqrs -> efcore -> unit-testing ->
+integration-testing):
+
+```text
+uita te in claude.md , si skills/integration-testing si genereaza mi
+```
+
+Skill folosit: `integration-testing` (`.claude/skills/integration-testing/SKILL.md`, neschimbat).
+Precondities verificate: `CampusCanteenDbContext`, repository-uri EF Scoped, `SqliteWebApplicationFactory`
+(baza SQLite in-memory cu nume unic per factory + conexiune keep-alive), FluentAssertions `[7.2.2]`.
+
+Rezultatul generarii (fisiere noi, cod de productie nemodificat):
+
+- `CampusCanteen.Api.Tests/IntegrationTests/IntegrationTestData.cs` - seed si citire prin contexte
+  noi din scope-uri noi (`CreateScopedService<CampusCanteenDbContext>`), `ValidationProblemBody`.
+- `IntegrationTests/MenuItems/`: `CreateMenuItemEndpointTests` (2), `GetMenuItemByIdEndpointTests` (2),
+  `GetMenuItemsEndpointTests` (2), `UpdateMenuItemEndpointTests` (3), `DeleteMenuItemEndpointTests` (3).
+- `IntegrationTests/DailyMenus/`: `CreateDailyMenuEndpointTests` (2), `GetDailyMenuByIdEndpointTests` (3),
+  `GetDailyMenusEndpointTests` (2), `UpdateDailyMenuEndpointTests` (5), `DeleteDailyMenuEndpointTests` (2).
+- Total 26 teste: fiecare are propriul `SqliteWebApplicationFactory` (baza noua), cereri HTTP reale si
+  aserteaza status, corp (inclusiv `Location`, mesaje string, `ValidationProblem.errors`, corp gol la 404)
+  si starea din SQLite; esecurile si query-urile verifica faptul ca baza a ramas neschimbata.
+- Testele vechi de endpoint (`Features/*EndpointsTests.cs`) nu au fost atinse.
+
+Probleme observate in skill (raportate, skill-ul NU a fost modificat - CLAUDE.md cere raportare):
+
+- Exemplul foloseste `response.Headers.Location!.PathAndQuery`; `Location` este relativ
+  (`/api/daily-menus/{id}`), iar `PathAndQuery` arunca exceptie pe URI relativ. S-a folosit
+  `OriginalString`.
+- "Cel putin un esec per slice" nu se poate respecta pentru `GetMenuItems` si `GetDailyMenus`: nu au
+  niciun esec asteptat (mereu 200). S-a testat lista goala + lista populata, fara a inventa un esec.
+- Skill-ul nu precizeaza folderul/namespace-ul testelor de integrare; s-a ales `IntegrationTests/<Feature>/`
+  ca sa nu se amestece cu testele unitare din `Features/<Feature>/<UseCase>/` (si cu filtrul de coverage).
+- Nu spune ce se face cu testele de endpoint vechi, neconforme (`Features/*EndpointsTests.cs`).
+- "Setup complet pentru conexiune si schema in fiecare test" se suprapune cu reutilizarea
+  `SqliteWebApplicationFactory`; schema e creata de `InitializeDatabaseAsync` la pornirea host-ului
+  (`CreateClient()`), inainte de seed si de cerere.
+- Lipseste o sectiune de verificare/PROMPTS.md si o regula pentru seed (HTTP vs DbContext); s-a ales
+  seed direct prin `CampusCanteenDbContext` cu factory-urile din domeniu.
+
+Verificari rulate de Claude:
+
+- `dotnet build CampusCanteen/CampusCanteen.sln`: 0 avertismente, 0 erori.
+- `dotnet test CampusCanteen.Api.Tests --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests"`:
+  26/26 trecute la prima generare.
+- `dotnet test CampusCanteen/CampusCanteen.sln` rulat de doua ori: 281/281 trecute de fiecare data;
+  niciun fisier `.db` creat in `bin`.
+
+Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
+
+## 2026-10-29 - Iteratia 2 integration-testing: imbunatatirea skill-ului si regenerarea testelor
+
+Prompt exact:
+
+```text
+da, corecteaza skillul si regenereaza testele
+```
+
+### Modificare de instructiuni (skill), facuta inainte de regenerare
+
+Motiv: problemele observate la prima generare (intrarea anterioara). Inainte -> dupa:
+
+- Exemplu: `response.Headers.Location!.PathAndQuery` (arunca exceptie pe URI relativ) ->
+  `Location!.OriginalString`, plus regula explicita "Location este relativ; nu folosi PathAndQuery".
+- "Cel putin un succes si un esec per slice" -> "un succes si fiecare esec distinct mapat la HTTP";
+  pentru slice-urile fara esec (GetMenuItems, GetDailyMenus) se testeaza lista goala si lista populata,
+  fara a inventa un esec, si se mentioneaza in raport.
+- Fara layout -> sectiune noua "Layout and names": `IntegrationTests/<Feature>/<UseCase>EndpointTests.cs`,
+  namespace `CampusCanteen.Api.Tests.IntegrationTests.<Feature>`, helper unic `IntegrationTestData.cs`;
+  motiv: separare de testele unitare din `Features/` si de filtrul lor de coverage.
+- Fara regula pentru testele vechi -> testele de endpoint din afara `IntegrationTests/` apartin altor
+  skill-uri: nu se modifica/sterg, doar se raporteaza cele neconforme.
+- "Setup complet pentru conexiune si schema in fiecare test" (in conflict cu reutilizarea factory-ului)
+  -> explicatie concreta: `CreateClient()` porneste host-ul, care ruleaza `InitializeDatabaseAsync`;
+  testul nu creeaza schema si nu deschide alta conexiune.
+- Fara reguli de seed/citire -> seed direct prin `CampusCanteenDbContext` cu factory-urile din domeniu
+  (nu prin alte endpoint-uri), citire prin context nou cu `AsNoTracking` + `Include(Entries)`.
+- Fara reguli de aserta corpul -> lista per tip de rezultat (DTO, string, corp gol, `ValidationProblem`
+  cu cheie si mesaje exacte, `Location`).
+- Sectiune noua "Verification and report": comenzi exacte, suita rulata de doua ori pentru independenta,
+  interzicerea editarii manuale si a slabirii aserțiunilor, cerinte PROMPTS.md.
+- Descriere: "Use after the API slices, EF Core SQLite repositories and unit tests" (ordinea din assignment).
+
+### Generare dupa modificare
+
+- Folderul `CampusCanteen.Api.Tests/IntegrationTests/` generat la iteratia 1 a fost sters si regenerat
+  integral cu skill-ul nou (aceleasi cai, aceleasi nume de fisiere).
+- Diferenta fata de iteratia 1: regula "fiecare esec distinct" a adus 2 teste noi in
+  `UpdateDailyMenuEndpointTests`: element null in `entries` (400, `entries`: "Entries cannot contain null
+  values.") si regula de domeniu de tip Conflict - articol duplicat (400, `dailyMenu`: "The same menu item
+  appears more than once."). `Given_MissingItem_When_UpdatingMenuItem` verifica acum ca un articol existent
+  ramane neschimbat (inainte verifica doar baza goala).
+- Total 28 de teste de integrare (12 MenuItems + 16 DailyMenus). Cod de productie nemodificat.
+- Testele vechi neconforme raportate, neatinse: `Features/DeleteEndpointsTests.cs`,
+  `Features/MenuItemEndpointsTests.cs` (nume `GivenX_WhenY`/`Create_With...`, `Assert` xUnit),
+  `Features/GetDailyMenusEndpointTests.cs` (apeleaza direct endpoint-ul cu repository in-memory).
+- Esecuri neacoperibile prin HTTP (raportate): Conflict la CreateMenuItem/CreateDailyMenu (ID-ul e generat
+  de server, deci duplicatul nu poate fi provocat dintr-o cerere).
+
+Verificari rulate de Claude:
+
+- `dotnet build CampusCanteen/CampusCanteen.sln`: 0 avertismente, 0 erori.
+- `dotnet test CampusCanteen/CampusCanteen.Api.Tests --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests"`: 28/28 trecute.
+- `dotnet test CampusCanteen/CampusCanteen.sln` rulat de doua ori: 283/283 trecute de fiecare data;
+  niciun fisier `.db` creat in `bin`.
+
+Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
