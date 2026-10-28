@@ -46,14 +46,14 @@ public class DeleteEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task GivenReferencedMenuItem_WhenDeletingMenuItem_ThenReturns400AndPreservesBothResources()
+    public async Task GivenReferencedMenuItem_WhenDeletingMenuItem_ThenReturns409AndPreservesBothResources()
     {
         var item = await AddItem();
         var menu = await AddMenu(item.Id);
 
         var response = await _client.DeleteAsync($"/api/menu-items/{item.Id}");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("referenced", (await response.Content.ReadFromJsonAsync<DeleteMenuItemResponse>())!.Message);
         Assert.NotNull(await Items.GetByIdAsync(item.Id));
         Assert.Single((await Menus.GetByIdAsync(menu.Id))!.Entries);
