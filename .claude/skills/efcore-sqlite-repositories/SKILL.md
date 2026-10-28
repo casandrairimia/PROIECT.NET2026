@@ -156,6 +156,28 @@ this handoff contract:
 - Verify persisted state using a fresh scope/context, rather than EF's tracked
   instances. Do not add test-specific branches to handlers or repositories.
 
+### Existing host tests broken by the Scoped lifetime
+
+Existing `WebApplicationFactory<Program>` tests that resolve repositories from
+`_factory.Services` (root provider) fail once repositories are Scoped, and would
+otherwise hit the application's file DB. Adapting them is in scope for this skill;
+writing new HTTP tests is not. Keep test names, Arrange/Act and every assertion;
+change only host setup and how repositories are resolved.
+
+- Generate `CampusCanteen.Api.Tests/Infrastructure/SqliteWebApplicationFactory.cs`
+  deriving from `WebApplicationFactory<Program>`. Override the DB only through
+  `builder.UseSetting("ConnectionStrings:CampusCanteen", ...)`; Program reads it when a
+  context is created and initializes the schema at startup.
+- These tests send concurrent requests, and one `SqliteConnection` must not be used by
+  concurrent contexts (nested transactions). Use a unique named in-memory DB per
+  factory, `Data Source=campuscanteen-tests-{Guid:N};Mode=Memory;Cache=Shared`, so each
+  context opens its own connection. Hold one keep-alive connection open for the
+  factory's lifetime; that connection keeps the DB alive and the GUID isolates tests.
+- Expose a helper that resolves a service from a new scope per call. Track those
+  scopes and dispose them before the host, then dispose the keep-alive connection.
+- Replace each `_factory.Services.GetRequiredService<IRepo>()` with that helper, so
+  every read used for verification uses a fresh context.
+
 ## Small expected output example
 
 This illustrates query shape; adapt names to the actual checkout. It must compile
