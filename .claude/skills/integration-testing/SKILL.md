@@ -1,55 +1,67 @@
 ---
 name: integration-testing
-description: Generate and update API integration tests using WebApplicationFactory and a real SQLite in-memory database. Use after the API slices and EF Core SQLite repositories are implemented.
+description: Generate and update API integration tests using WebApplicationFactory and a real SQLite in-memory database. Use after the API slices, EF Core SQLite repositories and unit tests are implemented.
 ---
 
 # Integration testing
 
 ## Before writing tests
-- Inspect the API project, its routes, request and response types, DbContext, and repository registrations.
-- Use the existing interfaces and production configuration. Do not change handlers or slices to make tests easier.
+- Inspect the API project, its routes, request and response types, endpoint result types, `ResultHttpMapper`, DbContext and repository registrations.
+- Use the existing interfaces and production configuration. Do not change production code, handlers or slices to make tests easier.
 - If EF Core SQLite persistence is not present, stop and report what is missing. Do not use the in-memory repositories as a substitute.
-
-## Test setup
-- Use xUnit and `WebApplicationFactory<Program>`.
-- Send real HTTP requests through the test server.
-- Use SQLite in-memory with one connection kept open for the entire test.
-- Give each test a fresh database and dispose the connection and factory after the test.
-- Configure the test host to use the isolated database through the existing `SqliteWebApplicationFactory`. Do not add competing DbContext registrations or change production code for test setup.
 - Use FluentAssertions 7.*. If that version is not referenced, report the missing package; do not silently use another major version.
 
+## Layout and names
+- Put integration tests under `CampusCanteen.Api.Tests/IntegrationTests/<Feature>/`, one class per use case:
+  `IntegrationTests/MenuItems/CreateMenuItemEndpointTests.cs`, namespace
+  `CampusCanteen.Api.Tests.IntegrationTests.MenuItems`. Do not place them under `Features/`,
+  which mirrors production for unit tests and is used by the unit-test coverage filter.
+- Name classes `<UseCase>EndpointTests` and methods `Given_<State>_When_<Action>_Then_<Expected>`.
+- Shared seed/read helpers go in one `IntegrationTests/IntegrationTestData.cs`. Keep them small; no
+  assertions or business logic in helpers.
+- Existing endpoint tests outside `IntegrationTests/` (for example `Features/*EndpointsTests.cs`) belong
+  to other skills. Do not modify or delete them; list the ones that do not follow these rules in the report.
+
+## Test setup and isolation
+- Use xUnit and the existing `SqliteWebApplicationFactory` (a `WebApplicationFactory<Program>`). Each test
+  creates its own factory with `using var factory = new SqliteWebApplicationFactory();`. The factory owns a
+  uniquely named in-memory SQLite database and a keep-alive connection that stays open until the factory
+  is disposed at the end of the test, so every test gets a fresh database.
+- Call `factory.CreateClient()` first in Arrange. Starting the host runs `InitializeDatabaseAsync`, which
+  creates the schema before any seed data or request. Do not create the schema again or open another
+  connection in the test.
+- Do not add competing DbContext registrations, static/shared databases, class fixtures that share a
+  database, mocks, test-order dependencies, or direct endpoint/handler calls.
+- `SqliteTestDatabase` is for repository tests; it does not configure the HTTP host.
+
+## Arrange data and read state
+- Seed only the data the test needs, directly through `factory.CreateScopedService<CampusCanteenDbContext>()`
+  using the domain factories (`MenuItem.Create`, `DailyMenu.Create`, `DailyMenuEntry.Create` + `AddEntry`)
+  and `SaveChangesAsync`. Do not seed through other endpoints: a test exercises exactly one slice.
+- Read persisted state after the request through a new `CreateScopedService<CampusCanteenDbContext>()`
+  call with `AsNoTracking()` and `Include(menu => menu.Entries)` for daily menus. Never assert on the
+  tracked instances used for seeding.
+
 ## Test cases
-- For every API slice, generate at least one successful case and one expected failure.
-- Every test must assert the HTTP status, response body, and resulting database state.
-- For failures, assert that the database was not changed.
-- Use `Given_<state>_When_<action>_Then_<expected>` names.
-- Keep tests independent and use Arrange–Act–Assert with blank lines between sections.
-- Do not use mocks, shared databases, test-order dependencies, or direct handler calls.
+- Cover every existing use case (Create, Update, Delete, GetById, GetAll) with at least one success and
+  every distinct expected failure the slice maps to HTTP (validation, not found, conflict/rule violation).
+- Some slices have no expected failure (GetMenuItems and GetDailyMenus always return 200). For those,
+  test an empty database (`[]`) and a populated, ordered result; do not invent a failure. Say so in the report.
+- Use Arrange–Act–Assert with blank lines between blocks and no `if`/loops in test methods.
 
-## Example shape
-`Given_ValidRequest_When_CreatingMenu_Then_ReturnsCreatedAndPersistsMenu`
-Arrange: create the test client and request.
-Act: send the HTTP request.
-Assert: check the status and response, then query SQLite and check the stored menu.
-
-## Coverage and contract preservation
-- Generate tests for every existing use case: Create, Update, Delete, GetById and GetAll, where available.
-- Preserve each endpoint's existing route, HTTP status, JSON shape, error body and Location header.
-- For every failure, assert that the database remains unchanged.
-- For every query, assert that the database remains unchanged.
-
-## Isolation and database assertions
-
-- For HTTP integration tests, inspect and reuse `SqliteWebApplicationFactory`. Give each test its own factory and isolated SQLite in-memory database, and keep the factory's keep-alive connection open until the test ends. Do not require a specific connection string if the existing factory meets these isolation requirements.
-- Use `SqliteTestDatabase` only where it fits the test; do not assume it configures the HTTP test host.
-- Keep the connection open until the HTTP request and database assertions are complete.
-- Initialize the fresh database schema before sending the request.
-- After the HTTP call, use a fresh service scope and `CampusCanteenDbContext` to verify persisted state.
-- Dispose the factory and its SQLite connection after the test ends.
-- Do not share databases or fixtures that share a database between tests.
+## Assertions (every test asserts status, body and database)
+- Status: `response.StatusCode.Should().Be(HttpStatusCode.X)`.
+- Body, using the actual contract from `ResultHttpMapper`:
+  - JSON DTO: `ReadFromJsonAsync<TResponse>()` and assert the values.
+  - Plain string error (`BadRequest<string>`, `Conflict<string>`): `ReadFromJsonAsync<string>()` equals the exact message.
+  - `NotFound` / `NoContent` without body: `ReadAsStringAsync()` is empty.
+  - `ValidationProblem`: deserialize into a local `record ValidationProblemBody(int Status, Dictionary<string, string[]> Errors)` and assert the exact key and messages.
+  - Created: `response.Headers.Location!.OriginalString` equals the relative route. `Location` is a
+    relative URI, so never use `PathAndQuery` or `AbsolutePath` on it.
+- Database: for a success, assert the stored values; for every failure and every query, assert that the
+  stored state still equals the seeded state (`BeEquivalentTo(seeded)`) or is still empty.
 
 ## Output example
-Generate a complete xUnit integration test using the project's actual route, request and response types, test factory and DbContext. Follow this shape:
 
 ```csharp
 [Fact]
@@ -57,32 +69,36 @@ public async Task Given_ValidRequest_When_CreatingMenu_Then_ReturnsCreatedAndPer
 {
     using var factory = new SqliteWebApplicationFactory();
     using var client = factory.CreateClient();
-    var request = new CreateDailyMenuRequest(
-        new DateOnly(2026, 10, 29),
-        new TimeOnly(10, 0));
-    
-    using var response = await client.PostAsJsonAsync("/api/daily-menus", request);
-    
-    response.StatusCode.Should().Be(HttpStatusCode.Created);
+    var request = new CreateDailyMenuRequest(new DateOnly(2026, 10, 29), new TimeOnly(10, 0));
 
+    using var response = await client.PostAsJsonAsync("/api/daily-menus", request);
+
+    response.StatusCode.Should().Be(HttpStatusCode.Created);
     var body = await response.Content.ReadFromJsonAsync<CreateDailyMenuResponse>();
     body.Should().NotBeNull();
-
-    var createdMenu = body!;
-    createdMenu.Date.Should().Be(request.Date);
-    createdMenu.OrderCutoff.Should().Be(request.OrderCutoff);
-    createdMenu.IsPublished.Should().BeFalse();
-
-    response.Headers.Location!.PathAndQuery
-        .Should().Be($"/api/daily-menus/{createdMenu.Id}");
-
-    var db = factory.CreateScopedService<CampusCanteenDbContext>();
-    var savedMenu = await db.Set<DailyMenu>()
-        .SingleAsync(menu => menu.Id == createdMenu.Id);
-
-    savedMenu.Date.Should().Be(request.Date);
-    savedMenu.OrderCutoff.Should().Be(request.OrderCutoff);
+    body!.Date.Should().Be(request.Date);
+    body.OrderCutoff.Should().Be(request.OrderCutoff);
+    body.IsPublished.Should().BeFalse();
+    response.Headers.Location!.OriginalString.Should().Be($"/api/daily-menus/{body.Id}");
+    var stored = await factory.CreateScopedService<CampusCanteenDbContext>().DailyMenus
+        .AsNoTracking()
+        .Include(menu => menu.Entries)
+        .SingleAsync();
+    stored.Id.Should().Be(body.Id);
+    stored.Date.Should().Be(request.Date);
+    stored.Entries.Should().BeEmpty();
 }
 ```
-Use CampusCanteenDbContext, the DbContext defined by the efcore-sqlite-repositories skill. Before generating tests, inspect SqliteWebApplicationFactory and SqliteTestDatabase and reuse their setup when it meets the isolation requirements below.
-The generated test must also include the complete setup for its factory, client, SQLite connection and schema initialization, using the actual APIs found in the project.
+
+A failure test has the same shape: seed, send, assert status and exact error body, then assert the
+database still equals the seeded state.
+
+## Verification and report
+- Run `dotnet build CampusCanteen/CampusCanteen.sln`, then
+  `dotnet test CampusCanteen/CampusCanteen.Api.Tests --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests"`,
+  then the whole solution at least twice to show the tests are independent. Report actual counts; if the
+  SDK is unavailable, say which checks did not run.
+- If a test fails because the test is wrong, improve this skill and regenerate; do not hand-edit generated
+  tests. If it fails because of production behavior, report it; do not weaken the assertion.
+- Append to `PROMPTS.md`: exact prompt, skill used, generated files, skill changes with before/after and
+  reason, observed problems, and the checks actually run by Claude versus checks run locally later.
