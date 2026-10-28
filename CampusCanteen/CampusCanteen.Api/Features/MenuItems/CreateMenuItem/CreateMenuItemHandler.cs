@@ -5,8 +5,7 @@ using CampusCanteen.Api.Domain.MenuItems;
 
 namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 
-public sealed class CreateMenuItemHandler(IMenuItemRepository repository)
-    : ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>>
+public sealed class CreateMenuItemHandler(IMenuItemRepository repository) : ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>>
 {
     public async Task<Result<CreateMenuItemResponse>> HandleAsync(
         CreateMenuItemCommand command,
