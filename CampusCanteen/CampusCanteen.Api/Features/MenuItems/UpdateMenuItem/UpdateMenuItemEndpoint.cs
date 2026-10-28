@@ -23,6 +23,6 @@ public static class UpdateMenuItemEndpoint
         var command = new UpdateMenuItemCommand(id, request.Name, request.Description, request.Price);
         var result = await handler.HandleAsync(command, cancellationToken);
         
-        return ResultHttpMapper.ToUpdateMenuItemResult(result);
+        return ResultHttpMapper.ToOkWithValidationResult(result);
     }
 }

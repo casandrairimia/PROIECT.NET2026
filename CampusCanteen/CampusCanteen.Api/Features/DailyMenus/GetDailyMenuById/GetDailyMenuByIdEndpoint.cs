@@ -22,6 +22,6 @@ public static class GetDailyMenuByIdEndpoint
         var query = new GetDailyMenuByIdQuery(id);
         var result = await handler.HandleAsync(query, cancellationToken);
 
-        return ResultHttpMapper.ToGetDailyMenuByIdResult(result);
+        return ResultHttpMapper.ToOkWithValidationResult(result);
     }
 }

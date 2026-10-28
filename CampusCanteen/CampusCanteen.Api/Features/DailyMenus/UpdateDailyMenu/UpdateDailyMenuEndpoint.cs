@@ -14,7 +14,7 @@ public static class UpdateDailyMenuEndpoint
             .WithSummary("Updates a daily menu");
     }
 
-    public static async Task<Results<Ok<UpdateDailyMenuResponse>, NotFound, ValidationProblem>> Handle(
+    public static async Task<Results<Ok<UpdateDailyMenuResponse>, NotFound, ValidationProblem, Conflict<string>>> Handle(
         Guid id,
         UpdateDailyMenuRequest request,
         ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>> handler,

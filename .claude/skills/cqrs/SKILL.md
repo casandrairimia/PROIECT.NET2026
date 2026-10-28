@@ -1,6 +1,6 @@
 ---
 name: cqrs
-description: Refactor CampusCanteen CRUD into commands, queries and DI handlers while preserving existing domain rules and HTTP contracts.
+description: Refactor CampusCanteen CRUD into commands, queries and DI handlers while preserving existing domain rules, response bodies and routes, and mapping every Result error type to one uniform HTTP status (Validation 400, NotFound 404, Conflict 409).
 ---
 
 # CQRS for CampusCanteen
@@ -27,8 +27,11 @@ The API is under `CampusCanteen/CampusCanteen.Api/` and tests are under
 `CampusCanteen/CampusCanteen.Api.Tests/`. Confirm these paths before editing.
 For each operation, identify the route and all HTTP responses: status, JSON shape,
 messages, field errors and Location. Preserve these unless the user explicitly
-requests a behavior change. Preserve domain invariants and JSON property names,
-including the existing distinction between Create/Get `Title` and Update `Name`.
+requests a behavior change. The only intentional change is the status code of
+error results: it follows the uniform table in "Endpoints and HTTP mapping",
+even where the previous code returned 400 for a Conflict. Preserve domain
+invariants and JSON property names, including the existing distinction between
+Create/Get `Title` and Update `Name`.
 
 The current project already has asynchronous repositories and domain Result types.
 Reuse them; do not undo teammates' refactoring to fit an older CQRS example.
@@ -63,7 +66,6 @@ CampusCanteen/CampusCanteen.Api/
         CreateMenuItemResponse.cs
         CreateMenuItemEndpoint.cs
       GetMenuItemById/
-        GetMenuItemByIdRequest.cs
         GetMenuItemByIdQuery.cs
         GetMenuItemByIdHandler.cs
         GetMenuItemByIdResponse.cs
@@ -78,8 +80,12 @@ structure to Update, Delete and GetAll. Keep existing list operation names
 
 - Use imperative command names such as `CreateMenuItemCommand`; query names start
   with Get, such as `GetDailyMenusQuery`.
-- Request, response, command and query types are `sealed record`. A request without
-  data may be parameterless; do not invent filters or a success body for 204.
+- Request, response, command and query types are `sealed record`. Do not invent
+  filters or a success body for 204.
+- Create a `<UseCase>Request` record only when the endpoint binds a JSON body
+  (Create, Update). GetById, GetAll and Delete bind only route values, so they get
+  no Request type; the endpoint builds the query/command from the route `Guid id`.
+  Every type in a slice must be used; delete Request records that no endpoint binds.
 - Use PascalCase for types, methods, properties and positional record parameters;
   camelCase for ordinary parameters and locals; `_camelCase` for private fields.
 - Use one file per type, folder-aligned namespaces and the existing .NET version.
@@ -154,10 +160,11 @@ and infrastructure failures must not be disguised as validation errors.
 Writes return Task<Result<bool>>, GetById returns Task<T?> and GetAll returns
 Task<IReadOnlyList<T>>. Await and check the actual write result; a successful read
 does not guarantee a later update/delete succeeds. Duplicate Add is Conflict;
-missing Update/Delete is NotFound. Preserve the actual error while mapping it to
-the operation's existing HTTP status, body and fixed messages when applicable.
-Keep MenuItemDeletionPolicy in Domain, preserving rejection of referenced items
-with HTTP 400. Do not introduce cascading deletes.
+missing Update/Delete is NotFound. Preserve the actual error type and map it with
+the uniform status table; keep the operation's existing body shape and fixed
+messages when applicable. Keep MenuItemDeletionPolicy in Domain; its rejection of
+a referenced item is a Conflict and returns HTTP 409. Do not introduce cascading
+deletes.
 
 Validate changes before mutating state. An expected failure must not leave partial
 changes; ConcurrentDictionary does not protect the mutable entities it contains.
@@ -181,7 +188,8 @@ null strings during mapping.
 
 The requested null-element fix intentionally changes previously unhandled invalid
 input into HTTP 400. For UpdateDailyMenu, use the existing ValidationProblem shape
-with the `entries` key and a clear message. Preserve all other HTTP contracts.
+with the `entries` key and a clear message for Validation errors only; its
+Conflict errors return 409 (see the table below).
 
 ## Queries
 
@@ -198,26 +206,77 @@ handler interface and maps its Result. It does not access repositories, construc
 domain entities or enforce business rules.
 
 Centralize HTTP mapping in `Common/Http/ResultHttpMapper.cs` using TypedResults and
-explicit Results unions. Do not hide every response behind IResult. Generate only
-the mapper methods and HTTP variants needed by requested operations. Use small
+explicit Results unions. Do not hide every response behind IResult. Use small
 explicit methods or overloads for differing contracts, not a configurable mapping
 framework or copied switches in every endpoint.
 
-Existing examples:
+`Common/Http` is shared code: it must not import any `Features.*` namespace. Mapper
+methods are generic over the response type. When an endpoint returns a part of the
+response (GetAll returns `Items`, not the wrapper), it passes a selector lambda.
 
-| Operation | Success | Failure |
+Uniform status for every error type, in every operation:
+
+| ErrorType | HTTP status |
+| --- | --- |
+| Validation | 400 |
+| NotFound | 404 |
+| Conflict | 409 |
+
+Never map Conflict to 400 or fall back to 400 for "any other error". Check each
+ErrorType explicitly.
+
+The Results union of an endpoint and its mapper method declares only the outcomes
+its handler can actually return. Trace the handler, its domain methods and its
+repository calls before choosing the union; a branch the handler can never reach
+is dead code and a false OpenAPI contract.
+
+| Operation | Success | Failures the handler can return |
 | --- | --- | --- |
-| GetMenuItemById | 200 with response | 404 without body, including Guid.Empty |
-| CreateMenuItem | 201 with response and Location | Validation/Conflict: 400 with string message |
+| CreateMenuItem | 201 + `CreateMenuItemResponse` + Location | Validation 400 string; Conflict 409 string `Produsul exista deja!` |
+| GetMenuItemById | 200 + response | NotFound 404 without body, including Guid.Empty |
+| GetMenuItems | 200 + `Items` list (`[]` when empty) | none: `Ok` only |
+| UpdateMenuItem | 200 + response | NotFound 404 without body; Validation 400 string |
+| DeleteMenuItem | 204 | NotFound 404 `DeleteMenuItemResponse`; Conflict 409 `DeleteMenuItemResponse` (referenced item) |
+| CreateDailyMenu | 201 + `CreateDailyMenuResponse` + Location | Validation 400 string; Conflict 409 string |
+| GetDailyMenuById | 200 + response | Validation 400 string (Guid.Empty); NotFound 404 without body |
+| GetDailyMenus | 200 + `Items` list (`[]` when empty) | none: `Ok` only |
+| UpdateDailyMenu | 200 + response | NotFound 404 without body; Validation 400 ValidationProblem; Conflict 409 string |
+| DeleteDailyMenu | 204 | NotFound 404 `DeleteDailyMenuResponse`; Conflict 409 `DeleteDailyMenuResponse` (concurrency) |
 
-Internal Conflict does not universally mean HTTP 409: CreateMenuItem keeps its
-existing 400, whereas CreateDailyMenu already uses 409 for duplicate Add. Preserve
-fixed duplicate messages even when they differ from repository Error.Message.
-Retain ValidationProblem and existing error DTOs for operations that use them.
-Create returns 201 with Location targeting GetById, such as `/api/menu-items/{id}`.
-GetById/GetAll return 200; Delete returns 204. Preserve Update's existing 200 with
-response; use 204 only for an existing bodyless contract. Retain `{id:guid}` routes;
-malformed IDs may be rejected by routing before a handler runs.
+Keep fixed messages even when they differ from repository Error.Message. Keep the
+ValidationProblem shape of UpdateDailyMenu: `FieldErrors` when present, otherwise
+the `entries` or `dailyMenu` key with the error message. Create's Location targets
+GetById, such as `/api/menu-items/{id}`. Retain `{id:guid}` routes; malformed IDs
+may be rejected by routing before a handler runs.
+
+```csharp
+public static Results<NoContent, NotFound<TError>, Conflict<TError>> ToDeleteResult<TError>(
+    Result<bool> result, Func<string, TError> createError)
+{
+    if (result.IsSuccess)
+        return TypedResults.NoContent();
+
+    return result.Error.Type switch
+    {
+        ErrorType.NotFound => TypedResults.NotFound(createError(result.Error.Message)),
+        ErrorType.Conflict => TypedResults.Conflict(createError(result.Error.Message)),
+        _ => throw new InvalidOperationException($"Unexpected error type {result.Error.Type}.")
+    };
+}
+
+// For handlers that always succeed, such as GetAll.
+public static Ok<TBody> ToOkResult<TResponse, TBody>(
+    Result<TResponse> result, Func<TResponse, TBody> selectBody) =>
+    TypedResults.Ok(selectBody(result.Value));
+```
+
+The `throw` covers an error type the handler cannot return. It is a bug guard,
+not a way to handle expected failures.
+
+Changing Conflict from 400 to 409 is intentional. Existing tests that assert 400
+for a conflict will fail after generation. Do not edit or weaken them here; list
+them in the report so they are regenerated with the unit-testing or
+integration-testing skill.
 
 ## DI and route registration
 
@@ -289,8 +348,9 @@ public sealed class CreateMenuItemHandler(IMenuItemRepository repository)
 }
 ```
 
-The HTTP mapper preserves each operation's existing representation; it is not part
-of either handler. Explicit DI registers each handler with its closed interface.
+The HTTP mapper keeps each operation's existing body shape and applies the uniform
+status table; it is not part of either handler. Explicit DI registers each handler
+with its closed interface.
 
 ## Verification
 
@@ -303,5 +363,8 @@ rejection. Confirm empty GetAll returns 200 with `[]`. Include null collections,
 null elements and mixed valid/null entries; verify 400 and no partial mutation for
 the requested null-element fix. Do not weaken tests to conceal regressions.
 Check that endpoints no longer use repositories, handlers do not depend on ASP.NET
-or infrastructure, queries do not write and DI resolves every handler. Inspect
-comments for redundant descriptions of obvious code before delivery.
+or infrastructure, queries do not write and DI resolves every handler. Check that
+every Conflict reaches HTTP as 409, that no Results union declares an outcome its
+handler cannot return, that `Common/Http` imports no `Features.*` namespace and
+that no slice contains an unused Request record. Inspect comments for redundant
+descriptions of obvious code before delivery.
