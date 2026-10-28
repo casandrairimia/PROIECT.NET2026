@@ -1543,3 +1543,44 @@ record-uri `*Request` nefolosite (5 randuri). Critical nou: testul vechi de mai 
 Tabelul este in `REVIEW.md`; sectiunea pentru repo-ul colegului este inca goala.
 
 Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
+
+## 2026-10-29 - Iteratia 3 integration-testing: testul vechi DeleteEndpointsTests si contractul 409 (Claude Code, branch run/skill4)
+
+Prompt exact: "de ce imi pica un test la dotent test", apoi "da" (la propunerea de a rula skill-ul
+`integration-testing` pentru testul care pica si de a nota in PROMPTS.md).
+Skill folosit: `integration-testing`.
+
+Problema observata (rulare `dotnet test` de Claude): 282/283; pica
+`Features/DeleteEndpointsTests.GivenReferencedMenuItem_WhenDeletingMenuItem_ThenReturns400AndPreservesBothResources`
+(Expected BadRequest, Actual Conflict). Cauza: iteratia 3 `cqrs` mapeaza intentionat orice Conflict la 409.
+Testul nu apartine niciunui skill, iar `integration-testing` interzicea orice modificare a testelor din afara
+`IntegrationTests/`, deci skill-ul nu putea repara testul. Utilizatorul a ales imbunatatirea skill-ului.
+
+### Modificare de instructiuni (skill `integration-testing`), facuta inainte de regenerare
+
+- Inainte: "Existing endpoint tests outside `IntegrationTests/` ... Do not modify or delete them".
+- Dupa: aceeasi regula plus o singura exceptie: un test HTTP vechi care pica doar pentru ca verifica un
+  status/corp schimbat intentionat de contractul curent din `ResultHttpMapper` (ex. Conflict 400 -> 409)
+  se actualizeaza doar in metoda respectiva: asertiunea de status/corp si statusul din nume. Fara alte
+  metode atinse, fara migrare sau stergere.
+- Motiv: fara exceptie, un test vechi fara proprietar ramanea permanent rosu dupa o schimbare de contract
+  decisa intentionat, iar CLAUDE.md interzice patch-ul manual in afara skill-urilor.
+
+### Generare dupa modificare
+
+- `Features/DeleteEndpointsTests.cs`: metoda redenumita `..._ThenReturns409AndPreservesBothResources`,
+  `HttpStatusCode.BadRequest` -> `HttpStatusCode.Conflict`. Restul asertiunilor (mesaj "referenced",
+  item si meniu pastrate) si celelalte metode sunt neschimbate. Nu s-au sters fisiere.
+
+Verificari rulate de Claude: `dotnet build CampusCanteen/CampusCanteen.sln` reusit (0 warnings, 0 errors);
+filtrul `IntegrationTests` 28/28; solutia completa rulata de doua ori: 283/283 de fiecare data.
+Verificari locale ulterioare: inca nerulate. Nu s-au facut commit, push sau pull request.
+
+### Rulare code-review dupa iteratia 3 integration-testing si actualizarea REVIEW.md
+
+Prompt exact: "actualizeaza REVIEW.md cu code-review". Skill folosit: `code-review` (nemodificat).
+Rezultat: 10 findings - Critical: 0, Major: 0, Minor: 10 (inainte: 11 - Critical 1, Minor 10).
+Disparut: testul vechi care astepta 400 la conflict. Ramase neschimbate cele 10 Minor (liniile citate au fost
+reverificate). La randul despre `Features/DeleteEndpointsTests.cs` s-a adaugat "Same issue in 9 more places",
+cum cere regula 4 a skill-ului, iar fix-ul nu mai trimite la finding-ul Critical disparut.
+Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari locale ulterioare: inca nerulate.
