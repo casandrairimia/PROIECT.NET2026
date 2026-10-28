@@ -20,15 +20,16 @@ public class DailyMenu
             return Result<DailyMenu>.Failure(Error.Validation("DailyMenu.InvalidDate", "A valid date is required."));
         }
 
-        return Result<DailyMenu>.Success(new DailyMenu(date, orderCutoff));
+        return Result<DailyMenu>.Success(new DailyMenu(Guid.NewGuid(), date, orderCutoff, false));
     }
 
-    private DailyMenu(DateOnly date, TimeOnly orderCutoff)
+    // Single constructor; EF Core also binds it to restore persisted state.
+    private DailyMenu(Guid id, DateOnly date, TimeOnly orderCutoff, bool isPublished)
     {
-        Id = Guid.NewGuid();
+        Id = id;
         Date = date;
         OrderCutoff = orderCutoff;
-        IsPublished = false;
+        IsPublished = isPublished;
     }
 
     public Result<bool> AddEntry(DailyMenuEntry entry)

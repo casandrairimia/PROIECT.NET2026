@@ -15,14 +15,16 @@ public sealed class MenuItem
     public IReadOnlyList<string> Ingredients { get; }
     public IReadOnlyList<string> Allergens { get; }
 
+    // Single constructor; EF Core also binds it to restore persisted state.
     private MenuItem(
+        Guid id,
         string title,
         string description,
         decimal price,
-        string[] ingredients,
-        string[] allergens)
+        IReadOnlyList<string> ingredients,
+        IReadOnlyList<string> allergens)
     {
-        Id = Guid.NewGuid();
+        Id = id;
         Title = title;
         Description = description;
         Price = price;
@@ -60,6 +62,7 @@ public sealed class MenuItem
         }
 
         MenuItem item = new MenuItem(
+            Guid.NewGuid(),
             details.Value.Title,
             details.Value.Description,
             details.Value.Price,

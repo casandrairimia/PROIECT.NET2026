@@ -22,16 +22,17 @@ public sealed class DailyMenuEntry
             return Result<DailyMenuEntry>.Failure(Error.Validation("DailyMenuEntry.NegativeStock", "Stock cannot be negative."));
         }
 
-        return Result<DailyMenuEntry>.Success(new DailyMenuEntry(menuItemId, initialStock));
+        return Result<DailyMenuEntry>.Success(new DailyMenuEntry(Guid.NewGuid(), menuItemId, initialStock, initialStock, 0));
     }
 
-    private DailyMenuEntry(Guid menuItemId, int initialStock)
+    // Single constructor; EF Core also binds it to restore persisted state.
+    private DailyMenuEntry(Guid id, Guid menuItemId, int initialStock, int availableStock, long version)
     {
-        Id = Guid.NewGuid();
+        Id = id;
         MenuItemId = menuItemId;
         InitialStock = initialStock;
-        AvailableStock = initialStock;
-        Version = 0;
+        AvailableStock = availableStock;
+        Version = version;
     }
     
     public Result<bool> Reserve(int quantity)
