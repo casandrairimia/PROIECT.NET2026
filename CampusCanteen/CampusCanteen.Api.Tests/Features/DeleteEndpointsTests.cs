@@ -5,13 +5,13 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 using CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
+using CampusCanteen.Api.Tests.Infrastructure;
 
 namespace CampusCanteen.Api.Tests.Features;
 
 public class DeleteEndpointsTests : IDisposable
 {
-    private readonly WebApplicationFactory<Program> _factory = new();
+    private readonly SqliteWebApplicationFactory _factory = new();
     private readonly HttpClient _client;
 
     public DeleteEndpointsTests()
@@ -143,8 +143,8 @@ public class DeleteEndpointsTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(created.Headers.Location)).StatusCode);
     }
 
-    private IMenuItemRepository Items => _factory.Services.GetRequiredService<IMenuItemRepository>();
-    private IDailyMenuRepository Menus => _factory.Services.GetRequiredService<IDailyMenuRepository>();
+    private IMenuItemRepository Items => _factory.CreateScopedService<IMenuItemRepository>();
+    private IDailyMenuRepository Menus => _factory.CreateScopedService<IDailyMenuRepository>();
 
     private async Task<MenuItem> AddItem()
     {
