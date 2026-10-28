@@ -1008,6 +1008,26 @@ Nu s-au facut commit, push sau pull request in aceasta etapa.
 - Codex a actualizat numai jurnalul. Nu s-au facut commit, push sau merge.
   PR #16 de pe GitHub nu a fost actualizat de aceste operatii locale.
 
+
+## 2026-10-28 - Redactarea skill-ului integration-testing
+
+- Solicitare: redactarea skill-ului `integration-testing` pentru testele de integrare cerute în assignment.
+- Skill folosit: `integration-testing` a fost redactat, dar nu a fost încă rulat cu Claude pentru generarea testelor.
+- Prima versiune cerea WebApplicationFactory, SQLite in-memory și verificarea răspunsului și a bazei de date, dar exemplul era doar descris în text.
+- Îmbunătățire: exemplul textual a fost înlocuit cu o formă de test C# Arrange–Act–Assert, iar regula cere explicit FluentAssertions 7.x.
+- Motiv: să fie mai clară forma testului așteptat și să respecte versiunea cerută de assignment.
+- A doua revizuire: exemplul de test a fost completat cu aserțiuni pentru statusul HTTP, corpul JSON, headerul Location și valorile salvate în SQLite. `ActualDbContext` este un substituent până când skill-ul 2 introduce contextul real.
+- Motiv: aserțiunile concrete arată mai clar ce trebuie să verifice testul generat.
+- Verificare: skill-ul a fost revizuit în fișier; nu s-au generat sau modificat teste ori cod C# în această etapă.
+- Limitare: proiectul inspectat folosea încă repository-uri in-memory și nu avea DbContext EF Core + SQLite. Generarea testelor trebuie făcută după aplicarea skill-ului 2.
+
+### Actualizare după integrarea skillului 2
+
+- Skillul `efcore-sqlite-repositories` și modificările asociate au fost integrate local din `origin/main` în branchul meu. `git show --stat` arată `CampusCanteenDbContext`, `SqliteWebApplicationFactory` și `SqliteTestDatabase`, printre fișierele aduse.
+- Am actualizat skillul `integration-testing`: exemplul folosește acum `CampusCanteenDbContext`; regulile cer izolarea fiecărui test cu o conexiune SQLite proprie și inspectarea helper-elor existente; am adăugat cerința FluentAssertions 7.x.
+- Skillul `integration-testing` nu a fost încă rulat cu Claude. Nu s-au generat teste de integrare în această etapă.
+- Următorul pas: după ce skillul 3 este gata, rulez `/integration-testing`, apoi notez promptul exact, fișierele generate și rezultatele reale ale verificărilor.
+
 ## 2026-10-29 - Generarea testelor unitare cu skill-ul unit-testing
 
 Skill folosit: `unit-testing` (`.claude/skills/unit-testing/SKILL.md`, versiunea
@@ -1082,3 +1102,4 @@ Ambiguitati in skill (raportate, skill-ul nu a fost modificat):
 Verificari locale ulterioare: inca nerulate.
 
 Nu s-au facut commit, push sau pull request.
+
