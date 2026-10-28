@@ -1007,3 +1007,15 @@ Nu s-au facut commit, push sau pull request in aceasta etapa.
   este incheiata in limitele de mai sus. Nu au aparut alte probleme blocante.
 - Codex a actualizat numai jurnalul. Nu s-au facut commit, push sau merge.
   PR #16 de pe GitHub nu a fost actualizat de aceste operatii locale.
+
+## 2026-10-28 - Redactarea skill-ului integration-testing
+
+- Solicitare: redactarea skill-ului `integration-testing` pentru testele de integrare cerute în assignment.
+- Skill folosit: `integration-testing` a fost redactat, dar nu a fost încă rulat cu Claude pentru generarea testelor.
+- Prima versiune cerea WebApplicationFactory, SQLite in-memory și verificarea răspunsului și a bazei de date, dar exemplul era doar descris în text.
+- Îmbunătățire: exemplul textual a fost înlocuit cu o formă de test C# Arrange–Act–Assert, iar regula cere explicit FluentAssertions 7.x.
+- Motiv: să fie mai clară forma testului așteptat și să respecte versiunea cerută de assignment.
+- A doua revizuire: exemplul de test a fost completat cu aserțiuni pentru statusul HTTP, corpul JSON, headerul Location și valorile salvate în SQLite. `ActualDbContext` este un substituent până când skill-ul 2 introduce contextul real.
+- Motiv: aserțiunile concrete arată mai clar ce trebuie să verifice testul generat.
+- Verificare: skill-ul a fost revizuit în fișier; nu s-au generat sau modificat teste ori cod C# în această etapă.
+- Limitare: proiectul inspectat folosea încă repository-uri in-memory și nu avea DbContext EF Core + SQLite. Generarea testelor trebuie făcută după aplicarea skill-ului 2.
