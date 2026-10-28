@@ -1,19 +1,24 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus;
-using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Features.MenuItems;
-using CampusCanteen.Api.Infrastructure;
+using CampusCanteen.Api.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IMenuItemRepository, InMemoryMenuItemRepository>();
-builder.Services.AddSingleton<IDailyMenuRepository, InMemoryDailyMenuRepository>();
+// The connection string is read when a context is created, so a test host can override the configuration.
+builder.Services.AddSqlitePersistence(options => options.UseSqlite(
+    builder.Configuration.GetConnectionString(PersistenceServiceCollectionExtensions.ConnectionStringName)
+    ?? throw new InvalidOperationException(
+        $"Connection string '{PersistenceServiceCollectionExtensions.ConnectionStringName}' is not configured.")));
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddCqrsHandlers();
 
 var app = builder.Build();
+
+// Fresh databases get their schema here (EnsureCreated); existing databases are not dropped or reseeded.
+await app.Services.InitializeDatabaseAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
