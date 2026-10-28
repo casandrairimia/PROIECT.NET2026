@@ -1,5 +1,42 @@
 # PROIECT.NET2026 - CampusCanteen
 
+## Run the API and import Postman tests
+From the repository root, run `dotnet run --project CampusCanteen\CampusCanteen.Api\CampusCanteen.Api.csproj --launch-profile http` (API base URL: `http://localhost:5045`).
+In Postman, import `CampusCanteen\Postman\CampusCanteen.postman_collection.json` and run the collection against the running API.
+The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices; data is in-memory and resets when the API restarts.
+
+## Run unit tests and generate coverage
+1. From the repository root, run all tests: `dotnet test CampusCanteen\CampusCanteen.Api.Tests\CampusCanteen.Api.Tests.csproj`.
+2. Collect unit-test coverage: `dotnet test CampusCanteen\CampusCanteen.Api.Tests\CampusCanteen.Api.Tests.csproj --collect:"XPlat Code Coverage" --results-directory CampusCanteen\TestResults\unit-coverage --filter "(FullyQualifiedName~CampusCanteen.Api.Tests.Domain.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.MenuItems.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.DailyMenus.)&FullyQualifiedName!~ResultValidationTests"`.
+3. Install ReportGenerator once: `dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.5.12`.
+4. Generate the domain/handler HTML report: `reportgenerator "-reports:CampusCanteen\TestResults\unit-coverage\**\coverage.cobertura.xml" "-targetdir:CampusCanteen\coverage" "-reporttypes:Html" "-classfilters:+CampusCanteen.Api.Domain.*;+CampusCanteen.Api.Features.*Handler"`.
+5. Open `CampusCanteen\coverage\index.html` in a browser to view the report.
+
+## Integration Testing
+
+The integration tests verify the API endpoints by sending real HTTP requests through WebApplicationFactory<Program>. Each test uses its own in-memory SQLite database, so tests do not share database state.
+
+The tests cover the MenuItems and DailyMenus endpoints. They check successful requests and expected failures by asserting the HTTP status code, response body, and resulting database state.
+
+Run all integration tests from the repository root:
+
+powershell
+dotnet test CampusCanteen/CampusCanteen.Api.Tests/CampusCanteen.Api.Tests.csproj --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests"
+
+
+Run only the MenuItems integration tests:
+
+powershell
+dotnet test CampusCanteen/CampusCanteen.Api.Tests/CampusCanteen.Api.Tests.csproj --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests.MenuItems"
+
+
+Run only the DailyMenus integration tests:
+
+powershell
+dotnet test CampusCanteen/CampusCanteen.Api.Tests/CampusCanteen.Api.Tests.csproj --filter "FullyQualifiedName~CampusCanteen.Api.Tests.IntegrationTests.DailyMenus"
+
+
+The integration tests are located in CampusCanteen/CampusCanteen.Api.Tests/IntegrationTests/.
 ## Our team
 - Craciun Alexandra-Nicoleta
 - Hisie Raul-Ionut
