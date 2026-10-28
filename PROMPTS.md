@@ -1008,6 +1008,11 @@ Nu s-au facut commit, push sau pull request in aceasta etapa.
 - Codex a actualizat numai jurnalul. Nu s-au facut commit, push sau merge.
   PR #16 de pe GitHub nu a fost actualizat de aceste operatii locale.
 
+## 2026-10-28 - Prima generare EF Core SQLite cu Claude Code
+
+Skill folosit: `efcore-sqlite-repositories` (`.claude/skills/efcore-sqlite-repositories/SKILL.md`,
+commit 96697ad), rulat cu Claude Code pe branch-ul `feature/efcore-sqlite-repositories`.
+Skill-ul nu a fost modificat in aceasta etapa.
 
 ## 2026-10-28 - Redactarea skill-ului integration-testing
 
@@ -1036,6 +1041,124 @@ din working tree, inca necomisa), rulat in Claude Code (Claude Opus 5.5).
 Promptul trimis:
 
 ```text
+foloseste skill-ul efcore-sqlite-repositories, respecta CLAUDE.md
+```
+
+Rezultat generat:
+
+- Pachete: `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 (aliniat cu net10.0 si
+  `Microsoft.AspNetCore.OpenApi` 10.0.12) in API; `FluentAssertions` 7.2.0 in teste.
+  Fara Design/migrari, fara InMemory provider.
+- Noi: `Infrastructure/Persistence/` (`CampusCanteenDbContext`, cele trei configurari,
+  `PersistenceServiceCollectionExtensions` cu `AddSqlitePersistence` si
+  `InitializeDatabaseAsync`) si `Infrastructure/Repositories/` (`EfMenuItemRepository`,
+  `EfDailyMenuRepository`).
+- Domeniu (schimbare minima): `MenuItem`, `DailyMenu` si `DailyMenuEntry` au acum un
+  singur constructor privat care primeste toate valorile persistate (inclusiv Id,
+  stocuri si Version); `Create` genereaza GUID-ul si apeleaza acest constructor.
+  EF il foloseste la materializare, deci nu se mai genereaza GUID-uri noi si nu se
+  reseteaza stocurile. API-ul public si invariantele nu s-au schimbat.
+- Mapare: Ingredients/Allergens ca JSON (System.Text.Json) cu ValueComparer structural;
+  Price decimal ramane TEXT in SQLite (exact); Name si ReservedCount ignorate;
+  `_entries` cu acces pe camp, FK obligatoriu `DailyMenuId` cu cascade; Version al
+  intrarii este concurrency token gestionat de aplicatie. Fara FK catre MenuItems si
+  fara constrangeri unice noi.
+- Repository-uri: erorile existente pastrate (Required/DuplicateId/NotFound); duplicatul
+  este detectat prin pre-verificare si prin SQLite 19/1555 pe `*.Id`; dupa esec
+  ChangeTracker-ul este golit. GetById citeste mereu starea salvata (detaseaza instanta
+  urmarita anterior); GetAll este AsNoTracking, DailyMenus ordonate dupa Date. Update
+  trateaza atat agregate urmarite, cat si detasate (sincronizeaza intrari adaugate,
+  pastrate si sterse, fara recreare). Cod nou documentat: `DailyMenu.ConcurrencyConflict`
+  (Conflict), cand Version-ul unei intrari s-a schimbat intre citire si salvare.
+- Program.cs: in-memory inlocuit cu `AddSqlitePersistence(UseSqlite(ConnectionStrings:CampusCanteen))`,
+  conexiunea fiind citita la crearea contextului; schema se creeaza cu `EnsureCreatedAsync`
+  la pornire (DB nou; DB existent nu este sters). `appsettings.json`:
+  `Data Source=campuscanteen.db`. `.gitignore`: `*.db`, `*.db-shm`, `*.db-wal`.
+- Clasele in-memory raman (folosite de teste), fara inregistrare DI.
+- Teste-proba generate: `SqliteTestDatabase` + `EfMenuItemRepositoryTests` (9) +
+  `EfDailyMenuRepositoryTests` (9), fiecare test cu propria conexiune `:memory:`.
+
+Verificari rulate de Claude (local, .NET SDK 10.0.402):
+
+- Inainte de generare: `dotnet test CampusCanteen/CampusCanteen.sln` - 153/153 trecute.
+- Dupa generare: `dotnet build` reusit, 0 avertismente.
+- Teste-proba EF: 18/18 trecute (round trip in context nou pentru Id, pret decimal,
+  liste cu ordine/duplicate/lista goala, publicare, intrari, stocuri, Version; CRUD,
+  Add duplicat, Update/Delete inexistent, stergere copil, update urmarit si detasat,
+  conflict de concurenta, stare nemodificata dupa citiri/esecuri, doua DB independente).
+- Suita completa: 171 teste, 163 trecute, 8 esuate.
+- `git diff` confirma: fisierele din Features si interfetele repository nu sunt modificate.
+
+Probleme observate:
+
+- Cele 8 teste esuate sunt din `DeleteEndpointsTests` (6) si `MenuItemEndpointsTests` (2):
+  `Cannot resolve scoped service 'IMenuItemRepository' from root provider`. Testele iau
+  repository-ul din `_factory.Services` (presupun Singleton) si nu inlocuiesc baza de date,
+  deci ar folosi si fisierul DB al aplicatiei. Skill-ul cere repository-uri Scoped si spune
+  ca testele WebApplicationFactory tin de skill-ul de integration testing, dar nu spune ce se
+  face cu aceste teste existente. Nu au fost modificate (fara patch manual, fara asertiuni
+  rescrise). Ambiguitate de raportat: skill-ul trebuie sa precizeze daca adapteaza aceste
+  teste (scope + conexiune `:memory:` per test) sau le lasa pentru skill-ul de integrare.
+- Ordinea intrarilor unui DailyMenu nu are coloana de pozitie; dupa citire din SQLite ordinea
+  nu este garantata ca in-memory (raspunsurile HTTP listeaza intrarile in ordinea din agregat).
+  Skill-ul nu cere explicit pastrarea ordinii intrarilor; de clarificat.
+- Update pe agregat detasat: valorile originale vin din citirea curenta, deci nu se poate
+  detecta o versiune invechita in acest caz; protectia de concurenta este doar pe intrari si
+  doar pentru agregate urmarite. Nu exista protectie la nivel de agregat.
+- Rularea testelor de endpoint creeaza `campuscanteen.db` in directorul de output al testelor;
+  fisierul a fost sters dupa rulare.
+
+Neverificat: endpointurile HTTP cu baza de date reala (aplicatia nu a fost pornita manual),
+migrari (nu au fost generate), coverage. Nu s-au facut commit, push sau pull request.
+
+## 2026-10-28 - Iteratia 2: imbunatatire skill pentru testele de endpoint existente
+
+### Modificare de instructiuni (skill)
+
+Motiv observat in iteratia 1: 8 teste esuate (`DeleteEndpointsTests` 6, `MenuItemEndpointsTests` 2)
+cu `Cannot resolve scoped service ... from root provider`; skill-ul nu spunea cine adapteaza aceste
+teste existente.
+
+Inainte: skill-ul descria doar contractul de predare catre skill-ul de integration testing
+(`:memory:` + `UseSqlite(connection)`) si nu mentiona testele `WebApplicationFactory` existente.
+
+Dupa: sectiune noua „Existing host tests broken by the Scoped lifetime” in
+`.claude/skills/efcore-sqlite-repositories/SKILL.md`: adaptarea lor intra in scope; numele
+testelor si asertiunile raman; `SqliteWebApplicationFactory` suprascrie doar
+`ConnectionStrings:CampusCanteen` prin `UseSetting`; baza in memorie cu nume unic si `Cache=Shared`
+(o singura `SqliteConnection` nu poate fi folosita de contexte concurente, iar
+`GivenConcurrentRequests_...` trimite cereri in paralel); o conexiune keep-alive; helper care
+rezolva serviciul dintr-un scope nou, scope-urile fiind eliberate inaintea host-ului.
+
+### Generare dupa modificare
+
+Prompturi: `imi pica 8 teste`, apoi
+`am modificat skilul , revizuieste si fa mi codul corect astfel incat sa nu imi pice testele`.
+Skill folosit: `efcore-sqlite-repositories` (versiunea de mai sus).
+
+Rezultat generat:
+
+- Nou: `CampusCanteen.Api.Tests/Infrastructure/SqliteWebApplicationFactory.cs`.
+- `DeleteEndpointsTests.cs`, `MenuItemEndpointsTests.cs`: doar crearea factory-ului si rezolvarea
+  repository-urilor (`CreateScopedService<T>()`); citirea de verificare din `Update_WithInvalidDetails_...`
+  foloseste un scope nou. Nume de teste si asertiuni nemodificate.
+- Cod de productie nemodificat in aceasta iteratie.
+
+Verificari rulate de Claude (local, .NET SDK 10.0.402):
+
+- `dotnet build CampusCanteen.sln`: 0 avertismente, 0 erori.
+- `dotnet test CampusCanteen.sln`: 171/171 trecute.
+- Dupa stergerea `campuscanteen.db` vechi din `CampusCanteen.Api.Tests/bin`, rularea testelor nu l-a
+  mai recreat (testele nu mai folosesc fisierul DB al aplicatiei).
+
+Probleme ramase / de clarificat:
+
+- Contractul de predare din skill (`:memory:` + `UseSqlite(connection)`, „nu deschide un al doilea
+  connection string”) si sectiunea noua (connection string cu nume + `Cache=Shared`) se contrazic
+  aparent; skill-ul ar trebui sa spuna explicit ca sectiunea noua este exceptia pentru teste cu
+  cereri concurente.
+- Ordinea intrarilor DailyMenu si protectia de concurenta la nivel de agregat raman ca in iteratia 1.
+- Nu s-au facut commit, push sau pull request.
 Read and follow `.claude/skills/unit-testing/SKILL.md`.
 
 The repository already contains unit tests. Inspect them and the current domain and CQRS handlers, then compare the existing tests with the skill and the assignment. Keep tests that already satisfy the requirements; do not duplicate them. Generate or regenerate only the tests needed to cover missing behavior or correct non-compliant tests. Do not modify production code or generate integration/endpoint tests.
