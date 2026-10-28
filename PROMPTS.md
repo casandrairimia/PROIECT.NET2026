@@ -1014,6 +1014,30 @@ Skill folosit: `efcore-sqlite-repositories` (`.claude/skills/efcore-sqlite-repos
 commit 96697ad), rulat cu Claude Code pe branch-ul `feature/efcore-sqlite-repositories`.
 Skill-ul nu a fost modificat in aceasta etapa.
 
+## 2026-10-28 - Redactarea skill-ului integration-testing
+
+- Solicitare: redactarea skill-ului `integration-testing` pentru testele de integrare cerute în assignment.
+- Skill folosit: `integration-testing` a fost redactat, dar nu a fost încă rulat cu Claude pentru generarea testelor.
+- Prima versiune cerea WebApplicationFactory, SQLite in-memory și verificarea răspunsului și a bazei de date, dar exemplul era doar descris în text.
+- Îmbunătățire: exemplul textual a fost înlocuit cu o formă de test C# Arrange–Act–Assert, iar regula cere explicit FluentAssertions 7.x.
+- Motiv: să fie mai clară forma testului așteptat și să respecte versiunea cerută de assignment.
+- A doua revizuire: exemplul de test a fost completat cu aserțiuni pentru statusul HTTP, corpul JSON, headerul Location și valorile salvate în SQLite. `ActualDbContext` este un substituent până când skill-ul 2 introduce contextul real.
+- Motiv: aserțiunile concrete arată mai clar ce trebuie să verifice testul generat.
+- Verificare: skill-ul a fost revizuit în fișier; nu s-au generat sau modificat teste ori cod C# în această etapă.
+- Limitare: proiectul inspectat folosea încă repository-uri in-memory și nu avea DbContext EF Core + SQLite. Generarea testelor trebuie făcută după aplicarea skill-ului 2.
+
+### Actualizare după integrarea skillului 2
+
+- Skillul `efcore-sqlite-repositories` și modificările asociate au fost integrate local din `origin/main` în branchul meu. `git show --stat` arată `CampusCanteenDbContext`, `SqliteWebApplicationFactory` și `SqliteTestDatabase`, printre fișierele aduse.
+- Am actualizat skillul `integration-testing`: exemplul folosește acum `CampusCanteenDbContext`; regulile cer izolarea fiecărui test cu o conexiune SQLite proprie și inspectarea helper-elor existente; am adăugat cerința FluentAssertions 7.x.
+- Skillul `integration-testing` nu a fost încă rulat cu Claude. Nu s-au generat teste de integrare în această etapă.
+- Următorul pas: după ce skillul 3 este gata, rulez `/integration-testing`, apoi notez promptul exact, fișierele generate și rezultatele reale ale verificărilor.
+
+## 2026-10-29 - Generarea testelor unitare cu skill-ul unit-testing
+
+Skill folosit: `unit-testing` (`.claude/skills/unit-testing/SKILL.md`, versiunea
+din working tree, inca necomisa), rulat in Claude Code (Claude Opus 5.5).
+
 Promptul trimis:
 
 ```text
@@ -1135,3 +1159,70 @@ Probleme ramase / de clarificat:
   cereri concurente.
 - Ordinea intrarilor DailyMenu si protectia de concurenta la nivel de agregat raman ca in iteratia 1.
 - Nu s-au facut commit, push sau pull request.
+Read and follow `.claude/skills/unit-testing/SKILL.md`.
+
+The repository already contains unit tests. Inspect them and the current domain and CQRS handlers, then compare the existing tests with the skill and the assignment. Keep tests that already satisfy the requirements; do not duplicate them. Generate or regenerate only the tests needed to cover missing behavior or correct non-compliant tests. Do not modify production code or generate integration/endpoint tests.
+
+Run the unit tests and measure the required coverage if possible. Update `PROMPTS.md` as instructed by the skill. At the end, summarize what you kept, added, or regenerated, the measured coverage and report location, and any checks you could not run.
+```
+
+Analiza testelor existente:
+
+- Nu existau teste unitare pentru niciunul dintre cele 9 handler-e CQRS.
+- Testele de domeniu existente nu respectau skill-ul: nume `GivenX_WhenY_ThenZ` in loc de
+  `Given_X_When_Y_Then_Z` (sau `Success_...`, `Create_With...`), `Assert` din xUnit in loc
+  de FluentAssertions, nume "Throws..." pentru metode care returneaza Result, logica
+  `if`/`switch` in teste si esecuri verificate doar cu `IsFailure`, fara codul erorii.
+- Un test trecea din motivul gresit: "reserved entry removal" lovea de fapt regula
+  `DailyMenu.NoEntries`, nu `DailyMenu.ReservedEntryRemoval`.
+- `CampusCanteen.Api.Tests/MenuItemTests.cs` (radacina) dubla `Domain/MenuItemTests.cs`.
+- Prin urmare niciun test de domeniu nu a putut fi pastrat neschimbat; au fost regenerate.
+
+Rezultatul generarii:
+
+- FluentAssertions actualizat de la 7.2.0 la ultima versiune stabila 7.x, fixata exact `[7.2.2]`.
+- Teste de domeniu regenerate in foldere oglinda: `Domain/Common` (Result, Error),
+  `Domain/DailyMenus` (DailyMenu - inclusiv UpdateMenu, DailyMenuEntry - inclusiv
+  ChangeInitialStock), `Domain/MenuItems` (MenuItem, MenuItemDeletionPolicy),
+  `Domain/Orders` (Order, OrderLine, PickupWindow).
+- Teste noi pentru toate handler-ele in `Features/<Feature>/<UseCase>/`, cu fake-uri
+  scrise manual (`Fakes/FakeMenuItemRepository.cs`, `Fakes/FakeDailyMenuRepository.cs`)
+  care pot simula esecuri ale repository-ului. Fara biblioteci de mocking.
+- Fisiere sterse (inlocuite): radacina `MenuItemTests.cs`, `Domain/DailyMenuEntryTests.cs`,
+  `Domain/DailyMenuTests.cs`, `Domain/DailyMenuUpdateTests.cs`,
+  `Domain/MenuItemDeletionPolicyTests.cs`, `Domain/MenuItemTests.cs`,
+  `Domain/OrderLineTests.cs`, `Domain/OrderTests.cs`, `Domain/PickupWindowTests.cs`,
+  `Domain/ResultTests.cs`.
+- `Domain/ResultValidationTests.cs`: au fost eliminate doar cele 3 teste de domeniu
+  mutate in clasele corecte; cele 2 teste de repository au ramas neschimbate (in afara
+  scopului unit-testing). Testele Infrastructure si de endpoint nu au fost atinse.
+- Codul de productie nu a fost modificat.
+
+Verificari rulate de Claude:
+
+- `dotnet test CampusCanteen.Api.Tests`: inainte 171/171 trecute; dupa generare
+  255 trecute, 0 esuate, 0 ignorate (include testele de integrare existente).
+- Coverage masurat doar din testele unitare (Coverlet collector + ReportGenerator 5.5.12
+  instalat temporar in afara repo-ului):
+  `dotnet test CampusCanteen.Api.Tests --collect:"XPlat Code Coverage" --results-directory TestResults/unit-coverage --filter "(FullyQualifiedName~CampusCanteen.Api.Tests.Domain.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.MenuItems.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.DailyMenus.)&FullyQualifiedName!~ResultValidationTests"`
+- Rezultat pentru domeniu + handler-e: linii 672/674 (99,7%), ramuri 228/232 (98,3%).
+  Toate clasele sunt la 100%, cu exceptia a 4 verificari defensive inaccesibile prin
+  API-ul public: `DailyMenu.cs:162-163` si `:172-173` (validate anterior in UpdateMenu),
+  `Order.cs:64` (ramura `< DateTime.MinValue` posibila doar pentru data default, deja
+  respinsa) si `UpdateDailyMenuHandler.cs:37` (null-urile sunt respinse anterior).
+  Nu exista excluderi. Raport: `CampusCanteen/TestResults/unit-coverage/report/index.html`,
+  note: `.../report/COVERAGE-NOTES.md`.
+
+Ambiguitati in skill (raportate, skill-ul nu a fost modificat):
+
+- Cerinta de 100% nu poate fi atinsa fara modificarea codului de productie din cauza
+  ramurilor defensive de mai sus; skill-ul cere raportarea limitarii, ceea ce s-a facut.
+- Skill-ul nu precizeaza daca coverage-ul se masoara doar din testele unitare; s-a ales
+  filtrarea pe testele unitare ca sa nu fie umflat de testele de integrare.
+- Skill-ul nu spune ce se intampla cu testele de repository aflate in `Domain/`.
+- `TestResults/` nu este in `.gitignore`; raportul apare ca fisier neversionat.
+
+Verificari locale ulterioare: inca nerulate.
+
+Nu s-au facut commit, push sau pull request.
+
