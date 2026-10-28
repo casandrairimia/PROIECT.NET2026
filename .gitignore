@@ -3,3 +3,6 @@
 **/obj/
 *.user
 hs_err_pid*.log
+*.db
+*.db-shm
+*.db-wal
