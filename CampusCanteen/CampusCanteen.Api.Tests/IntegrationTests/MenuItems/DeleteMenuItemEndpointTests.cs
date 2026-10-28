@@ -39,7 +39,7 @@ public class DeleteMenuItemEndpointTests
     }
 
     [Fact]
-    public async Task Given_ItemReferencedByDailyMenu_When_DeletingMenuItem_Then_ReturnsBadRequestAndKeepsBothResources()
+    public async Task Given_ItemReferencedByDailyMenu_When_DeletingMenuItem_Then_ReturnsConflictAndKeepsBothResources()
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
@@ -48,7 +48,7 @@ public class DeleteMenuItemEndpointTests
 
         using var response = await client.DeleteAsync($"/api/menu-items/{item.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadFromJsonAsync<DeleteMenuItemResponse>()).Should().Be(new DeleteMenuItemResponse(
             "Cannot delete a menu item referenced by a daily menu. Remove its menu entries first."));
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().ContainSingle()

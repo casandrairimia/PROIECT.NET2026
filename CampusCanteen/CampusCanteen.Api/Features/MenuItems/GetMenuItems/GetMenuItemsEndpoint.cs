@@ -14,13 +14,13 @@ public static class GetMenuItemsEndpoint
             .WithSummary("Gets all menu items");
     }
 
-    private static async Task<Results<Ok<IReadOnlyList<GetMenuItemsResponse>>, BadRequest<string>>> Handle(
+    private static async Task<Ok<IReadOnlyList<GetMenuItemsResponse>>> Handle(
         IQueryHandler<GetMenuItemsQuery, Result<GetMenuItemsListResponse>> handler,
         CancellationToken cancellationToken)
     {
         var query = new GetMenuItemsQuery();
         var result = await handler.HandleAsync(query, cancellationToken);
 
-        return ResultHttpMapper.ToGetMenuItemsResult(result);
+        return ResultHttpMapper.ToOkResult(result, response => response.Items);
     }
 }
