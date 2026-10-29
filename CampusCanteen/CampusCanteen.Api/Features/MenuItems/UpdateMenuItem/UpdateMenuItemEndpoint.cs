@@ -7,10 +7,10 @@ namespace CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
 
 public static class UpdateMenuItemEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapPut("/{id:guid}", Handle)
-            .WithName("UpdateMenuItem")
+            .WithName($"{routeNamePrefix}UpdateMenuItem")
             .WithSummary("Updates a menu item");
     }
 

@@ -7,10 +7,10 @@ namespace CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 
 public static class UpdateDailyMenuEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapPut("/{id:guid}", Handle)
-            .WithName("UpdateDailyMenu")
+            .WithName($"{routeNamePrefix}UpdateDailyMenu")
             .WithSummary("Updates a daily menu");
     }
 

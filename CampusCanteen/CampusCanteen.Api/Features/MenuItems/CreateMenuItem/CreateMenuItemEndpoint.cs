@@ -7,16 +7,17 @@ namespace CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 
 public static class CreateMenuItemEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapPost("/", Handle)
-            .WithName("CreateMenuItem")
+            .WithName($"{routeNamePrefix}CreateMenuItem")
             .WithSummary("Creates a new menu item");
     }
 
     private static async Task<Results<Created<CreateMenuItemResponse>, BadRequest<string>>> Handle(
         CreateMenuItemRequest request,
         ICommandHandler<CreateMenuItemCommand, Result<CreateMenuItemResponse>> handler,
+        HttpRequest httpRequest,
         CancellationToken cancellationToken)
     {
         var command = new CreateMenuItemCommand(
@@ -27,7 +28,8 @@ public static class CreateMenuItemEndpoint
             request.Allergens);
 
         var result = await handler.HandleAsync(command, cancellationToken);
-        var location = $"/api/menu-items/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
+        var path = httpRequest.Path.ToUriComponent().TrimEnd('/');
+        var location = $"{path}/{(result.IsSuccess ? result.Value.Id : Guid.Empty)}";
         
         return ResultHttpMapper.ToCreateMenuItemResult(result, location);
     }
