@@ -10,12 +10,19 @@ public static class DailyMenuEndpoints
 {
     public static void MapDailyMenuEndpoints(this WebApplication app)
     {
-        var group = app.MapGroup("/api/daily-menus");
+        var versionedGroup = app.MapGroup("/api/v1/daily-menus");
+        var legacyGroup = app.MapGroup("/api/daily-menus");
 
-        CreateDailyMenuEndpoint.Map(group);
-        GetDailyMenuByIdEndpoint.Map(group);
-        GetDailyMenusEndpoint.Map(group);
-        UpdateDailyMenuEndpoint.Map(group);
-        DeleteDailyMenuEndpoint.Map(group);
+        MapEndpoints(versionedGroup, "V1");
+        MapEndpoints(legacyGroup, string.Empty);
+    }
+
+    private static void MapEndpoints(RouteGroupBuilder group, string routeNamePrefix)
+    {
+        CreateDailyMenuEndpoint.Map(group, routeNamePrefix);
+        GetDailyMenuByIdEndpoint.Map(group, routeNamePrefix);
+        GetDailyMenusEndpoint.Map(group, routeNamePrefix);
+        UpdateDailyMenuEndpoint.Map(group, routeNamePrefix);
+        DeleteDailyMenuEndpoint.Map(group, routeNamePrefix);
     }
 }

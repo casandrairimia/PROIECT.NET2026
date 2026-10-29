@@ -8,10 +8,10 @@ namespace CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
 
 public static class DeleteMenuItemEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapDelete("/{id:guid}", Handle)
-            .WithName("DeleteMenuItem")
+            .WithName($"{routeNamePrefix}DeleteMenuItem")
             .WithSummary("Deletes a menu item");
     }
 
