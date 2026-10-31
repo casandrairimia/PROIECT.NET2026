@@ -1,4 +1,7 @@
 using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
@@ -11,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CampusCanteen.Api.Tests.IntegrationTests.KitchenOrders;
 
@@ -22,6 +26,24 @@ internal static class KitchenOrderHttpTestData
         parent.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IOrderReadRepository>(reader);
+            services.AddCqrsHandlers();
+        }));
+
+    public static WebApplicationFactory<Program> WithoutOrderUpdates(SqliteWebApplicationFactory parent) =>
+        parent.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IOrderRepository>();
+            services.RemoveAll<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>>();
+            services.RemoveAll<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>>();
+        }));
+
+    public static WebApplicationFactory<Program> WithOrderUpdates(
+        SqliteWebApplicationFactory parent, FakeOrderRepository repository, ManualTimeProvider clock) =>
+        parent.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IOrderRepository>(repository);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(clock);
             services.AddCqrsHandlers();
         }));
 

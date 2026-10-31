@@ -17,6 +17,8 @@ using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
 namespace CampusCanteen.Api.Common.Cqrs;
 
@@ -45,6 +47,12 @@ public static class CqrsServiceCollectionExtensions
             services.AddScoped<KitchenOrderMenuLookup>();
             services.AddScoped<IQueryHandler<GetKitchenOrdersQuery, Result<GetKitchenOrdersResponse>>, GetKitchenOrdersHandler>();
             services.AddScoped<IQueryHandler<GetKitchenPortionsSummaryQuery, Result<GetKitchenPortionsSummaryResponse>>, GetKitchenPortionsSummaryHandler>();
+        }
+
+        if (services.Any(service => service.ServiceType == typeof(IOrderRepository)))
+        {
+            services.AddScoped<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>, MarkOrderPickedUpHandler>();
+            services.AddScoped<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>, MarkOrderNoShowHandler>();
         }
 
         return services;
