@@ -1618,3 +1618,40 @@ Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari 
 - Detalii de integrare si limite: docs/kitchen-orders.md.
 - Nu au fost implementate operatiile MarkPickedUp/MarkNoShow sau task-urile colegilor.
   Nu s-au facut commit, push, pull request sau modificari in Trello.
+
+## 2026-10-31 - Persoana 4: marcarea ca ridicata/no-show si tranzitiile permise
+
+- Prompt exact: "poti sa faci urmatoarele 2 subtask-uri?"
+- Context: dupa lista comenzilor si sumarul portiilor, urmatoarele cerinte sunt
+  marcarea ca ridicata/neprezentata si refuzarea statusurilor incompatibile ori
+  a no-show-ului inainte de sfarsitul intervalului.
+- Baza: c1184ba, branch feature/kitchen-orders. Implementare directa de Codex,
+  conform autorizarii date pentru tema noua; nu este o generare Claude.
+- Sunt urmate conventiile CQRS, unit-testing si integration-testing din proiect.
+  Skill-urile nu au fost modificate. Persistenta reala a comenzilor ramane separata;
+  testele HTTP din branch inlocuiesc numai aceasta dependenta cu un fake explicit.
+- Sunt adaugate MarkOrderPickedUp si MarkOrderNoShow (command, handler, endpoint),
+  mapper comun pentru 204/400/404/409 si inregistrari DI conditionate de repository.
+- Rute PATCH /api/v1/kitchen/orders/{id}/picked-up si /no-show, plus aliasurile
+  legacy. Fara body la cerere; succes 204 fara corp. Regulile se apeleaza din Order,
+  fara duplicare in endpoint. No-show este permis de la EndsAt inclusiv, folosind
+  TimeProvider injectat. Statusurile finale sunt refuzate cu 409, inclusiv repetarea.
+- Interfata IOrderRepository este preluata identic din contractul publicat deja
+  de coleg pe origin/feature/order-persistence, commit a6478c9. Nu sunt preluate
+  pe acest branch implementarea EF, configuratiile, migrarile sau alte task-uri.
+- Repository-ul real nu este inca inregistrat pe branch: noile rute raspund 503,
+  explicit, pana la integrare. Queries pastreaza dependenta IOrderReadRepository.
+- Verificare inainte: 369 teste trecute. Dupa implementare: 410 teste trecute,
+  0 esuate, 0 ignorate; 41 cazuri noi (22 unitare si 19 HTTP).
+- Coverlet, numai testele unitare pentru noile handlers: 26/26 linii si 12/12 ramuri,
+  100% pentru cele doua tipuri; fara excluderi in acestea. Nu este coverage global.
+- Verificare suplimentara izolata cu persistenta a6478c9: 7 scenarii HTTP trecute
+  cu SQLite real, inclusiv recitirea statusului si versiunii, stoc si locuri
+  pastrate, no-show timpuriu, status final si conflict la actualizare concurenta.
+  Initial, proba avea o eroare de setup: meniul nu era publicat, deci rezervarea
+  initiala era refuzata. Setup-ul a fost corectat prin publicare si verificarea
+  rezultatelor de rezervare, fara a schimba asertiunile sau productia.
+- Codul probei si persistenta colegului raman in copia de verificare, nu in branch.
+- Nu sunt modificate entitatile Order/OrderLine, regulile de anulare, rezervarile
+  sau alte use cases. Nu s-au facut commit, push, pull request sau modificari Trello
+  pentru aceasta etapa.

@@ -107,6 +107,21 @@ public static class ResultHttpMapper
         };
     }
 
+    public static Results<NoContent, NotFound, BadRequest<string>, Conflict<string>> ToNoContentWithValidationAndConflictResult(
+        Result<bool> result)
+    {
+        if (result.IsSuccess)
+            return TypedResults.NoContent();
+
+        return result.Error.Type switch
+        {
+            ErrorType.NotFound => TypedResults.NotFound(),
+            ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
+            ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
+            _ => throw UnexpectedError(result.Error)
+        };
+    }
+
     // Bug guard for an error type the handler cannot return; expected failures never reach it.
     private static InvalidOperationException UnexpectedError(Error error) =>
         new($"Unexpected error type {error.Type} ({error.Code}).");
