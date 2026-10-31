@@ -24,6 +24,21 @@ testul vechi `Features/DeleteEndpointsTests.cs` la contractul 409. Rularea anter
 | 9 | CampusCanteen/CampusCanteen.Api/Program.cs:39 | Minor | Slice boundaries | The template `/weatherforecast` endpoint and the `WeatherForecast` record are still in `Program.cs`, outside any slice and unrelated to the domain. | Remove the endpoint, the `summaries` array and the `WeatherForecast` record. |
 | 10 | CampusCanteen/CampusCanteen.Api/Repositories/InMemoryDailyMenuRepository.cs:7 | Minor | Slice boundaries | This is a duplicate of `Infrastructure/InMemoryDailyMenuRepository.cs` in another namespace. Only `ResultValidationTests` references it, so it is an unused leftover type. | Delete the `Repositories/` folder and the `alternateMenus` reference in `ResultValidationTests.cs:14`. |
 
+### Persoana 3 — intervale și capacitate
+
+Rulat pe 2026-10-31, branch `feature3/intervals-capacity`.
+
+**Summary:** 5 findings — Critical: 0, Major: 4, Minor: 1
+**Verification:** scope: requested scope (Persoana 3 — PickupWindow domain, IPickupWindowRepository, Features/PickupWindows, ResultHttpMapper new method, EF config + EfPickupWindowRepository, DI/Program, their tests, OrderTests changes); build: passed; tests: passed 332/332
+
+| # | File:Line | Severity | Category | Problem | Proposed fix |
+|---|---|---|---|---|---|
+| 1 | CampusCanteen/CampusCanteen.Api/Features/PickupWindows/SetPickupWindowCapacity/SetPickupWindowCapacityEndpoint.cs:17 | Major | Error handling | The endpoint declares `NotFound`, but no operation ever deletes a `PickupWindow`, so `UpdateAsync` cannot return `PickupWindow.NotFound` after a successful `GetByStartAsync`; the 404 branch is dead and advertises a false contract. | Drop `NotFound` from this union and from `ToOkWithValidationAndConflictResult`, and add a `cqrs` skill rule that unions follow the operations that actually exist for the resource. |
+| 2 | CampusCanteen/CampusCanteen.Api/Infrastructure/Persistence/Configurations/PickupWindowConfiguration.cs:25 | Major | Domain invariants | The unique shadow column `StartsAtUtcTicks` is filled only in `EfPickupWindowRepository.AddAsync`, so any other insert of a `PickupWindow` stores 0, which breaks lookups and collides on the unique index; `IntegrationTestData.cs:64` already has to copy this step by hand. | Fill the column centrally (for example in a `CampusCanteenDbContext.SaveChangesAsync` override for added `PickupWindow` entries), and state that rule in the `efcore-sqlite-repositories` skill. |
+| 3 | CampusCanteen/CampusCanteen.Api/Infrastructure/Repositories/EfPickupWindowRepository.cs:46 | Major | Test quality | The `UNIQUE` race branch that maps to `PickupWindow.DuplicateStart` has no test at any level, unlike `EfDailyMenuRepositoryTests` for menus. | Generate `Infrastructure/EfPickupWindowRepositoryTests.cs` with `SqliteTestDatabase` and two contexts inserting the same start instant. |
+| 4 | CampusCanteen/CampusCanteen.Api/Infrastructure/Repositories/EfPickupWindowRepository.cs:114 | Major | Test quality | The `DbUpdateConcurrencyException` branch, which protects `Version` when two writers change the same window, is never tested, so a missing `IsConcurrencyToken` would go unnoticed. | In the same repository test class, load the window in two contexts, save a change in one, and assert `PickupWindow.ConcurrencyConflict` and unchanged stored state for the other. |
+| 5 | CampusCanteen/CampusCanteen.Api.Tests/Domain/Orders/OrderTests.cs:152 | Minor | Naming | `Given_PickupEndingAfterMidnight_...` now uses a 23:45 window that ends exactly at 00:00, so the name no longer describes the state being tested. | Rename to `Given_PickupEndingAtMidnight_When_CreatingOrder_Then_ReturnsValidationError` when the test is regenerated. |
+
 ## Repo-ul colegului
 
 Încă nerulat.

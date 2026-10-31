@@ -38,6 +38,21 @@ public static class ResultHttpMapper
         };
     }
 
+    public static Results<Ok<TResponse>, NotFound, BadRequest<string>, Conflict<string>> ToOkWithValidationAndConflictResult<TResponse>(
+        Result<TResponse> result)
+    {
+        if (result.IsSuccess)
+            return TypedResults.Ok(result.Value);
+
+        return result.Error.Type switch
+        {
+            ErrorType.NotFound => TypedResults.NotFound(),
+            ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
+            ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
+            _ => throw UnexpectedError(result.Error)
+        };
+    }
+
     public static Results<Created<TResponse>, BadRequest<string>, Conflict<string>> ToCreateResult<TResponse>(
         Result<TResponse> result,
         string locationUri)
