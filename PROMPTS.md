@@ -1584,3 +1584,37 @@ Disparut: testul vechi care astepta 400 la conflict. Ramase neschimbate cele 10 
 reverificate). La randul despre `Features/DeleteEndpointsTests.cs` s-a adaugat "Same issue in 9 more places",
 cum cere regula 4 a skill-ului, iar fix-ul nu mai trimite la finding-ul Critical disparut.
 Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari locale ulterioare: inca nerulate.
+
+## 2026-10-31 - Persoana 4: listarea comenzilor si sumarul portiilor
+
+- Solicitare: implementarea numai a primelor doua subtask-uri pentru bucatarie:
+  listarea comenzilor unui interval si sumarul portiilor pe preparat.
+- Baza: `5c1b4a21abaa250870cdf0d6f35fc7979b61b81a`, branch `feature/kitchen-orders`.
+- Utilizatorul a autorizat explicit implementarea directa de catre Codex pentru
+  tema noua. Codul si testele acestei etape sunt scrise de Codex, nu generate cu
+  Claude. Sunt respectate structura CQRS si conventiile existente; skill-urile
+  nu au fost modificate.
+- Utilizatorul a confirmat ca persistenta Order/OrderLine a Persoanei 1 este inca
+  in lucru si a cerut limitarea la partea independenta. Nu au fost adaugate tabele,
+  configuratii EF, migrari, salvare de comenzi, rezervari sau tranzactii.
+- Sunt adaugate GetKitchenOrders si GetKitchenPortionsSummary: queries, handlers,
+  DTO-uri, endpointuri, DI conditionat de prezenta sursei comenzilor si un contract
+  read-only IOrderReadRepository pentru integrarea ulterioara.
+- Rute principale: GET /api/v1/kitchen/orders?startsAt=... si
+  GET /api/v1/kitchen/orders/summary?startsAt=..., plus aliasurile legacy.
+- Lista include toate statusurile si detaliile preparatelor (nume, cantitate,
+  ingrediente, alergeni). Sumarul exclude Cancelled si include Placed, PickedUp,
+  NoShow; grupeaza dupa MenuItemId si insumeaza cantitatile, inclusiv intre meniuri.
+- Fara implementarea IOrderReadRepository, rutele raspund explicit 503 ProblemDetails,
+  nu cu liste goale. Conectarea la SQLite pentru comenzi ramane dependenta de
+  persistenta aflata in lucru; nu este declarata finalizata integrarea cu date reale.
+- Verificare de baza in copie izolata: 335 teste trecute, 0 esuate.
+- Verificare dupa implementare in copie izolata: compilare reusita, 369 teste
+  trecute (34 noi), 0 esuate, 0 ignorate. Sunt acoperite intervale goale/inexistente,
+  detalii de pregatire, agregari, statusuri, anulari, referinte lipsa, anularea
+  cererii, aliasuri v1/legacy, 400/404/409/503 si lipsa modificarilor de stoc.
+- Testele HTTP folosesc SQLite real pentru preparate, meniuri si intervale, dar
+  un fake al contractului comenzilor. Ele nu certifica persistenta Order/OrderLine.
+- Detalii de integrare si limite: docs/kitchen-orders.md.
+- Nu au fost implementate operatiile MarkPickedUp/MarkNoShow sau task-urile colegilor.
+  Nu s-au facut commit, push, pull request sau modificari in Trello.
