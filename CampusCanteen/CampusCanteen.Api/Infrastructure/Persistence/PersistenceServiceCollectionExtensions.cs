@@ -1,5 +1,6 @@
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +19,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddDbContext<CampusCanteenDbContext>(configureOptions);
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
         services.AddScoped<IDailyMenuRepository, EfDailyMenuRepository>();
+        services.AddScoped<IPickupWindowRepository, EfPickupWindowRepository>();
 
         return services;
     }

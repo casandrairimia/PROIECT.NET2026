@@ -1,20 +1,20 @@
 ﻿---
 name: code-review
-description: Read-only code review of a .NET vertical-slice CQRS API and its tests. Use when asked to review, audit or check a repository (your own or a classmate's). Returns exactly one exit\ table of findings, each citing a real File:Line, sorted by severity, with a one-line summary first. Never edits files.
+description: Read-only code review of a .NET vertical-slice CQRS API and its tests. Use when asked to review, audit or check a repository (your own or a classmate's). Returns exactly one exit\ table of findings, each citing a real File:Line, sorted by severity, with a one-line summary first. Never edits code; the only file it writes is the review table in REVIEW.md.
 ---
 
 # Code review skill
 
-You review the code. You do **not** change it.
+You review the code. You do **not** change it. You record the review in `REVIEW.md`.
 
 ## Hard rules
 
-1. **Read-only.** Never create, edit, move or delete any file. Never run commands that modify the repo (no `dotnet format`, no `git commit`, no package installs). Reading files, searching, `dotnet build` and `dotnet test` are allowed; the `bin/`, `obj/` and `TestResults/` output they produce is not a change to the repo.
+1. **Read-only, except `REVIEW.md`.** Never create, edit, move or delete any other file: no production code, tests, skills or `PROMPTS.md`. The only write allowed is the review section in `REVIEW.md` at the repository root, as described in "Recording in REVIEW.md". Never run commands that modify the repo (no `dotnet format`, no `git commit`, no package installs). Reading files, searching, `dotnet build` and `dotnet test` are allowed; the `bin/`, `obj/` and `TestResults/` output they produce is not a change to the repo.
 2. **Every finding cites a real location** as `relative/path/File.cs:Line`, using the path relative to the repository root and the 1-based line number of the offending code. Before writing a row, open the file and confirm that the line actually contains what you describe. If you cannot point to a specific line, do not report the finding.
 3. **No invented problems.** Report only what you have seen in the code: a violation of a rule listed below, or a real bug (wrong behavior you can explain from the code). File a bug under the closest of the six categories. Do not report style preferences, hypothetical future issues or personal conventions. When unsure, leave it out.
 4. **One problem per row.** If the same mistake appears in several places, write one row per location for up to 5 locations. If there are more, end the Problem cell of the 5th row with `Same issue in N more places, e.g. path/File.cs:Line.` Every row counts as one finding in the summary.
 5. **If nothing is found, say so.** Output the summary line with all counts at 0, the verification line and the sentence `No issues found.`. Do not output an empty table, and do not invent filler rows.
-6. **Output only the review.** No introduction, no closing remarks, no extra sections beyond the Output format.
+6. **Output only the review.** No introduction, no closing remarks, no extra sections beyond the Output format. After writing `REVIEW.md`, the chat output is the same review followed by one line: `Recorded in REVIEW.md, section <heading>.`
 7. **Respect the requested scope.** If the user limits the review (one skill's output, one folder, one feature, the branch diff), read what you need for context but report findings only inside that scope, and name the scope in the verification line.
 
 ## Review process
@@ -103,6 +103,29 @@ Then a blank line, then one table with exactly these columns in this order:
 - **Problem**: one sentence saying what is wrong and why it matters.
 - **Proposed fix**: one concrete, actionable sentence (what to change, where). Since code is generated from skills, the fix may name the skill rule that should be added or tightened.
 - Escape `|` inside cells as `\|`. Put identifiers in backticks.
+
+## Recording in REVIEW.md
+
+After building the review, write it to `REVIEW.md` at the repository root (next to `CLAUDE.md`).
+
+- If `REVIEW.md` does not exist, create it with the title `# Code review`, the line
+  `Tabelele de mai jos sunt produse de skill-ul `code-review` (`.claude/skills/code-review/SKILL.md`).`
+  and the two sections `## CampusCanteen (repo-ul nostru)` and `## Repo-ul colegului`.
+- Choose the section by what was reviewed:
+  - our repository, whole scope → `## CampusCanteen (repo-ul nostru)`;
+  - our repository, limited scope (one feature, one person's part, one skill's output) → a `###` subsection
+    under `## CampusCanteen (repo-ul nostru)`, named after the scope, for example
+    `### Persoana 3 — intervale și capacitate`;
+  - a classmate's repository → `## Repo-ul colegului`.
+- Replace only the content of the chosen section or subsection, up to the next heading of the same or a higher
+  level. If a `###` subsection with the same scope name exists, replace it; otherwise add it at the end of
+  `## CampusCanteen (repo-ul nostru)`, after the whole-repository table. Never change other sections,
+  subsections or the title.
+- The new content is, in this order: one context line (`Rulat pe <YYYY-MM-DD>, branch `<branch>`.`, plus the
+  previous counts of the same section when it already had a review, for example
+  `Rularea anterioară: 11 findings (Critical: 1, Major: 0, Minor: 10).`), a blank line, then exactly the
+  summary line, the verification line and the table (or `No issues found.`) from the Output format.
+- Write the same rows as in the chat output. Do not add rows, comments or fixes that are not in the review.
 
 ## Example output
 

@@ -151,7 +151,7 @@ public class OrderTests
     [Fact]
     public void Given_PickupEndingAfterMidnight_When_CreatingOrder_Then_ReturnsValidationError()
     {
-        var result = CreateOrderResult(window: CreateWindow(new DateTimeOffset(2026, 10, 21, 23, 50, 0, CampusOffset)));
+        var result = CreateOrderResult(window: CreateWindow(new DateTimeOffset(2026, 10, 21, 23, 45, 0, CampusOffset)));
 
         AssertValidationError(result, "Order.PickupDateMismatch");
     }
@@ -452,7 +452,7 @@ public class OrderTests
         CreateWindow(new DateTimeOffset(2026, 10, 21, 12, 0, 0, CampusOffset));
 
     private static PickupWindow CreateWindow(DateTimeOffset start) =>
-        PickupWindow.Create(start, start.AddMinutes(15)).Value;
+        PickupWindow.Create(start, start.AddMinutes(15), 10).Value;
 
     // Custom zone whose spring-forward transition skips 10:00-10:59 local time on 29 March.
     private static TimeZoneInfo CreateZoneSkippingTenOClockOnMarch29()
