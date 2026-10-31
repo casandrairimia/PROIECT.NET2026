@@ -2,6 +2,7 @@ using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Features.MenuItems;
 using CampusCanteen.Api.Features.PickupWindows;
+using CampusCanteen.Api.Features.KitchenOrders;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,7 @@ app.UseHttpsRedirection();
 app.MapMenuItemEndpoints();
 app.MapDailyMenuEndpoints();
 app.MapPickupWindowEndpoints();
+app.MapKitchenOrderEndpoints();
 
 var summaries = new[]
 {
