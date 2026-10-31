@@ -7,10 +7,10 @@ namespace CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 
 public static class GetMenuItemByIdEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapGet("/{id:guid}", Handle)
-            .WithName("GetMenuItemById")
+            .WithName($"{routeNamePrefix}GetMenuItemById")
             .WithSummary("Gets a menu item by ID");
     }
 
