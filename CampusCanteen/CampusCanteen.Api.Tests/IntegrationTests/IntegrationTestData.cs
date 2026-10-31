@@ -1,6 +1,8 @@
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Infrastructure.Persistence;
+using CampusCanteen.Api.Infrastructure.Persistence.Configurations;
 using CampusCanteen.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,4 +50,24 @@ internal static class IntegrationTestData
 
     public static Task<int> CountDailyMenuEntriesAsync(SqliteWebApplicationFactory factory) =>
         factory.CreateScopedService<CampusCanteenDbContext>().Set<DailyMenuEntry>().CountAsync();
+
+    public static async Task<PickupWindow> SeedPickupWindowAsync(
+        SqliteWebApplicationFactory factory, DateTimeOffset startsAt, int capacity, int bookings = 0)
+    {
+        var window = PickupWindow.Create(startsAt, startsAt.AddMinutes(15), capacity).Value;
+        for (var i = 0; i < bookings; i++)
+            window.Reserve();
+
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.PickupWindows.Add(window);
+        // The UTC shadow column is normally filled by EfPickupWindowRepository.AddAsync.
+        db.Entry(window).Property(PickupWindowConfiguration.StartsAtUtcTicks).CurrentValue = startsAt.UtcTicks;
+        await db.SaveChangesAsync();
+        return window;
+    }
+
+    public static Task<List<PickupWindow>> ReadPickupWindowsAsync(SqliteWebApplicationFactory factory) =>
+        factory.CreateScopedService<CampusCanteenDbContext>().PickupWindows
+            .AsNoTracking()
+            .ToListAsync();
 }
