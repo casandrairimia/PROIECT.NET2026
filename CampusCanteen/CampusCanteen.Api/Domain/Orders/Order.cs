@@ -4,7 +4,7 @@ namespace CampusCanteen.Api.Domain.Orders;
 
 public sealed class Order
 {
-    private readonly IReadOnlyList<OrderLine> _lines;
+    private readonly List<OrderLine> _lines = [];
 
     public Guid Id { get; private set; }
     public Guid StudentId { get; private set; }
@@ -12,11 +12,15 @@ public sealed class Order
     public DateOnly MenuDate { get; private set; }
     public DateTimeOffset PlacedAt { get; private set; }
     public DateTimeOffset CancellationDeadline { get; private set; }
-    public PickupWindow PickupWindow { get; private set; }
+    public PickupWindow PickupWindow { get; private set; } = null!;
     public OrderStatus Status { get; private set; }
     public decimal TotalPrice { get; private set; }
     public long Version { get; private set; }
-    public IReadOnlyList<OrderLine> Lines => _lines;
+    public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
+
+    private Order()
+    {
+    }
 
     public static Result<Order> Create(
         Guid studentId,
@@ -92,7 +96,7 @@ public sealed class Order
         DailyMenuId = dailyMenuId;
         MenuDate = menuDate;
         PickupWindow = pickupWindow;
-        _lines = lines;
+        _lines.AddRange(lines);
         PlacedAt = placedAt;
         CancellationDeadline = cancellationDeadline;
         TotalPrice = total;
