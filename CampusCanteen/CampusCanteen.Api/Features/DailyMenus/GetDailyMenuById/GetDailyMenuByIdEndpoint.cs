@@ -7,10 +7,10 @@ namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 
 public static class GetDailyMenuByIdEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapGet("/{id:guid}", Handle)
-            .WithName("GetDailyMenuById")
+            .WithName($"{routeNamePrefix}GetDailyMenuById")
             .WithSummary("Gets a daily menu by ID");
     }
 

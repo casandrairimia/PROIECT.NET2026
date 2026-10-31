@@ -8,10 +8,10 @@ namespace CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 
 public static class DeleteDailyMenuEndpoint
 {
-    public static void Map(RouteGroupBuilder group)
+    public static void Map(RouteGroupBuilder group, string routeNamePrefix)
     {
         group.MapDelete("/{id:guid}", Handle)
-            .WithName("DeleteDailyMenu")
+            .WithName($"{routeNamePrefix}DeleteDailyMenu")
             .WithSummary("Deletes a daily menu");
     }
 
