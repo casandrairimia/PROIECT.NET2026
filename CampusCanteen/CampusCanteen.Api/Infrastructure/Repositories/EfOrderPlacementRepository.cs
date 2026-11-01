@@ -1,0 +1,71 @@
+using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusCanteen.Api.Infrastructure.Repositories;
+
+public sealed class EfOrderPlacementRepository(CampusCanteenDbContext db)
+    : IOrderPlacementRepository
+{
+    public async Task<Result<bool>> SaveAsync(
+        Order order,
+        DailyMenu menu,
+        PickupWindow pickupWindow,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Keep the original versions loaded before reservations. Reattaching detached
+            // instances with fresh versions would allow stale stock to overwrite newer stock.
+            if (db.Entry(menu).State == EntityState.Detached
+                || db.Entry(pickupWindow).State == EntityState.Detached
+                || menu.Entries.Any(entry => db.Entry(entry).State == EntityState.Detached))
+            {
+                DiscardChanges();
+                return Result<bool>.Failure(Error.Validation(
+                    "Order.UntrackedReservations",
+                    "Load the menu and pickup window in the same unit of work before saving."));
+            }
+
+            // EF writes the new order, lines, stock and booking in one transaction.
+            // Version concurrency tokens on stock and window updates prevent overselling.
+            db.Orders.Add(order);
+            await db.SaveChangesAsync(cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.ConcurrencyConflict",
+                "Stock or pickup availability changed. Reload and try again."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.PersistenceConflict",
+                "The order conflicts with the current stored data. Reload and try again."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException { SqliteErrorCode: 5 or 6 })
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.DatabaseBusy", "Another order is being saved. Please try again."));
+        }
+        catch
+        {
+            DiscardChanges();
+            throw;
+        }
+    }
+
+    public void DiscardChanges() => db.ChangeTracker.Clear();
+}

@@ -4,7 +4,7 @@ namespace CampusCanteen.Api.Domain.Orders;
 
 public sealed class Order
 {
-    private readonly IReadOnlyList<OrderLine> _lines;
+    private readonly List<OrderLine> _lines = new();
 
     public Guid Id { get; private set; }
     public Guid StudentId { get; private set; }
@@ -16,7 +16,13 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public decimal TotalPrice { get; private set; }
     public long Version { get; private set; }
-    public IReadOnlyList<OrderLine> Lines => _lines;
+    public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
+
+    // EF Core materializes the persisted order and its relationships.
+    private Order()
+    {
+        PickupWindow = null!;
+    }
 
     public static Result<Order> Create(
         Guid studentId,
@@ -92,7 +98,7 @@ public sealed class Order
         DailyMenuId = dailyMenuId;
         MenuDate = menuDate;
         PickupWindow = pickupWindow;
-        _lines = lines;
+        _lines.AddRange(lines);
         PlacedAt = placedAt;
         CancellationDeadline = cancellationDeadline;
         TotalPrice = total;
