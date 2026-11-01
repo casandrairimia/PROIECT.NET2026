@@ -1,0 +1,145 @@
+﻿using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Domain.Orders;
+
+namespace CampusCanteen.Api.Features.Orders.PlaceOrder;
+
+public sealed class PlaceOrderHandler(
+    IDailyMenuRepository menuRepository,
+    IMenuItemRepository menuItemRepository,
+    IPickupWindowRepository pickupWindowRepository,
+    IOrderPlacementRepository orderPlacementRepository,
+    TimeProvider timeProvider,
+    TimeZoneInfo campusTimeZone)
+    : ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>
+{
+    public async Task<Result<PlaceOrderResponse>> HandleAsync(PlaceOrderCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (command.Lines is null)
+        {
+            return Result<PlaceOrderResponse>.Failure(Error.Validation("Order.EmptyLines",
+                "Comanda trebuie să conțină cel puțin un preparat."));
+        }
+        var menu = await menuRepository.GetByIdAsync(command.DailyMenuId, cancellationToken);
+        if (menu is null)
+        {
+            return Result<PlaceOrderResponse>.Failure(Error.NotFound("Order.MenuNotFound",
+                "Meniul nu există."));
+        }
+
+        var pickupWindow = await pickupWindowRepository.GetByStartAsync(
+            command.PickupStartsAt,
+            cancellationToken);
+
+        if (pickupWindow is null)
+        {
+            return Result<PlaceOrderResponse>.Failure(
+                Error.NotFound(
+                    "Order.PickupWindowNotFound",
+                    "Intervalul de ridicare nu există."));
+        }
+        if (pickupWindow.EndsAt != command.PickupEndsAt)
+        {
+            return Result<PlaceOrderResponse>.Failure(
+                Error.Validation(
+                    "Order.PickupWindowMismatch",
+                    "Ora de final nu corespunde intervalului ales."));
+        }
+        var lines = new List<OrderLine>();
+        foreach (var requestedLine in command.Lines)
+        {
+            if (requestedLine is null)
+            {
+                return Result<PlaceOrderResponse>.Failure(Error.Validation( "Order.NullLine",
+                    "Lista nu poate conține preparate nule."));
+            }
+
+            var entryResult = menu.GetEntry(
+                requestedLine.DailyMenuEntryId);
+
+            if (entryResult.IsFailure)
+            {
+                return Result<PlaceOrderResponse>.Failure(
+                    entryResult.Error);
+            }
+
+            var entry = entryResult.Value;
+
+            var menuItem = await menuItemRepository.GetByIdAsync(
+                entry.MenuItemId,
+                cancellationToken);
+            if (menuItem is null)
+            {
+                return Result<PlaceOrderResponse>.Failure(
+                    Error.NotFound(
+                        "Order.MenuItemNotFound",
+                        "Preparatul nu există."));
+            }
+            
+            var lineResult = OrderLine.Create(
+                entry.Id,
+                requestedLine.Quantity,
+                menuItem.Price);
+
+            if (lineResult.IsFailure)
+            {
+                return Result<PlaceOrderResponse>.Failure(
+                    lineResult.Error);
+            }
+            lines.Add(lineResult.Value);
+        }
+        var orderResult = Order.Create(
+            command.StudentId,
+            menu.Id,
+            menu.Date,
+            pickupWindow,
+            lines,
+            timeProvider,
+            campusTimeZone);
+        if (orderResult.IsFailure)
+        {
+            return Result<PlaceOrderResponse>.Failure(
+                orderResult.Error);
+        }
+
+        var order = orderResult.Value;
+
+        var committed = false;
+        try
+        {
+            foreach (var line in order.Lines)
+            {
+                var reservation = menu.ReservePortions(
+                    line.DailyMenuEntryId,
+                    line.Quantity);
+
+                if (reservation.IsFailure)
+                    return Result<PlaceOrderResponse>.Failure(reservation.Error);
+            }
+
+            var pickupReservation = pickupWindow.Reserve();
+            if (pickupReservation.IsFailure)
+                return Result<PlaceOrderResponse>.Failure(pickupReservation.Error);
+
+            var saved = await orderPlacementRepository.SaveAsync(
+                order, menu, pickupWindow, cancellationToken);
+
+            if (saved.IsFailure)
+                return Result<PlaceOrderResponse>.Failure(saved.Error);
+
+            committed = true;
+            return Result<PlaceOrderResponse>.Success(
+                new PlaceOrderResponse(order.Id));
+        }
+        finally
+        {
+            // A later failure must not leave earlier reservations pending in this scope.
+            if (!committed)
+                orderPlacementRepository.DiscardChanges();
+        }
+    }
+}

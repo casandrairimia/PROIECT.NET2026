@@ -12,6 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="Features\Orders\GetOrders\" />
       <Folder Include="Infrastructure\Repositories\" />
     </ItemGroup>
 
