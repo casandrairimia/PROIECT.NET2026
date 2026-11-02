@@ -14,9 +14,11 @@ internal sealed class SqliteWebApplicationFactory : WebApplicationFactory<Progra
         $"Data Source=campuscanteen-tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
     private readonly SqliteConnection _keepAlive;
     private readonly List<IServiceScope> _scopes = [];
+    private readonly TimeProvider? _timeProvider;
 
-    public SqliteWebApplicationFactory()
+    public SqliteWebApplicationFactory(TimeProvider? timeProvider = null)
     {
+        _timeProvider = timeProvider;
         _keepAlive = new SqliteConnection(_connectionString);
         _keepAlive.Open();
     }
@@ -29,10 +31,14 @@ internal sealed class SqliteWebApplicationFactory : WebApplicationFactory<Progra
         return scope.ServiceProvider.GetRequiredService<T>();
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting(
             $"ConnectionStrings:{PersistenceServiceCollectionExtensions.ConnectionStringName}",
             _connectionString);
+        if (_timeProvider is not null)
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(_timeProvider));
+    }
 
     protected override void Dispose(bool disposing)
     {

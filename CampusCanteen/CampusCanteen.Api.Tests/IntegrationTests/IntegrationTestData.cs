@@ -12,6 +12,61 @@ internal sealed record ValidationProblemBody(int Status, Dictionary<string, stri
 
 internal static class IntegrationTestData
 {
+    public static readonly DateTimeOffset OrderNow = new(2026, 11, 3, 7, 0, 0, TimeSpan.Zero);
+    public sealed record OrderSeed(Guid StudentId, Guid MenuId, Guid EntryId, DateTimeOffset Pickup);
+
+    public static async Task<OrderSeed> SeedOrderingDataAsync(
+        SqliteWebApplicationFactory factory, int stock = 5, int capacity = 5,
+        bool published = true, int bookings = 0, int minute = 0)
+    {
+        var item = await SeedMenuItemAsync(factory);
+        var menu = await SeedDailyMenuAsync(factory, new DateOnly(2026, 11, 3), (item.Id, stock));
+        if (published)
+        {
+            var db = factory.CreateScopedService<CampusCanteenDbContext>();
+            var tracked = await db.DailyMenus.Include(m => m.Entries).SingleAsync(m => m.Id == menu.Id);
+            tracked.Publish();
+            await db.SaveChangesAsync();
+        }
+        var pickup = OrderNow.AddHours(3).AddMinutes(minute);
+        await SeedPickupWindowAsync(factory, pickup, capacity, bookings);
+        return new(Guid.NewGuid(), menu.Id, menu.Entries.Single().Id, pickup);
+    }
+
+    public static async Task<Order> SeedOrderAsync(SqliteWebApplicationFactory factory,
+        OrderSeed seed, DateTimeOffset? placedAt = null, OrderStatus status = OrderStatus.Placed)
+    {
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        var menu = await db.DailyMenus.Include(m => m.Entries).SingleAsync(m => m.Id == seed.MenuId);
+        var window = await db.PickupWindows.SingleAsync(w => w.StartsAt == seed.Pickup);
+        var clock = new Fakes.ManualTimeProvider(placedAt ?? OrderNow);
+        var order = Order.Create(seed.StudentId, menu.Id, menu.Date, window,
+            [OrderLine.Create(seed.EntryId, 2, 12.50m).Value], clock,
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest")).Value;
+        menu.ReservePortions(seed.EntryId, 2);
+        window.Reserve();
+        if (status == OrderStatus.Cancelled)
+        {
+            order.Cancel(clock);
+            menu.ReleasePortions(seed.EntryId, 2);
+            window.Release();
+        }
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        return order;
+    }
+
+    public static async Task<object> ReadOrderStateAsync(SqliteWebApplicationFactory factory)
+    {
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        return new
+        {
+            Orders = await db.Orders.AsNoTracking().Include(o => o.Lines).Include(o => o.PickupWindow).ToListAsync(),
+            Menus = await db.DailyMenus.AsNoTracking().Include(m => m.Entries).ToListAsync(),
+            Windows = await db.PickupWindows.AsNoTracking().ToListAsync()
+        };
+    }
+
     public static readonly TimeOnly Cutoff = new(10, 0);
 
     public static async Task<MenuItem> SeedMenuItemAsync(

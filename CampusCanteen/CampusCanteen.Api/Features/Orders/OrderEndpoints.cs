@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Features.Orders.CancelOrder;
 using CampusCanteen.Api.Features.Orders.GetOrders;
 using CampusCanteen.Api.Features.Orders.PlaceOrder;
 
@@ -20,6 +21,7 @@ public static class OrderEndpoints
         PlaceOrderEndpoint.Map(group, routeNamePrefix);
         GetOrderEndpoint.Map(group, routeNamePrefix);
         GetOrdersEndpoint.Map(group, routeNamePrefix);
+        CancelOrderEndpoint.Map(group, routeNamePrefix);
 
     }
 }
