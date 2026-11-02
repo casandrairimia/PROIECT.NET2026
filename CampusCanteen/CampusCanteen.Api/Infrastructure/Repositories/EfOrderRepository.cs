@@ -95,7 +95,7 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         var orders = await query
             .Include(order => order.Lines)
             .Include(order => order.PickupWindow)
-            .OrderByDescending(order => order.PlacedAt.UtcTicks)
+            .OrderByDescending(order => order.PlacedAt)
             .ThenByDescending(order => order.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -105,4 +105,51 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
     }
 
     public void DiscardChanges() => db.ChangeTracker.Clear();
+
+    public async Task<Result<Order?>> GetByIdForUpdateAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await db.Orders
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .SingleOrDefaultAsync(
+                order => order.Id == orderId,
+                cancellationToken);
+
+        return Result<Order?>.Success(order);
+    }
+
+    public async Task<Result<bool>> SaveChangesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            DiscardChanges();
+
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.ConcurrencyConflict",
+                "Datele comenzii sau stocul s-au modificat. Reîncearcă."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException
+                { SqliteErrorCode: 5 or 6 or 19 })
+        {
+            DiscardChanges();
+
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.PersistenceConflict",
+                "Modificările nu au putut fi salvate. Reîncearcă."));
+        }
+        catch
+        {
+            DiscardChanges();
+            throw;
+        }
+    }
 }

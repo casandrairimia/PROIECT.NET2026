@@ -16,7 +16,11 @@ public interface IOrderRepository
     Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
         Guid studentId, OrderStatus? status, int page, int pageSize,
         CancellationToken cancellationToken = default);
-
+    Task<Result<Order?>> GetByIdForUpdateAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default);
+    Task<Result<bool>> SaveChangesAsync(
+        CancellationToken cancellationToken = default);
     
     // Abandons unsaved reservations when any step of placement fails.
     void DiscardChanges();
