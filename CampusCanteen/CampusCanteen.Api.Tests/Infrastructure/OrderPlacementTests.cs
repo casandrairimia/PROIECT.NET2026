@@ -119,9 +119,9 @@ public sealed class OrderPlacementTests : IDisposable
         }
         var secondState = await LoadAndReserveAsync(secondDb, second.MenuId, otherStart);
 
-        Assert.True((await new EfOrderPlacementRepository(firstDb).SaveAsync(
+        Assert.True((await new EfOrderRepository(firstDb).SaveAsync(
             firstState.Order, firstState.Menu, firstState.Window)).IsSuccess);
-        var failed = await new EfOrderPlacementRepository(secondDb).SaveAsync(
+        var failed = await new EfOrderRepository(secondDb).SaveAsync(
             secondState.Order, secondState.Menu, secondState.Window);
 
         Assert.True(failed.IsFailure);
@@ -145,7 +145,7 @@ public sealed class OrderPlacementTests : IDisposable
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new EfOrderPlacementRepository(db).SaveAsync(
+            new EfOrderRepository(db).SaveAsync(
                 state.Order, state.Menu, state.Window, cancellation.Token));
         Assert.Empty(db.ChangeTracker.Entries());
         await db.SaveChangesAsync();
@@ -154,7 +154,7 @@ public sealed class OrderPlacementTests : IDisposable
 
     private static PlaceOrderHandler Handler(CampusCanteenDbContext db, DateTimeOffset? now = null) =>
         new(new EfDailyMenuRepository(db), new EfMenuItemRepository(db),
-            new EfPickupWindowRepository(db), new EfOrderPlacementRepository(db),
+            new EfPickupWindowRepository(db), new EfOrderRepository(db),
             new ManualTimeProvider(now ?? Now), Zone);
 
     private static PlaceOrderCommand Command(Seed seed) =>
