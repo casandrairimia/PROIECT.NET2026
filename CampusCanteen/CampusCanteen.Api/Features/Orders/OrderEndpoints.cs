@@ -19,6 +19,7 @@ public static class OrderEndpoints
     {
         PlaceOrderEndpoint.Map(group, routeNamePrefix);
         GetOrderEndpoint.Map(group, routeNamePrefix);
+        GetOrdersEndpoint.Map(group, routeNamePrefix);
 
     }
 }

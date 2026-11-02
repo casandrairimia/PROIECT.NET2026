@@ -79,5 +79,30 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
                 cancellationToken);
     }
 
+    public async Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
+        Guid studentId, OrderStatus? status, int page, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = db.Orders
+            .AsNoTracking()
+            .Where(order => order.StudentId == studentId);
+
+        if (status.HasValue)
+            query = query.Where(order => order.Status == status.Value);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var orders = await query
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .OrderByDescending(order => order.PlacedAt.UtcTicks)
+            .ThenByDescending(order => order.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        
+        return Result<(IReadOnlyList<Order> Orders, int TotalCount)>.Success((orders, totalCount));
+    }
+
     public void DiscardChanges() => db.ChangeTracker.Clear();
 }
