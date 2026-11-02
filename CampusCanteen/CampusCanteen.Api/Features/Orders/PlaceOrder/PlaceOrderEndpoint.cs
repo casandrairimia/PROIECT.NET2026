@@ -11,7 +11,8 @@ public static class PlaceOrderEndpoint
     {
         group.MapPost("/", Handle)
             .WithName($"{routeNamePrefix}PlaceOrder")
-            .WithSummary("Places a student order");
+            .WithSummary("Places a student order")
+            .WithOpenApi();
     }
 
     private static async Task<Results<Created<PlaceOrderResponse>, BadRequest<string>, NotFound<string>, Conflict<string>>> Handle(

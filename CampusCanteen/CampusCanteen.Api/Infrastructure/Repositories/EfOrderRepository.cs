@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Infrastructure.Repositories;
 
-public sealed class EfOrderPlacementRepository(CampusCanteenDbContext db)
-    : IOrderPlacementRepository
+public sealed class EfOrderRepository(CampusCanteenDbContext db)
+    : IOrderRepository
 {
     public async Task<Result<bool>> SaveAsync(
         Order order,
@@ -65,6 +65,18 @@ public sealed class EfOrderPlacementRepository(CampusCanteenDbContext db)
             DiscardChanges();
             throw;
         }
+    }
+
+    public async Task<Result<Order?>> GetByIdAsync(Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.Orders
+            .AsNoTracking()
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .SingleOrDefaultAsync(
+                order => order.Id == orderId,
+                cancellationToken);
     }
 
     public void DiscardChanges() => db.ChangeTracker.Clear();

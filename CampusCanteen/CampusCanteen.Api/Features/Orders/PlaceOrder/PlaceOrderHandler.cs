@@ -10,7 +10,7 @@ public sealed class PlaceOrderHandler(
     IDailyMenuRepository menuRepository,
     IMenuItemRepository menuItemRepository,
     IPickupWindowRepository pickupWindowRepository,
-    IOrderPlacementRepository orderPlacementRepository,
+    IOrderRepository orderRepository,
     TimeProvider timeProvider,
     TimeZoneInfo campusTimeZone)
     : ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>
@@ -125,7 +125,7 @@ public sealed class PlaceOrderHandler(
             if (pickupReservation.IsFailure)
                 return Result<PlaceOrderResponse>.Failure(pickupReservation.Error);
 
-            var saved = await orderPlacementRepository.SaveAsync(
+            var saved = await orderRepository.SaveAsync(
                 order, menu, pickupWindow, cancellationToken);
 
             if (saved.IsFailure)
@@ -139,7 +139,7 @@ public sealed class PlaceOrderHandler(
         {
             // A later failure must not leave earlier reservations pending in this scope.
             if (!committed)
-                orderPlacementRepository.DiscardChanges();
+                orderRepository.DiscardChanges();
         }
     }
 }
