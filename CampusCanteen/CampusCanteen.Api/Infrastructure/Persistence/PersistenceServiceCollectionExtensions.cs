@@ -20,7 +20,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
         services.AddScoped<IDailyMenuRepository, EfDailyMenuRepository>();
         services.AddScoped<IPickupWindowRepository, EfPickupWindowRepository>();
-
+        services.AddScoped<IOrderRepository, EfOrderRepository>();
         return services;
     }
 

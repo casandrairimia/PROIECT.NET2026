@@ -1,0 +1,155 @@
+using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusCanteen.Api.Infrastructure.Repositories;
+
+public sealed class EfOrderRepository(CampusCanteenDbContext db)
+    : IOrderRepository
+{
+    public async Task<Result<bool>> SaveAsync(
+        Order order,
+        DailyMenu menu,
+        PickupWindow pickupWindow,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Keep the original versions loaded before reservations. Reattaching detached
+            // instances with fresh versions would allow stale stock to overwrite newer stock.
+            if (db.Entry(menu).State == EntityState.Detached
+                || db.Entry(pickupWindow).State == EntityState.Detached
+                || menu.Entries.Any(entry => db.Entry(entry).State == EntityState.Detached))
+            {
+                DiscardChanges();
+                return Result<bool>.Failure(Error.Validation(
+                    "Order.UntrackedReservations",
+                    "Load the menu and pickup window in the same unit of work before saving."));
+            }
+
+            // EF writes the new order, lines, stock and booking in one transaction.
+            // Version concurrency tokens on stock and window updates prevent overselling.
+            db.Orders.Add(order);
+            await db.SaveChangesAsync(cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.ConcurrencyConflict",
+                "Stock or pickup availability changed. Reload and try again."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.PersistenceConflict",
+                "The order conflicts with the current stored data. Reload and try again."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException { SqliteErrorCode: 5 or 6 })
+        {
+            DiscardChanges();
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.DatabaseBusy", "Another order is being saved. Please try again."));
+        }
+        catch
+        {
+            DiscardChanges();
+            throw;
+        }
+    }
+
+    public async Task<Result<Order?>> GetByIdAsync(Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.Orders
+            .AsNoTracking()
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .SingleOrDefaultAsync(
+                order => order.Id == orderId,
+                cancellationToken);
+    }
+
+    public async Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
+        Guid studentId, OrderStatus? status, int page, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = db.Orders
+            .AsNoTracking()
+            .Where(order => order.StudentId == studentId);
+
+        if (status.HasValue)
+            query = query.Where(order => order.Status == status.Value);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var orders = await query
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .OrderByDescending(order => order.PlacedAt)
+            .ThenByDescending(order => order.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        
+        return Result<(IReadOnlyList<Order> Orders, int TotalCount)>.Success((orders, totalCount));
+    }
+
+    public void DiscardChanges() => db.ChangeTracker.Clear();
+
+    public async Task<Result<Order?>> GetByIdForUpdateAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await db.Orders
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow)
+            .SingleOrDefaultAsync(
+                order => order.Id == orderId,
+                cancellationToken);
+
+        return Result<Order?>.Success(order);
+    }
+
+    public async Task<Result<bool>> SaveChangesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            DiscardChanges();
+
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.ConcurrencyConflict",
+                "Datele comenzii sau stocul s-au modificat. Reîncearcă."));
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException
+                { SqliteErrorCode: 5 or 6 or 19 })
+        {
+            DiscardChanges();
+
+            return Result<bool>.Failure(Error.Conflict(
+                "Order.PersistenceConflict",
+                "Modificările nu au putut fi salvate. Reîncearcă."));
+        }
+        catch
+        {
+            DiscardChanges();
+            throw;
+        }
+    }
+}
