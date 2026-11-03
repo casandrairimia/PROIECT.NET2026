@@ -13,6 +13,15 @@ public class DailyMenu
 
     public IReadOnlyList<DailyMenuEntry> Entries => _entries.AsReadOnly();
 
+    public Result<DailyMenuEntry> GetEntry(Guid entryId)
+    {
+        var entry = _entries.FirstOrDefault(entry => entry.Id == entryId);
+        return entry is null
+            ? Result<DailyMenuEntry>.Failure(
+                Error.NotFound("DailyMenu.EntryNotFound", "Entry not found in the daily menu."))
+            : Result<DailyMenuEntry>.Success(entry);
+    }
+
     public static Result<DailyMenu> Create(DateOnly date, TimeOnly orderCutoff)
     {
         if (date == default)

@@ -20,21 +20,13 @@ namespace CampusCanteen.Api.Tests.IntegrationTests.KitchenOrders;
 
 internal static class KitchenOrderHttpTestData
 {
-    // Only the unfinished orders storage is replaced. Menus, dishes and windows use real SQLite.
+    // Focused HTTP tests replace orders; KitchenSqliteEndpointTests verifies the real storage.
     public static WebApplicationFactory<Program> WithOrders(
         SqliteWebApplicationFactory parent, FakeOrderReadRepository reader) =>
         parent.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IOrderReadRepository>(reader);
             services.AddCqrsHandlers();
-        }));
-
-    public static WebApplicationFactory<Program> WithoutOrderUpdates(SqliteWebApplicationFactory parent) =>
-        parent.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<IOrderRepository>();
-            services.RemoveAll<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>>();
-            services.RemoveAll<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>>();
         }));
 
     public static WebApplicationFactory<Program> WithOrderUpdates(

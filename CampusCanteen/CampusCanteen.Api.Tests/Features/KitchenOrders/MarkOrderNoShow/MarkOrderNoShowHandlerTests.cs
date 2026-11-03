@@ -151,4 +151,21 @@ public class MarkOrderNoShowHandlerTests
         order.Status.Should().Be(OrderStatus.NoShow);
         order.Version.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Given_ReadFailure_When_Handling_Then_PropagatesErrorWithoutChangingOrder()
+    {
+        var menu = KitchenOrderTestData.CreateMenu(KitchenOrderTestData.CreateItem());
+        var window = KitchenOrderTestData.CreateWindow();
+        var order = KitchenOrderTestData.CreateOrder(menu, window);
+        var error = Error.Conflict("Order.ReadConflict", "Read rejected.");
+        var repository = new FakeOrderRepository(order) { ReadFailure = error };
+        var handler = new MarkOrderNoShowHandler(repository, new ManualTimeProvider(window.EndsAt));
+
+        var result = await handler.HandleAsync(new MarkOrderNoShowCommand(order.Id));
+
+        result.Error.Should().Be(error);
+        order.Status.Should().Be(OrderStatus.Placed);
+        order.Version.Should().Be(0);
+    }
 }

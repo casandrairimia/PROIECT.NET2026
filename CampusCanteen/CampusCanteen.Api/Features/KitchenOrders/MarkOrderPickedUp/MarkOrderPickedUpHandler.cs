@@ -14,7 +14,10 @@ public sealed class MarkOrderPickedUpHandler(IOrderRepository repository)
         if (command.Id == Guid.Empty)
             return Result<bool>.Failure(Error.Validation("Order.EmptyId", "Order ID cannot be empty."));
 
-        var order = await repository.GetByIdAsync(command.Id, cancellationToken);
+        var loaded = await repository.GetByIdForUpdateAsync(command.Id, cancellationToken);
+        if (loaded.IsFailure)
+            return Result<bool>.Failure(loaded.Error);
+        var order = loaded.Value;
         if (order is null)
             return Result<bool>.Failure(Error.NotFound("Order.NotFound", "Order not found."));
 
@@ -22,6 +25,6 @@ public sealed class MarkOrderPickedUpHandler(IOrderRepository repository)
         if (changed.IsFailure)
             return changed;
 
-        return await repository.UpdateAsync(order, cancellationToken);
+        return await repository.SaveChangesAsync(cancellationToken);
     }
 }
