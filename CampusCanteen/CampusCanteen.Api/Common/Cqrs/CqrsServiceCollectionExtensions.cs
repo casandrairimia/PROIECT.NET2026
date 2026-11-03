@@ -10,8 +10,18 @@ using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
+using CampusCanteen.Api.Features.Orders.CancelOrder;
+using CampusCanteen.Api.Features.Orders.GetOrders;
+using CampusCanteen.Api.Features.Orders.PlaceOrder;
 using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
+
+using CampusCanteen.Api.Common.KitchenOrders;
+using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
+using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
 namespace CampusCanteen.Api.Common.Cqrs;
 
@@ -30,10 +40,30 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>>, GetDailyMenusHandler>();
         services.AddScoped<ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>>, UpdateDailyMenuHandler>();
         services.AddScoped<ICommandHandler<DeleteDailyMenuCommand, Result<bool>>, DeleteDailyMenuHandler>();
+        
+        services.AddScoped<ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>, PlaceOrderHandler>();
+        services.AddScoped<IQueryHandler<GetOrderQuery, Result<GetOrderResponse>>, GetOrderHandler>();
+        services.AddScoped<IQueryHandler<GetOrdersQuery, Result<GetOrdersResponse>>, GetOrdersHandler>();
+        services.AddScoped<ICommandHandler<CancelOrderCommand, Result<CancelOrderResponse>>, CancelOrderHandler>();
 
         services.AddScoped<ICommandHandler<SetPickupWindowCapacityCommand, Result<SetPickupWindowCapacityResponse>>, SetPickupWindowCapacityHandler>();
         services.AddScoped<IQueryHandler<GetAvailablePickupWindowsQuery, Result<GetAvailablePickupWindowsListResponse>>, GetAvailablePickupWindowsHandler>();
 
+        // The orders task supplies the read repository before CQRS registration.
+        if (services.Any(service => service.ServiceType == typeof(IOrderReadRepository)))
+        {
+            services.AddScoped<KitchenOrderMenuLookup>();
+            services.AddScoped<IQueryHandler<GetKitchenOrdersQuery, Result<GetKitchenOrdersResponse>>, GetKitchenOrdersHandler>();
+            services.AddScoped<IQueryHandler<GetKitchenPortionsSummaryQuery, Result<GetKitchenPortionsSummaryResponse>>, GetKitchenPortionsSummaryHandler>();
+        }
+
+        if (services.Any(service => service.ServiceType == typeof(IOrderRepository)))
+        {
+            services.AddScoped<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>, MarkOrderPickedUpHandler>();
+            services.AddScoped<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>, MarkOrderNoShowHandler>();
+        }
+
+        
         return services;
     }
 }

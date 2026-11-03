@@ -68,6 +68,22 @@ public static class ResultHttpMapper
         };
     }
 
+    public static Results<Created<TResponse>, BadRequest<string>, NotFound<string>, Conflict<string>> ToCreateWithNotFoundResult<TResponse>(
+        Result<TResponse> result,
+        string locationUri)
+    {
+        if (result.IsSuccess)
+            return TypedResults.Created(locationUri, result.Value);
+
+        return result.Error.Type switch
+        {
+            ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
+            ErrorType.NotFound => TypedResults.NotFound(result.Error.Message),
+            ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
+            _ => throw UnexpectedError(result.Error)
+        };
+    }
+
     public static Results<Ok<TResponse>, NotFound, ValidationProblem, Conflict<string>> ToUpdateDailyMenuResult<TResponse>(
         Result<TResponse> result)
     {
@@ -103,6 +119,21 @@ public static class ResultHttpMapper
         {
             ErrorType.NotFound => TypedResults.NotFound(createErrorResponse(result.Error.Message)),
             ErrorType.Conflict => TypedResults.Conflict(createErrorResponse(result.Error.Message)),
+            _ => throw UnexpectedError(result.Error)
+        };
+    }
+
+    public static Results<NoContent, NotFound, BadRequest<string>, Conflict<string>> ToNoContentWithValidationAndConflictResult(
+        Result<bool> result)
+    {
+        if (result.IsSuccess)
+            return TypedResults.NoContent();
+
+        return result.Error.Type switch
+        {
+            ErrorType.NotFound => TypedResults.NotFound(),
+            ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
+            ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
             _ => throw UnexpectedError(result.Error)
         };
     }
