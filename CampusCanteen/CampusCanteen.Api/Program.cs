@@ -1,6 +1,7 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Features.MenuItems;
+using CampusCanteen.Api.Features.Orders;
 using CampusCanteen.Api.Features.PickupWindows;
 using CampusCanteen.Api.Features.KitchenOrders;
 using CampusCanteen.Api.Infrastructure.Persistence;
@@ -15,6 +16,8 @@ builder.Services.AddSqlitePersistence(options => options.UseSqlite(
     ?? throw new InvalidOperationException(
         $"Connection string '{PersistenceServiceCollectionExtensions.ConnectionStringName}' is not configured.")));
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<TimeZoneInfo>(
+    TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
 builder.Services.AddCqrsHandlers();
 
 var app = builder.Build();
@@ -34,6 +37,7 @@ app.MapMenuItemEndpoints();
 app.MapDailyMenuEndpoints();
 app.MapPickupWindowEndpoints();
 app.MapKitchenOrderEndpoints();
+app.MapOrderEndpoints();
 
 var summaries = new[]
 {

@@ -1,4 +1,5 @@
 using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.Orders;
 
 namespace CampusCanteen.Api.Tests.Fakes;
@@ -7,6 +8,7 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
 {
     private readonly Dictionary<Guid, Order> _orders = orders.ToDictionary(order => order.Id);
     public Error? UpdateFailure { get; init; }
+    public Error? ReadFailure { get; init; }
     public IReadOnlyList<Order> Orders => Array.AsReadOnly(_orders.Values.ToArray());
 
     public Task<Result<bool>> AddAsync(Order order, CancellationToken cancellationToken = default)
@@ -17,34 +19,35 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
             : Result<bool>.Failure(Error.Conflict("Order.DuplicateId", "Order with this ID already exists.")));
     }
 
-    public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task<Result<Order?>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_orders.GetValueOrDefault(id));
+        return Task.FromResult(ReadFailure is null
+            ? Result<Order?>.Success(_orders.GetValueOrDefault(id))
+            : Result<Order?>.Failure(ReadFailure));
     }
 
-    public Task<IReadOnlyList<Order>> GetByStudentIdAsync(Guid studentId, CancellationToken cancellationToken = default)
+    public Task<Result<Order?>> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+        GetByIdAsync(id, cancellationToken);
+
+    public Task<Result<bool>> SaveAsync(Order order, DailyMenu menu, PickupWindow window,
+        CancellationToken cancellationToken = default) => AddAsync(order, cancellationToken);
+
+    public Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
+        Guid studentId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<Order>>(
-            Array.AsReadOnly(_orders.Values.Where(order => order.StudentId == studentId).ToArray()));
+        var matches = _orders.Values.Where(order => order.StudentId == studentId &&
+            (!status.HasValue || order.Status == status.Value)).ToArray();
+        IReadOnlyList<Order> items = Array.AsReadOnly(matches.Skip((page - 1) * pageSize).Take(pageSize).ToArray());
+        return Task.FromResult(Result<(IReadOnlyList<Order>, int)>.Success((items, matches.Length)));
     }
 
-    public Task<IReadOnlyList<Order>> GetByPickupWindowIdAsync(Guid pickupWindowId, CancellationToken cancellationToken = default)
+    public Task<Result<bool>> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<Order>>(
-            Array.AsReadOnly(_orders.Values.Where(order => order.PickupWindow.Id == pickupWindowId).ToArray()));
+        return Task.FromResult(UpdateFailure is null ? Result<bool>.Success(true) : Result<bool>.Failure(UpdateFailure));
     }
 
-    public Task<Result<bool>> UpdateAsync(Order order, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (UpdateFailure is not null)
-            return Task.FromResult(Result<bool>.Failure(UpdateFailure));
-        if (!_orders.ContainsKey(order.Id))
-            return Task.FromResult(Result<bool>.Failure(Error.NotFound("Order.NotFound", "Order not found.")));
-        _orders[order.Id] = order;
-        return Task.FromResult(Result<bool>.Success(true));
-    }
+    public void DiscardChanges() { }
 }

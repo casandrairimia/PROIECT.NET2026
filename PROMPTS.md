@@ -1655,3 +1655,28 @@ Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari 
 - Nu sunt modificate entitatile Order/OrderLine, regulile de anulare, rezervarile
   sau alte use cases. Nu s-au facut commit, push, pull request sau modificari Trello
   pentru aceasta etapa.
+
+## 2026-11-03 - Finalizarea integrarii bucatariei cu SQLite
+
+- Prompt exact: "poti implementa si subtask-urile ramase te rog . fa commit si push"
+- Implementare directa de Codex, autorizata pentru tema noua. Sunt urmate conventiile
+  CQRS si de testare existente; skill-urile nu au fost modificate.
+- Main 07d8b87 contine acum persistenta si operatiile studentului. Am integrat main
+  pe feature/kitchen-orders si am rezolvat conflictele din Program, DI si IOrderRepository,
+  pastrand operatiile colegilor si contractul actual din main.
+- Am adaugat EfKitchenOrderReadRepository si inregistrarea Scoped pentru a conecta
+  lista si sumarul la Order/OrderLine din SQLite, cu Lines si PickupWindow incarcate.
+- Handlers de status folosesc acum GetByIdForUpdateAsync si SaveChangesAsync,
+  propaga erorile de citire/salvare si pastreaza regulile din domeniu.
+- Am adaptat fake-ul la contractul actual. Testele vechi pentru lipsa persistentei
+  verifica acum configuratia reala: liste goale 200 si comenzi inexistente 404.
+- Am adaugat 15 scenarii HTTP cu SQLite real si 2 cazuri unitare pentru erori de
+  citire. Un test suplimentar cu doua contexte verifica actualizarea concurenta,
+  Conflict si pastrarea statusului castigator fara schimbarea stocului/locurilor.
+- Verificari locale: compilare reusita; dupa integrare 463 teste trecute, apoi 480,
+  iar cu testul de concurenta 481 trecute, 0 esuate, 0 ignorate.
+- Avertismentele de compilare provin din codul student-orders adus din main
+  (WithOpenApi deprecated si parametrul StudentId nefolosit); nu au fost ascunse.
+- Nu s-au schimbat regulile studentului, initializarea schemei sau datele locale.
+  docs/kitchen-orders.md descrie acum integrarea activa, nu dependenta anterioara.
+- Utilizatorul a autorizat commit si push pe branch-ul sau; fara PR sau merge pe main.

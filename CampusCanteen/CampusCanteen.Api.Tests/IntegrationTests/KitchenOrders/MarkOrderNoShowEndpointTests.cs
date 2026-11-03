@@ -98,20 +98,16 @@ public class MarkOrderNoShowEndpointTests
     [Theory]
     [InlineData("/api/v1/kitchen/orders")]
     [InlineData("/api/kitchen/orders")]
-    public async Task Given_NoOrderRepository_When_Marking_Then_ReturnsServiceUnavailable(string route)
+    public async Task Given_EmptyDatabase_When_Marking_Then_ReturnsNotFound(string route)
     {
-        using var parent = new SqliteWebApplicationFactory();
-        using var factory = KitchenOrderHttpTestData.WithoutOrderUpdates(parent);
+        using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.PatchAsync($"{route}/{Guid.NewGuid()}/no-show", null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        body!.Status.Should().Be(503);
-        body.Title.Should().Be("Order storage is not available.");
-        body.Detail.Should().Be("Register an IOrderRepository implementation to enable kitchen status updates.");
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
         (await KitchenOrderHttpTestData.ReadStockAsync(factory, menu.Id)).Should().Be(100);
     }
 

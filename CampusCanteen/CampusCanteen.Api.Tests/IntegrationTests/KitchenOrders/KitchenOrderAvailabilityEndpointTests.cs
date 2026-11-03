@@ -15,18 +15,18 @@ public class KitchenOrderAvailabilityEndpointTests
     [InlineData("/api/v1/kitchen/orders/summary")]
     [InlineData("/api/kitchen/orders")]
     [InlineData("/api/kitchen/orders/summary")]
-    public async Task Given_NoOrderStorage_When_QueryingKitchen_Then_ReturnsServiceUnavailableInsteadOfEmptyData(string route)
+    public async Task Given_ConfiguredWindowWithoutOrders_When_QueryingKitchen_Then_ReturnsEmptyDataFromSqlite(string route)
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
-        var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, KitchenOrderTestData.Date);
+        var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.GetAsync(route + KitchenOrderHttpTestData.Query(KitchenOrderTestData.StartsAt));
 
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        body!.Status.Should().Be(503);
-        body.Title.Should().Be("Order storage is not available.");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.EnumerateObject().Single(property => property.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+            .Value.GetArrayLength().Should().Be(0);
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(menu);
     }

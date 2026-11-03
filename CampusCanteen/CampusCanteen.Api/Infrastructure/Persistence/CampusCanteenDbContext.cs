@@ -11,6 +11,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<DailyMenu> DailyMenus => Set<DailyMenu>();
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
+    public DbSet<Order> Orders => Set<Order>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampusCanteenDbContext).Assembly);

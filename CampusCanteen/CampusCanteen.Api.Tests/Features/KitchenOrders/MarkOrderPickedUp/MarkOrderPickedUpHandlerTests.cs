@@ -115,4 +115,21 @@ public class MarkOrderPickedUpHandlerTests
         order.Status.Should().Be(OrderStatus.Placed);
         order.Version.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_ReadFailure_When_Handling_Then_PropagatesErrorWithoutChangingOrder()
+    {
+        var menu = KitchenOrderTestData.CreateMenu(KitchenOrderTestData.CreateItem());
+        var window = KitchenOrderTestData.CreateWindow();
+        var order = KitchenOrderTestData.CreateOrder(menu, window);
+        var error = Error.Conflict("Order.ReadConflict", "Read rejected.");
+        var repository = new FakeOrderRepository(order) { ReadFailure = error };
+        var handler = new MarkOrderPickedUpHandler(repository);
+
+        var result = await handler.HandleAsync(new MarkOrderPickedUpCommand(order.Id));
+
+        result.Error.Should().Be(error);
+        order.Status.Should().Be(OrderStatus.Placed);
+        order.Version.Should().Be(0);
+    }
 }
