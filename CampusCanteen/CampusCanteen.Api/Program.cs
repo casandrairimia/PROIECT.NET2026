@@ -22,7 +22,7 @@ builder.Services.AddCqrsHandlers();
 
 var app = builder.Build();
 
-// Fresh databases get their schema here (EnsureCreated); existing databases are not dropped or reseeded.
+// Apply pending schema migrations without recreating or reseeding existing data.
 await app.Services.InitializeDatabaseAsync();
 
 // Configure the HTTP request pipeline.
