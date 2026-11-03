@@ -1584,3 +1584,99 @@ Disparut: testul vechi care astepta 400 la conflict. Ramase neschimbate cele 10 
 reverificate). La randul despre `Features/DeleteEndpointsTests.cs` s-a adaugat "Same issue in 9 more places",
 cum cere regula 4 a skill-ului, iar fix-ul nu mai trimite la finding-ul Critical disparut.
 Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari locale ulterioare: inca nerulate.
+
+## 2026-10-31 - Persoana 4: listarea comenzilor si sumarul portiilor
+
+- Solicitare: implementarea numai a primelor doua subtask-uri pentru bucatarie:
+  listarea comenzilor unui interval si sumarul portiilor pe preparat.
+- Baza: `5c1b4a21abaa250870cdf0d6f35fc7979b61b81a`, branch `feature/kitchen-orders`.
+- Utilizatorul a autorizat explicit implementarea directa de catre Codex pentru
+  tema noua. Codul si testele acestei etape sunt scrise de Codex, nu generate cu
+  Claude. Sunt respectate structura CQRS si conventiile existente; skill-urile
+  nu au fost modificate.
+- Utilizatorul a confirmat ca persistenta Order/OrderLine a Persoanei 1 este inca
+  in lucru si a cerut limitarea la partea independenta. Nu au fost adaugate tabele,
+  configuratii EF, migrari, salvare de comenzi, rezervari sau tranzactii.
+- Sunt adaugate GetKitchenOrders si GetKitchenPortionsSummary: queries, handlers,
+  DTO-uri, endpointuri, DI conditionat de prezenta sursei comenzilor si un contract
+  read-only IOrderReadRepository pentru integrarea ulterioara.
+- Rute principale: GET /api/v1/kitchen/orders?startsAt=... si
+  GET /api/v1/kitchen/orders/summary?startsAt=..., plus aliasurile legacy.
+- Lista include toate statusurile si detaliile preparatelor (nume, cantitate,
+  ingrediente, alergeni). Sumarul exclude Cancelled si include Placed, PickedUp,
+  NoShow; grupeaza dupa MenuItemId si insumeaza cantitatile, inclusiv intre meniuri.
+- Fara implementarea IOrderReadRepository, rutele raspund explicit 503 ProblemDetails,
+  nu cu liste goale. Conectarea la SQLite pentru comenzi ramane dependenta de
+  persistenta aflata in lucru; nu este declarata finalizata integrarea cu date reale.
+- Verificare de baza in copie izolata: 335 teste trecute, 0 esuate.
+- Verificare dupa implementare in copie izolata: compilare reusita, 369 teste
+  trecute (34 noi), 0 esuate, 0 ignorate. Sunt acoperite intervale goale/inexistente,
+  detalii de pregatire, agregari, statusuri, anulari, referinte lipsa, anularea
+  cererii, aliasuri v1/legacy, 400/404/409/503 si lipsa modificarilor de stoc.
+- Testele HTTP folosesc SQLite real pentru preparate, meniuri si intervale, dar
+  un fake al contractului comenzilor. Ele nu certifica persistenta Order/OrderLine.
+- Detalii de integrare si limite: docs/kitchen-orders.md.
+- Nu au fost implementate operatiile MarkPickedUp/MarkNoShow sau task-urile colegilor.
+  Nu s-au facut commit, push, pull request sau modificari in Trello.
+
+## 2026-10-31 - Persoana 4: marcarea ca ridicata/no-show si tranzitiile permise
+
+- Prompt exact: "poti sa faci urmatoarele 2 subtask-uri?"
+- Context: dupa lista comenzilor si sumarul portiilor, urmatoarele cerinte sunt
+  marcarea ca ridicata/neprezentata si refuzarea statusurilor incompatibile ori
+  a no-show-ului inainte de sfarsitul intervalului.
+- Baza: c1184ba, branch feature/kitchen-orders. Implementare directa de Codex,
+  conform autorizarii date pentru tema noua; nu este o generare Claude.
+- Sunt urmate conventiile CQRS, unit-testing si integration-testing din proiect.
+  Skill-urile nu au fost modificate. Persistenta reala a comenzilor ramane separata;
+  testele HTTP din branch inlocuiesc numai aceasta dependenta cu un fake explicit.
+- Sunt adaugate MarkOrderPickedUp si MarkOrderNoShow (command, handler, endpoint),
+  mapper comun pentru 204/400/404/409 si inregistrari DI conditionate de repository.
+- Rute PATCH /api/v1/kitchen/orders/{id}/picked-up si /no-show, plus aliasurile
+  legacy. Fara body la cerere; succes 204 fara corp. Regulile se apeleaza din Order,
+  fara duplicare in endpoint. No-show este permis de la EndsAt inclusiv, folosind
+  TimeProvider injectat. Statusurile finale sunt refuzate cu 409, inclusiv repetarea.
+- Interfata IOrderRepository este preluata identic din contractul publicat deja
+  de coleg pe origin/feature/order-persistence, commit a6478c9. Nu sunt preluate
+  pe acest branch implementarea EF, configuratiile, migrarile sau alte task-uri.
+- Repository-ul real nu este inca inregistrat pe branch: noile rute raspund 503,
+  explicit, pana la integrare. Queries pastreaza dependenta IOrderReadRepository.
+- Verificare inainte: 369 teste trecute. Dupa implementare: 410 teste trecute,
+  0 esuate, 0 ignorate; 41 cazuri noi (22 unitare si 19 HTTP).
+- Coverlet, numai testele unitare pentru noile handlers: 26/26 linii si 12/12 ramuri,
+  100% pentru cele doua tipuri; fara excluderi in acestea. Nu este coverage global.
+- Verificare suplimentara izolata cu persistenta a6478c9: 7 scenarii HTTP trecute
+  cu SQLite real, inclusiv recitirea statusului si versiunii, stoc si locuri
+  pastrate, no-show timpuriu, status final si conflict la actualizare concurenta.
+  Initial, proba avea o eroare de setup: meniul nu era publicat, deci rezervarea
+  initiala era refuzata. Setup-ul a fost corectat prin publicare si verificarea
+  rezultatelor de rezervare, fara a schimba asertiunile sau productia.
+- Codul probei si persistenta colegului raman in copia de verificare, nu in branch.
+- Nu sunt modificate entitatile Order/OrderLine, regulile de anulare, rezervarile
+  sau alte use cases. Nu s-au facut commit, push, pull request sau modificari Trello
+  pentru aceasta etapa.
+
+## 2026-11-03 - Finalizarea integrarii bucatariei cu SQLite
+
+- Prompt exact: "poti implementa si subtask-urile ramase te rog . fa commit si push"
+- Implementare directa de Codex, autorizata pentru tema noua. Sunt urmate conventiile
+  CQRS si de testare existente; skill-urile nu au fost modificate.
+- Main 07d8b87 contine acum persistenta si operatiile studentului. Am integrat main
+  pe feature/kitchen-orders si am rezolvat conflictele din Program, DI si IOrderRepository,
+  pastrand operatiile colegilor si contractul actual din main.
+- Am adaugat EfKitchenOrderReadRepository si inregistrarea Scoped pentru a conecta
+  lista si sumarul la Order/OrderLine din SQLite, cu Lines si PickupWindow incarcate.
+- Handlers de status folosesc acum GetByIdForUpdateAsync si SaveChangesAsync,
+  propaga erorile de citire/salvare si pastreaza regulile din domeniu.
+- Am adaptat fake-ul la contractul actual. Testele vechi pentru lipsa persistentei
+  verifica acum configuratia reala: liste goale 200 si comenzi inexistente 404.
+- Am adaugat 15 scenarii HTTP cu SQLite real si 2 cazuri unitare pentru erori de
+  citire. Un test suplimentar cu doua contexte verifica actualizarea concurenta,
+  Conflict si pastrarea statusului castigator fara schimbarea stocului/locurilor.
+- Verificari locale: compilare reusita; dupa integrare 463 teste trecute, apoi 480,
+  iar cu testul de concurenta 481 trecute, 0 esuate, 0 ignorate.
+- Avertismentele de compilare provin din codul student-orders adus din main
+  (WithOpenApi deprecated si parametrul StudentId nefolosit); nu au fost ascunse.
+- Nu s-au schimbat regulile studentului, initializarea schemei sau datele locale.
+  docs/kitchen-orders.md descrie acum integrarea activa, nu dependenta anterioara.
+- Utilizatorul a autorizat commit si push pe branch-ul sau; fara PR sau merge pe main.
