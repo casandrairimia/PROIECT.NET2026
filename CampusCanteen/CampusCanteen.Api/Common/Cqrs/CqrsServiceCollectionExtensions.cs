@@ -15,6 +15,7 @@ using CampusCanteen.Api.Features.Orders.GetOrders;
 using CampusCanteen.Api.Features.Orders.PlaceOrder;
 using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
+using CampusCanteen.Api.Features.Reports.GetOrderReport;
 
 using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
@@ -49,6 +50,8 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<ICommandHandler<SetPickupWindowCapacityCommand, Result<SetPickupWindowCapacityResponse>>, SetPickupWindowCapacityHandler>();
         services.AddScoped<IQueryHandler<GetAvailablePickupWindowsQuery, Result<GetAvailablePickupWindowsListResponse>>, GetAvailablePickupWindowsHandler>();
 
+        services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
+        
         // The orders task supplies the read repository before CQRS registration.
         if (services.Any(service => service.ServiceType == typeof(IOrderReadRepository)))
         {

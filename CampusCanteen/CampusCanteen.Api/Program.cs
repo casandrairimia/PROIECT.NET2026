@@ -5,6 +5,7 @@ using CampusCanteen.Api.Features.Orders;
 using CampusCanteen.Api.Features.PickupWindows;
 using CampusCanteen.Api.Features.KitchenOrders;
 using CampusCanteen.Api.Infrastructure.Persistence;
+using CampusCanteen.Api.Features.Reports;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,7 @@ app.MapDailyMenuEndpoints();
 app.MapPickupWindowEndpoints();
 app.MapKitchenOrderEndpoints();
 app.MapOrderEndpoints();
+app.MapReportEndpoints();
 
 var summaries = new[]
 {
