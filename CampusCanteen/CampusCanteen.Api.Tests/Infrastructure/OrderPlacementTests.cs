@@ -137,6 +137,44 @@ public sealed class OrderPlacementTests : IDisposable
     }
 
     [Fact]
+    public async Task Given_TwoContextsReserveLastPortion_When_SavingBothOrders_Then_OnlyOneReservationAndOrderPersist()
+    {
+        var seed = await SeedAsync(initialStock: 1);
+        var secondPickup = Pickup.AddMinutes(15);
+        await using (var setup = _database.CreateContext())
+        {
+            var secondWindow = PickupWindow.Create(
+                secondPickup,
+                secondPickup.AddMinutes(15),
+                capacity: 1).Value;
+            Assert.True((await new EfPickupWindowRepository(setup).AddAsync(secondWindow)).IsSuccess);
+        }
+
+        await using var firstDb = _database.CreateContext();
+        await using var secondDb = _database.CreateContext();
+        var firstState = await LoadAndReserveAsync(firstDb, seed.MenuId, Pickup);
+        var secondState = await LoadAndReserveAsync(secondDb, seed.MenuId, secondPickup);
+
+        var firstSave = await new EfOrderRepository(firstDb).SaveAsync(
+            firstState.Order, firstState.Menu, firstState.Window);
+        var secondSave = await new EfOrderRepository(secondDb).SaveAsync(
+            secondState.Order, secondState.Menu, secondState.Window);
+
+        Assert.True(firstSave.IsSuccess);
+        Assert.True(secondSave.IsFailure);
+        Assert.Equal("Order.ConcurrencyConflict", secondSave.Error.Code);
+        Assert.Empty(secondDb.ChangeTracker.Entries());
+
+        await using var read = _database.CreateContext();
+        Assert.Equal(1, await read.Orders.CountAsync());
+        Assert.Equal(1, await read.Set<OrderLine>().CountAsync());
+        Assert.Equal(0, (await read.Set<DailyMenuEntry>().SingleAsync(
+            entry => entry.Id == seed.EntryId)).AvailableStock);
+        Assert.Equal(1, (await new EfPickupWindowRepository(read).GetByStartAsync(Pickup))!.BookedCount);
+        Assert.Equal(0, (await new EfPickupWindowRepository(read).GetByStartAsync(secondPickup))!.BookedCount);
+    }
+
+    [Fact]
     public async Task CancelledSaveDiscardsPendingChanges()
     {
         var seed = await SeedAsync();
@@ -161,7 +199,11 @@ public sealed class OrderPlacementTests : IDisposable
         new(Guid.NewGuid(), seed.MenuId, seed.PickupStartsAt, seed.PickupStartsAt.AddMinutes(15),
             [new(seed.EntryId, 2)]);
 
-    private async Task<Seed> SeedAsync(DateTimeOffset? pickup = null, bool published = true, bool full = false)
+    private async Task<Seed> SeedAsync(
+        DateTimeOffset? pickup = null,
+        bool published = true,
+        bool full = false,
+        int initialStock = 5)
     {
         await using var db = _database.CreateContext();
         var item = MenuItem.Create("Soup", "Soup", 12.5m, ["Carrot"], []).Value;
@@ -169,7 +211,7 @@ public sealed class OrderPlacementTests : IDisposable
         db.MenuItems.AddRange(item, secondItem);
         await db.SaveChangesAsync();
         var menu = DailyMenu.Create(Day, new TimeOnly(10, 0)).Value;
-        var entry = DailyMenuEntry.Create(item.Id, 5).Value;
+        var entry = DailyMenuEntry.Create(item.Id, initialStock).Value;
         var secondEntry = DailyMenuEntry.Create(secondItem.Id, 0).Value;
         menu.AddEntry(entry);
         menu.AddEntry(secondEntry);
@@ -187,7 +229,7 @@ public sealed class OrderPlacementTests : IDisposable
     {
         var menu = (await new EfDailyMenuRepository(db).GetByIdAsync(menuId))!;
         var window = (await new EfPickupWindowRepository(db).GetByStartAsync(pickup))!;
-        var entry = menu.Entries.Single(e => e.InitialStock == 5);
+        var entry = menu.Entries.Single(e => e.InitialStock > 0);
         var line = OrderLine.Create(entry.Id, 1, 12.5m).Value;
         var order = Order.Create(Guid.NewGuid(), menu.Id, menu.Date, window,
             [line], new ManualTimeProvider(Now), Zone).Value;

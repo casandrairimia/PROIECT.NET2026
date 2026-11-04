@@ -25,13 +25,13 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
-    // Creates the schema of a fresh database; an existing database is left untouched.
+    // Schema changes are applied incrementally so existing data remains intact.
     public static async Task InitializeDatabaseAsync(
         this IServiceProvider services,
         CancellationToken cancellationToken = default)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusCanteenDbContext>();
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
     }
 }
