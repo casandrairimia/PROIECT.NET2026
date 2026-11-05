@@ -2,4 +2,4 @@
 
 public record PlaceOrderCommand(Guid  StudentId, Guid DailyMenuId, DateTimeOffset PickupStartsAt,
     DateTimeOffset PickupEndsAt,
-    List<PlaceOrderLineRequest> Lines);
+    List<PlaceOrderLineRequest?>? Lines);
