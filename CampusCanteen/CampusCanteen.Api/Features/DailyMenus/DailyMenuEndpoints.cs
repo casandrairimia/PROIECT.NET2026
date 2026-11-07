@@ -3,8 +3,9 @@ using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
-
+using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
 namespace CampusCanteen.Api.Features.DailyMenus;
+
 
 public static class DailyMenuEndpoints
 {
@@ -24,5 +25,6 @@ public static class DailyMenuEndpoints
         GetDailyMenusEndpoint.Map(group, routeNamePrefix);
         UpdateDailyMenuEndpoint.Map(group, routeNamePrefix);
         DeleteDailyMenuEndpoint.Map(group, routeNamePrefix);
+        PublishDailyMenuEndpoint.Map(group, routeNamePrefix);
     }
 }

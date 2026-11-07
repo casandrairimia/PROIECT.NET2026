@@ -24,6 +24,8 @@ using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
+using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
+
 namespace CampusCanteen.Api.Common.Cqrs;
 
 public static class CqrsServiceCollectionExtensions
@@ -41,6 +43,8 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>>, GetDailyMenusHandler>();
         services.AddScoped<ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>>, UpdateDailyMenuHandler>();
         services.AddScoped<ICommandHandler<DeleteDailyMenuCommand, Result<bool>>, DeleteDailyMenuHandler>();
+        
+        services.AddScoped<ICommandHandler<PublishDailyMenuCommand, Result<PublishDailyMenuResponse>>, PublishDailyMenuHandler>();
         
         services.AddScoped<ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>, PlaceOrderHandler>();
         services.AddScoped<IQueryHandler<GetOrderQuery, Result<GetOrderResponse>>, GetOrderHandler>();
