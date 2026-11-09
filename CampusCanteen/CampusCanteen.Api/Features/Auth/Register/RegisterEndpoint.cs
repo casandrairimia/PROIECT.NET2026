@@ -35,8 +35,6 @@ public static class RegisterEndpoint
         {
             ErrorType.Validation => Results.BadRequest(new { message = error.Message }),
             ErrorType.Conflict => Results.Conflict(new { message = error.Message }),
-            ErrorType.Unavailable => Results.Problem(
-                detail: error.Message, statusCode: StatusCodes.Status503ServiceUnavailable),
             _ => Results.Problem()
         };
     }
