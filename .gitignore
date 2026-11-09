@@ -7,3 +7,7 @@ hs_err_pid*.log
 *.db-shm
 *.db-wal
 **/TestResults/
+/CampusCanteen/CampusCanteen.Web/node_modules/
+/CampusCanteen/CampusCanteen.Web/dist/
+/CampusCanteen/CampusCanteen.Web/.env
+/CampusCanteen/CampusCanteen.Web/.env.local
