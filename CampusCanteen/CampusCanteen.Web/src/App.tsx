@@ -63,10 +63,22 @@ export default function App() {
     );
   }
   if (page === "history") {
-    return <OrderHistoryPage onBackToMenu={() => changePage("menu")} />;
+    return (
+        <OrderHistoryPage
+            onBackToMenu={() => changePage("menu")}
+            onOpenAccount={() => changePage("login")}
+            onOpenProfile={() => changePage("profile")}
+        />
+    );
   }
   if (page === "profile") {
-    return <ProfilePage onBackToMenu={() => changePage("menu")} />;
+    return (
+        <ProfilePage
+            onBackToMenu={() => changePage("menu")}
+            onOpenAccount={() => changePage("login")}
+            onOpenHistory={() => changePage("history")}
+        />
+    );
   }
 
   if (page === "menu") {

@@ -20,10 +20,10 @@ const initialProfile: Profile = {
     orderNotifications: true,
 };
 
-export default function ProfilePage({
-                                        onBackToMenu,
-                                    }: {
+export default function ProfilePage({onBackToMenu, onOpenAccount, onOpenHistory, }: {
     onBackToMenu: () => void;
+    onOpenAccount: () => void;
+    onOpenHistory: () => void;
 }) {
     const [profile, setProfile] = useState(initialProfile);
     const [message, setMessage] = useState("");
@@ -62,18 +62,19 @@ export default function ProfilePage({
                     <button className="account-button" onClick={onBackToMenu} type="button">
                         Meniu
                     </button>
+
+                    <button className="account-button" onClick={onOpenAccount} type="button">
+                        Contul meu
+                    </button>
+
                     <a aria-current="page" className="menu-nav-active" href="#profil">
                         Profil și preferințe
                     </a>
-                </nav>
 
-                <button
-                    className="cart-summary-link"
-                    onClick={onBackToMenu}
-                    type="button"
-                >
-                    ← Înapoi la meniu
-                </button>
+                    <button className="account-button" onClick={onOpenHistory} type="button">
+                        Istoricul comenzilor
+                    </button>
+                </nav>
             </header>
 
             <section
