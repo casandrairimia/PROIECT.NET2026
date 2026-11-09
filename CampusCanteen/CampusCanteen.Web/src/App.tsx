@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
+import OrderHistoryPage from "./OrderHistoryPage";
+import ProfilePage from "./ProfilePage";
 
-type AppPage = "menu" | "login" | "register";
+type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
 function BrandMark() {
   return (
@@ -60,9 +62,21 @@ export default function App() {
         : "Autentificarea va fi disponibilă după conectarea backendului.",
     );
   }
+  if (page === "history") {
+    return <OrderHistoryPage onBackToMenu={() => changePage("menu")} />;
+  }
+  if (page === "profile") {
+    return <ProfilePage onBackToMenu={() => changePage("menu")} />;
+  }
 
   if (page === "menu") {
-    return <MenuPage onOpenAccount={() => changePage("login")} />;
+    return (
+        <MenuPage
+            onOpenAccount={() => changePage("login")}
+            onOpenHistory={() => changePage("history")}
+            onOpenProfile={() => changePage("profile")}
+        />
+    );
   }
 
   return (
