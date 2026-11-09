@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
@@ -12,6 +13,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<DailyMenu> DailyMenus => Set<DailyMenu>();
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<StudentAccount> StudentAccounts => Set<StudentAccount>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampusCanteenDbContext).Assembly);

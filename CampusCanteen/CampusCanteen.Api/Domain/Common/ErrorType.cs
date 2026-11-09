@@ -4,5 +4,7 @@ public enum ErrorType
 {
     Validation,
     NotFound,
-    Conflict
+    Conflict,
+    Unauthorized,
+    Unavailable
 }
