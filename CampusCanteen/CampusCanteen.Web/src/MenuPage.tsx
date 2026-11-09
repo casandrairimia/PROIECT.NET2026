@@ -10,6 +10,8 @@ import {
 
 interface MenuPageProps {
   onOpenAccount: () => void;
+  onOpenHistory: () => void;
+  onOpenProfile: () => void;
 }
 
 interface CartLine {
@@ -78,7 +80,7 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ onOpenAccount }: MenuPageProps) {
+export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -247,6 +249,12 @@ export default function MenuPage({ onOpenAccount }: MenuPageProps) {
           </a>
           <button className="account-button" onClick={onOpenAccount} type="button">
             Contul meu
+          </button>
+          <button className="account-button" onClick={onOpenHistory} type="button">
+            Istoricul comenzilor
+          </button>
+          <button className="account-button" onClick={onOpenProfile} type="button">
+            Profil și preferințe
           </button>
         </nav>
         <a className="cart-summary-link" href="#comanda">

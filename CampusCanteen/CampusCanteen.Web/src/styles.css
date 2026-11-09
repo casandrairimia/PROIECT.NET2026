@@ -19,8 +19,8 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% 42%, rgb(255 250 240 / 96%), transparent 58%),
-    #fff3e1;
+          radial-gradient(ellipse at 50% 42%, rgb(255 250 240 / 96%), transparent 58%),
+          #fff3e1;
 }
 
 button,
@@ -1351,5 +1351,203 @@ input {
 
   .auth-menu-link {
     padding: 8px 13px;
+  }
+}
+.history-content {
+  width: min(calc(100% - 64px), 1120px);
+  margin: 0 auto;
+  padding: 56px 0 80px;
+}
+
+.history-heading {
+  margin-bottom: 32px;
+}
+
+.history-heading h1 {
+  margin: 8px 0 12px;
+  font-family: Manrope, sans-serif;
+  font-size: clamp(34px, 4vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.history-heading > p:last-child {
+  margin: 0;
+  color: #756d61;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.history-list {
+  display: grid;
+  gap: 18px;
+}
+
+.history-card {
+  padding: 24px 28px;
+  border: 1px solid #eadfce;
+  border-radius: 18px;
+  background: #fffaf2;
+  box-shadow: 0 8px 24px rgb(73 51 28 / 5%);
+}
+
+.history-card-heading,
+.history-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.history-order-id {
+  margin: 0 0 5px;
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.history-date {
+  margin: 0;
+  color: #81786d;
+  font-size: 14px;
+}
+
+.history-status {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #f0eadf;
+  color: #62594d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.history-status-ridicată {
+  background: #e5f2e6;
+  color: #387044;
+}
+
+.history-status-anulată {
+  background: #f8e6df;
+  color: #a23e29;
+}
+
+.history-status-în-pregătire {
+  background: #fff0d2;
+  color: #8a641e;
+}
+
+.history-items {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0;
+  padding: 0;
+  color: #514b42;
+  list-style: none;
+}
+
+.history-card-footer {
+  padding-top: 16px;
+  border-top: 1px solid #eee4d7;
+}
+
+.history-card-footer > strong {
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+}
+
+.reorder-button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #b94325;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reorder-button:hover {
+  background: #9f351d;
+}
+
+.history-message {
+  min-height: 24px;
+  margin-top: 18px;
+  color: #756d61;
+}
+
+@media (max-width: 640px) {
+  .history-content {
+    width: min(calc(100% - 32px), 1120px);
+    padding-top: 36px;
+  }
+
+  .history-card {
+    padding: 20px;
+  }
+
+  .history-card-heading {
+    align-items: flex-start;
+  }
+}
+.profile-card {
+  display: flex;
+  width: min(100%, 680px);
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 auto;
+}
+
+.profile-card .input-wrap input {
+  height: 50px;
+}
+
+.profile-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #eadfce;
+  border-radius: 14px;
+  background: #fffaf2;
+}
+
+.profile-preferences legend {
+  padding: 0 7px;
+  color: #3d3932;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.profile-preferences label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #514b42;
+  font-size: 14px;
+}
+
+.profile-preferences input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #b94325;
+}
+
+.profile-save-button {
+  width: 100%;
+}
+
+.profile-card .form-message {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .profile-card {
+    padding: 26px 22px 22px;
+  }
+
+  .profile-preferences {
+    padding: 15px;
   }
 }
