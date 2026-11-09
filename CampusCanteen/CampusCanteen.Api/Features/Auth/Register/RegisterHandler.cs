@@ -1,6 +1,5 @@
 ﻿using System.Net.Mail;
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Infrastructure.Persistence;
@@ -11,9 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CampusCanteen.Api.Features.Auth.Register;
 
 public class RegisterHandler  (CampusCanteenDbContext db,
-    IPasswordHasher<string> passwordHasher,
-    IEmailVerificationCodes verificationCodes,
-    EmailVerificationPolicy emailVerification)
+    IPasswordHasher<string> passwordHasher)
     : ICommandHandler<RegisterCommand, Result<RegisterResponse>>
 {
     public async Task<Result<RegisterResponse>> HandleAsync(
@@ -45,12 +42,8 @@ public class RegisterHandler  (CampusCanteenDbContext db,
                     "Parola trebuie să aibă între 12 și 128 de caractere."));
         }
 
-        if (emailVerification.Enabled && !verificationCodes.CanDeliver)
-            return DeliveryUnavailable();
-
         var passwordHash = passwordHasher.HashPassword(email, password);
         var account = new StudentAccount(email, passwordHash);
-        var code = emailVerification.Enabled ? verificationCodes.Create(account) : null;
         db.StudentAccounts.Add(account);
 
         try
@@ -64,14 +57,8 @@ public class RegisterHandler  (CampusCanteenDbContext db,
                 Error.Conflict("Auth.EmailAlreadyExists", "Există deja un cont cu acest email."));
         }
 
-        if (code is not null && !await verificationCodes.SendAsync(account.Email, code, cancellationToken))
-            return DeliveryUnavailable();
-
         return Result<RegisterResponse>.Success(
             new RegisterResponse(account.Id, EmailVerified: false));
     }
 
-    private static Result<RegisterResponse> DeliveryUnavailable() =>
-        Result<RegisterResponse>.Failure(
-            Error.Unavailable("Auth.EmailDeliveryUnavailable", "Trimiterea codului este indisponibilă."));
 }

@@ -8,8 +8,7 @@ namespace CampusCanteen.Api.Features.Auth.Login;
 
 public sealed class LoginHandler(
     IStudentAccountRepository accounts,
-    IStudentLoginSecurity security,
-    EmailVerificationPolicy emailVerification)
+    IStudentLoginSecurity security)
     : ICommandHandler<LoginCommand, Result<LoginResponse>>
 {
     public async Task<Result<LoginResponse>> HandleAsync(
@@ -28,8 +27,7 @@ public sealed class LoginHandler(
         }
 
         var account = await accounts.FindByEmailAsync(email, cancellationToken);
-        if (account is null || !security.VerifyPassword(account, password) ||
-            (emailVerification.Enabled && account.EmailVerifiedAt is null))
+        if (account is null || !security.VerifyPassword(account, password))
         {
             return Result<LoginResponse>.Failure(
                 Error.Unauthorized("Auth.LoginDenied", "Autentificarea a fost refuzată."));

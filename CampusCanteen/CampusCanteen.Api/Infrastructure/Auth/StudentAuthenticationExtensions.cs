@@ -22,7 +22,6 @@ public static class StudentAuthenticationExtensions
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
         services.AddScoped<IStudentLoginSecurity, StudentLoginSecurity>();
-        services.AddScoped<IEmailVerificationCodes, EmailVerificationCodes>();
         services.AddAuthorization();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>

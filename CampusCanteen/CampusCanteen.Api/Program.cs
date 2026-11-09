@@ -1,5 +1,4 @@
 using CampusCanteen.Api.Common.Cqrs;
-using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.Auth;
 using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Features.DailyMenus;
@@ -23,9 +22,6 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<TimeZoneInfo>(
     TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
 builder.Services.AddCqrsHandlers();
-var emailVerification = new EmailVerificationPolicy(
-    builder.Configuration.GetValue<bool>("Auth:EmailVerificationEnabled"));
-builder.Services.AddSingleton(emailVerification);
 builder.Services.AddStudentAuthentication(builder.Configuration);
 var app = builder.Build();
 
@@ -48,7 +44,7 @@ app.MapPickupWindowEndpoints();
 app.MapKitchenOrderEndpoints();
 app.MapOrderEndpoints();
 app.MapReportEndpoints();
-app.MapAuthEndpoints(emailVerification);
+app.MapAuthEndpoints();
 
 var summaries = new[]
 {
