@@ -19,12 +19,17 @@ using CampusCanteen.Api.Features.Reports.GetOrderReport;
 
 using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Features.Auth.Register;
+using CampusCanteen.Api.Features.Auth.Login;
+using CampusCanteen.Api.Features.Auth.VerifyEmail;
+using CampusCanteen.Api.Features.Auth.ResendVerification;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
 using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
+using Microsoft.AspNetCore.Identity;
 
 namespace CampusCanteen.Api.Common.Cqrs;
 
@@ -55,6 +60,14 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetAvailablePickupWindowsQuery, Result<GetAvailablePickupWindowsListResponse>>, GetAvailablePickupWindowsHandler>();
 
         services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
+        services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
+        services.AddScoped<
+            ICommandHandler<RegisterCommand, Result<RegisterResponse>>,
+            RegisterHandler>();
+        services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
+        services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();
+        services.AddScoped<ICommandHandler<ResendVerificationCommand, Result<bool>>, ResendVerificationHandler>();
+
         
         // The orders task supplies the read repository before CQRS registration.
         if (services.Any(service => service.ServiceType == typeof(IOrderReadRepository)))
