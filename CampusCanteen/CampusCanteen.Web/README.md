@@ -16,5 +16,8 @@ a production build.
 
 The development server proxies `/api` requests to `http://localhost:5045`.
 Override the target in `.env.local` using `CAMPUSCANTEEN_API_TARGET` if needed.
-The current page is only a placeholder; application features and API integration
-will be added separately.
+The frontend includes login/account-creation prototypes and a menu/order
+interface. The menu, item details, stock, order cutoff, and pickup windows are
+read from the API. Login, OTP delivery, and order submission remain UI-only:
+the authentication contract is still pending, and the current order endpoint
+expects a `StudentId` from the client.
