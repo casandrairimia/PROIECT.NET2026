@@ -47,11 +47,17 @@ function formatPrice(value: number) {
     }).format(value);
 }
 
+interface OrderHistoryPageProps {
+    onBackToMenu: () => void;
+    onOpenAccount: () => void;
+    onOpenProfile: () => void;
+}
+
 export default function OrderHistoryPage({
                                              onBackToMenu,
-                                         }: {
-    onBackToMenu: () => void;
-}) {
+                                             onOpenAccount,
+                                             onOpenProfile,
+                                         }: OrderHistoryPageProps) {
     const [message, setMessage] = useState("");
 
     return (
@@ -72,32 +78,29 @@ export default function OrderHistoryPage({
                 </a>
 
                 <nav aria-label="Navigare principală" className="menu-nav">
-                    <button
-                        className="account-button"
-                        onClick={onBackToMenu}
-                        type="button"
-                    >
+                    <button className="account-button" onClick={onBackToMenu} type="button">
                         Meniu
                     </button>
-                    <a
-                        aria-current="page"
-                        className="menu-nav-active"
-                        href="#istoric"
-                    >
+
+                    <button className="account-button" onClick={onOpenAccount} type="button">
+                        Contul meu
+                    </button>
+
+                    <a aria-current="page" className="menu-nav-active" href="#istoric">
                         Istoricul comenzilor
                     </a>
-                </nav>
 
-                <button
-                    className="cart-summary-link"
-                    onClick={onBackToMenu}
-                    type="button"
-                >
-                    ← Înapoi la meniu
-                </button>
+                    <button className="account-button" onClick={onOpenProfile} type="button">
+                        Profil și preferințe
+                    </button>
+                </nav>
             </header>
 
-            <section aria-labelledby="history-title" className="history-content" id="istoric">
+            <section
+                aria-labelledby="history-title"
+                className="history-content"
+                id="istoric"
+            >
                 <div className="history-heading">
                     <p className="menu-eyebrow">Contul meu</p>
                     <h1 id="history-title">Istoricul comenzilor</h1>
@@ -136,12 +139,12 @@ export default function OrderHistoryPage({
                                     className="reorder-button"
                                     onClick={() =>
                                         setMessage(
-                                            `Reordonarea comenzii ${order.id} va fi disponibilă după conectarea backendului.`,
+                                            `Comanda ${order.id} va putea fi plasată din nou după conectarea backendului.`,
                                         )
                                     }
                                     type="button"
                                 >
-                                    Reordonează
+                                    Comandă din nou
                                 </button>
                             </div>
                         </article>
