@@ -28,6 +28,12 @@ public sealed class EfStudentAccountRepository(CampusCanteenDbContext db) : IStu
         }
     }
 
+    public Task<string?> FindEmailByIdAsync(Guid studentId, CancellationToken cancellationToken) =>
+        db.StudentAccounts.AsNoTracking()
+            .Where(account => account.Id == studentId)
+            .Select(account => account.Email)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public Task<StudentAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken)
     {
         var normalizedEmail = email.Trim().ToUpperInvariant();
