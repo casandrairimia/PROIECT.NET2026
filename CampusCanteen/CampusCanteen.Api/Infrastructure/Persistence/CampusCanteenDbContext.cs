@@ -2,6 +2,7 @@ using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.StudentProfiles;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Infrastructure.Persistence;
@@ -14,6 +15,8 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<StudentAccount> StudentAccounts => Set<StudentAccount>();
+
+    public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CampusCanteenDbContext).Assembly);

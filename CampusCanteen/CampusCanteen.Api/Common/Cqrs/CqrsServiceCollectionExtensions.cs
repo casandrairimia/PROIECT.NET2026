@@ -29,6 +29,11 @@ using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
 using Microsoft.AspNetCore.Identity;
 
+using CampusCanteen.Api.Features.StudentProfiles;
+using CampusCanteen.Api.Features.StudentProfiles.CreateStudentProfile;
+using CampusCanteen.Api.Features.StudentProfiles.GetStudentProfile;
+using CampusCanteen.Api.Features.StudentProfiles.UpdateStudentProfile;
+
 namespace CampusCanteen.Api.Common.Cqrs;
 
 public static class CqrsServiceCollectionExtensions
@@ -80,6 +85,10 @@ public static class CqrsServiceCollectionExtensions
         }
 
         
+        services.AddScoped<ICommandHandler<CreateStudentProfileCommand, Result<StudentProfileResponse>>, CreateStudentProfileHandler>();
+        services.AddScoped<IQueryHandler<GetStudentProfileQuery, Result<StudentProfileResponse>>, GetStudentProfileHandler>();
+        services.AddScoped<ICommandHandler<UpdateStudentProfileCommand, Result<StudentProfileResponse>>, UpdateStudentProfileHandler>();
+
         return services;
     }
 }
