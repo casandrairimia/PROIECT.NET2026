@@ -242,6 +242,41 @@ namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("PickupWindows", (string)null);
                 });
 
+            modelBuilder.Entity("CampusCanteen.Api.Domain.StudentProfiles.StudentProfile", b =>
+                {
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("GlutenFree")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LactoseFree")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("OrderNotifications")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Vegetarian")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("StudentId");
+
+                    b.ToTable("StudentProfiles", (string)null);
+                });
+
             modelBuilder.Entity("CampusCanteen.Api.Domain.DailyMenus.DailyMenuEntry", b =>
                 {
                     b.HasOne("CampusCanteen.Api.Domain.DailyMenus.DailyMenu", null)

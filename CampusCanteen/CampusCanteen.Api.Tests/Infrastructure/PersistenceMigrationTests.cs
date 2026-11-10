@@ -9,7 +9,7 @@ namespace CampusCanteen.Api.Tests.Infrastructure;
 public sealed class PersistenceMigrationTests
 {
     [Fact]
-    public async Task Given_LegacyDatabase_When_Initializing_Then_AddsOrderTablesAndPreservesMenus()
+    public async Task Given_LegacyDatabase_When_Initializing_Then_AddsOrderAndProfileTablesAndPreservesMenus()
     {
         var menuId = Guid.NewGuid();
         var entryId = Guid.NewGuid();
@@ -35,7 +35,7 @@ public sealed class PersistenceMigrationTests
         menu.Id.Should().Be(menuId);
         menu.Entries.Should().ContainSingle(entry =>
             entry.Id == entryId && entry.AvailableStock == 4 && entry.InitialStock == 7);
-        tables.Should().Contain(new[] { "Orders", "OrderLines" });
+        tables.Should().Contain(new[] { "Orders", "OrderLines", "StudentProfiles" });
         appliedMigrations.Should().Contain(new[]
         {
             "20261103145154_InitialSchema",
