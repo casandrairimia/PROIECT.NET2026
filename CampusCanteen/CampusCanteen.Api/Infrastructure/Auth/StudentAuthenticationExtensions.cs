@@ -9,15 +9,19 @@ public static class StudentAuthenticationExtensions
 {
     public static IServiceCollection AddStudentAuthentication(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         var configuredKey = configuration["Jwt:SigningKey"];
-        var key = string.IsNullOrEmpty(configuredKey)
+        if (string.IsNullOrWhiteSpace(configuredKey) && !environment.IsDevelopment())
+            throw new InvalidOperationException("Configure Jwt:SigningKey before starting outside Development.");
+
+        var key = string.IsNullOrWhiteSpace(configuredKey)
             ? RandomNumberGenerator.GetBytes(32)
             : Convert.FromBase64String(configuredKey);
 
         if (key.Length < 32)
-            throw new InvalidOperationException("Jwt:SigningKey must contain at least 32 bytes.");
+            throw new InvalidOperationException("Jwt:SigningKey must be a Base64-encoded key of at least 32 bytes.");
 
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
