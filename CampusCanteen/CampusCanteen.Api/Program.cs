@@ -1,4 +1,6 @@
 using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Features.Auth;
+using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Features.MenuItems;
 using CampusCanteen.Api.Features.Orders;
@@ -20,7 +22,7 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<TimeZoneInfo>(
     TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
 builder.Services.AddCqrsHandlers();
-
+builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environment);
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
@@ -33,6 +35,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapMenuItemEndpoints();
 app.MapDailyMenuEndpoints();
@@ -40,6 +44,7 @@ app.MapPickupWindowEndpoints();
 app.MapKitchenOrderEndpoints();
 app.MapOrderEndpoints();
 app.MapReportEndpoints();
+app.MapAuthEndpoints();
 
 var summaries = new[]
 {
