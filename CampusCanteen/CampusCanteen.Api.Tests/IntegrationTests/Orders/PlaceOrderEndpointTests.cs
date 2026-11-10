@@ -20,7 +20,8 @@ public sealed class PlaceOrderEndpointTests
         using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
-        var request = new PlaceOrderRequest(seed.StudentId, seed.MenuId, seed.Pickup,
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
+        var request = new PlaceOrderRequest(seed.MenuId, seed.Pickup,
             seed.Pickup.AddMinutes(15), [new(seed.EntryId, 2)]);
 
         using var response = await client.PostAsJsonAsync(route, request);
@@ -47,13 +48,59 @@ public sealed class PlaceOrderEndpointTests
             .Entries.Should().ContainSingle().Which.AvailableStock.Should().Be(3);
     }
 
+    [Fact]
+    public async Task Given_BodyNamingAnotherStudent_When_PlacingOrder_Then_StoresOrderForAuthenticatedStudent()
+    {
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
+        var request = new
+        {
+            StudentId = Guid.NewGuid(),
+            DailyMenuId = seed.MenuId,
+            PickupStartsAt = seed.Pickup,
+            PickupEndsAt = seed.Pickup.AddMinutes(15),
+            Lines = new[] { new { DailyMenuEntryId = seed.EntryId, Quantity = 2 } }
+        };
+
+        using var response = await client.PostAsJsonAsync("/api/v1/orders", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var body = await response.Content.ReadFromJsonAsync<PlaceOrderResponse>();
+        var stored = await factory.CreateScopedService<CampusCanteenDbContext>().Orders.AsNoTracking().SingleAsync();
+        stored.Id.Should().Be(body!.OrderId);
+        stored.StudentId.Should().Be(seed.StudentId);
+    }
+
+    [Theory]
+    [InlineData("/api/orders", null)]
+    [InlineData("/api/v1/orders", null)]
+    [InlineData("/api/v1/orders", "invalid-token")]
+    public async Task Given_MissingOrInvalidToken_When_PlacingOrder_Then_ReturnsUnauthorizedWithoutChanges(
+        string route, string? token)
+    {
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        client.DefaultRequestHeaders.Authorization = token is null ? null : new("Bearer", token);
+        var request = new PlaceOrderRequest(seed.MenuId, seed.Pickup,
+            seed.Pickup.AddMinutes(15), [new(seed.EntryId, 2)]);
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var response = await client.PostAsJsonAsync(route, request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+    }
+
     [Theory]
     [InlineData("menu", HttpStatusCode.NotFound, "Meniul nu există.")]
     [InlineData("window", HttpStatusCode.NotFound, "Intervalul de ridicare nu există.")]
     [InlineData("entry", HttpStatusCode.NotFound, "Entry not found in the daily menu.")]
     [InlineData("quantity", HttpStatusCode.BadRequest, "Quantity must be positive.")]
     [InlineData("end", HttpStatusCode.BadRequest, "Ora de final nu corespunde intervalului ales.")]
-    [InlineData("student", HttpStatusCode.BadRequest, "Student ID cannot be empty.")]
     [InlineData("empty", HttpStatusCode.BadRequest, "An order must contain at least one non-null line.")]
     [InlineData("nullLines", HttpStatusCode.BadRequest, "Comanda trebuie să conțină cel puțin un preparat.")]
     [InlineData("nullLine", HttpStatusCode.BadRequest, "Lista nu poate conține preparate nule.")]
@@ -69,7 +116,8 @@ public sealed class PlaceOrderEndpointTests
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory,
             stock: scenario == "stock" ? 1 : 5, capacity: 1,
             published: scenario != "unpublished", bookings: scenario == "capacity" ? 1 : 0);
-        var valid = new PlaceOrderRequest(seed.StudentId, seed.MenuId, seed.Pickup,
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
+        var valid = new PlaceOrderRequest(seed.MenuId, seed.Pickup,
             seed.Pickup.AddMinutes(15), [new(seed.EntryId, 2)]);
         var request = scenario switch
         {
@@ -78,7 +126,6 @@ public sealed class PlaceOrderEndpointTests
             "entry" => valid with { Lines = [new(Guid.NewGuid(), 2)] },
             "quantity" => valid with { Lines = [new(seed.EntryId, 0)] },
             "end" => valid with { PickupEndsAt = seed.Pickup.AddMinutes(30) },
-            "student" => valid with { StudentId = Guid.Empty },
             "empty" => valid with { Lines = [] },
             "nullLines" => valid with { Lines = null! },
             "nullLine" => valid with { Lines = [null!] },
@@ -103,7 +150,8 @@ public sealed class PlaceOrderEndpointTests
             new DateTimeOffset(2026, 11, 3, hour, minute, 0, TimeSpan.Zero)));
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
-        var request = new PlaceOrderRequest(seed.StudentId, seed.MenuId, seed.Pickup,
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
+        var request = new PlaceOrderRequest(seed.MenuId, seed.Pickup,
             seed.Pickup.AddMinutes(15), [new(seed.EntryId, 2)]);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 

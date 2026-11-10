@@ -1,4 +1,6 @@
-﻿using CampusCanteen.Api.Common.Cqrs;
+﻿using System.Security.Claims;
+using CampusCanteen.Api.Common.Auth;
+using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.Orders;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -11,14 +13,14 @@ public static class GetOrdersEndpoint
         RouteGroupBuilder group,
         string routeNamePrefix)
     {
-        group.MapGet("/student/{studentId:guid}", Handle)
+        group.MapGet("/mine", Handle)
             .WithName($"{routeNamePrefix}GetOrders")
-            .WithSummary("Gets the order history of a student");
+            .WithSummary("Gets the order history of the authenticated student");
     }
 
     private static async Task<
         Results<Ok<GetOrdersResponse>, BadRequest<string>>> Handle(
-        Guid studentId,
+        ClaimsPrincipal user,
         IQueryHandler<GetOrdersQuery, Result<GetOrdersResponse>> handler,
         CancellationToken cancellationToken,
         OrderStatus? status = null,
@@ -26,7 +28,7 @@ public static class GetOrdersEndpoint
         int pageSize = 10)
     {
         var query = new GetOrdersQuery(
-            studentId, status, page, pageSize);
+            StudentIdentity.GetStudentId(user), status, page, pageSize);
 
         var result = await handler.HandleAsync(
             query, cancellationToken);
