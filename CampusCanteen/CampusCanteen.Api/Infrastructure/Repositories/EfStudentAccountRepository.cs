@@ -1,16 +1,37 @@
 using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Infrastructure.Repositories;
 
 public sealed class EfStudentAccountRepository(CampusCanteenDbContext db) : IStudentAccountRepository
 {
+    private const int SqliteUniqueConstraint = 2067;
+
+    public async Task<Result<bool>> AddAsync(StudentAccount account, CancellationToken cancellationToken)
+    {
+        db.StudentAccounts.Add(account);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result<bool>.Success(true);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+        {
+            db.Entry(account).State = EntityState.Detached;
+            return Result<bool>.Failure(
+                Error.Conflict("Auth.EmailAlreadyExists", "Există deja un cont cu acest email."));
+        }
+    }
+
     public Task<StudentAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken)
     {
         var normalizedEmail = email.Trim().ToUpperInvariant();
         return db.StudentAccounts.AsNoTracking()
             .SingleOrDefaultAsync(account => account.NormalizedEmail == normalizedEmail, cancellationToken);
     }
-
 }

@@ -2,14 +2,12 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Common;
-using CampusCanteen.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Features.Auth.Register;
 
-public class RegisterHandler  (CampusCanteenDbContext db,
+public sealed class RegisterHandler(
+    IStudentAccountRepository accounts,
     IPasswordHasher<string> passwordHasher)
     : ICommandHandler<RegisterCommand, Result<RegisterResponse>>
 {
@@ -44,21 +42,11 @@ public class RegisterHandler  (CampusCanteenDbContext db,
 
         var passwordHash = passwordHasher.HashPassword(email, password);
         var account = new StudentAccount(email, passwordHash);
-        db.StudentAccounts.Add(account);
-
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
-        {
-            return Result<RegisterResponse>.Failure(
-                Error.Conflict("Auth.EmailAlreadyExists", "Există deja un cont cu acest email."));
-        }
+        var saved = await accounts.AddAsync(account, cancellationToken);
+        if (saved.IsFailure)
+            return Result<RegisterResponse>.Failure(saved.Error);
 
         return Result<RegisterResponse>.Success(
             new RegisterResponse(account.Id, EmailVerified: false));
     }
-
 }

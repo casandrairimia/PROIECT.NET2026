@@ -22,7 +22,7 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<TimeZoneInfo>(
     TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
 builder.Services.AddCqrsHandlers();
-builder.Services.AddStudentAuthentication(builder.Configuration);
+builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environment);
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
