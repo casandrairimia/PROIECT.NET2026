@@ -9,9 +9,10 @@ public sealed record StudentProfileResponse(
     bool GlutenFree,
     bool LactoseFree,
     bool OrderNotifications,
-    string Email)
+    string Email,
+    string[] Allergens)
 {
     public static StudentProfileResponse From(StudentProfile profile, string email) =>
         new(profile.FullName, profile.Phone, profile.Vegetarian,
-            profile.GlutenFree, profile.LactoseFree, profile.OrderNotifications, email);
+            profile.GlutenFree, profile.LactoseFree, profile.OrderNotifications, email, profile.Allergens);
 }

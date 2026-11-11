@@ -17,7 +17,7 @@ public static class PlaceOrderEndpoint
             .WithOpenApi();
     }
 
-    private static async Task<Results<Created<PlaceOrderResponse>, BadRequest<string>, NotFound<string>, Conflict<string>>> Handle(
+    private static async Task<Results<Created<PlaceOrderResponse>, BadRequest<string>, NotFound<string>, Conflict<string>, Conflict<AllergenWarning>>> Handle(
         PlaceOrderRequest request,
         ClaimsPrincipal user,
         ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>> handler,
@@ -29,12 +29,28 @@ public static class PlaceOrderEndpoint
             request.DailyMenuId,
             request.PickupStartsAt,
             request.PickupEndsAt,
-            request.Lines);
+            request.Lines,
+            request.AllergenConfirmation);
 
         var result = await handler.HandleAsync(command, cancellationToken);
+        if (result.IsFailure && result.Error.Code == AllergenWarning.Code)
+        {
+            var matches = result.Error.FieldErrors!;
+            return TypedResults.Conflict(new AllergenWarning(
+                matches, AllergenWarning.GetConfirmation(command, matches)));
+        }
+
         var path = httpRequest.Path.ToUriComponent().TrimEnd('/');
         var location = $"{path}/{(result.IsSuccess ? result.Value.OrderId : Guid.Empty)}";
 
-        return ResultHttpMapper.ToCreateWithNotFoundResult(result, location);
+        var response = ResultHttpMapper.ToCreateWithNotFoundResult(result, location);
+        return response.Result switch
+        {
+            Created<PlaceOrderResponse> created => created,
+            BadRequest<string> badRequest => badRequest,
+            NotFound<string> notFound => notFound,
+            Conflict<string> conflict => conflict,
+            _ => throw new InvalidOperationException("Unexpected place order response.")
+        };
     }
 }
