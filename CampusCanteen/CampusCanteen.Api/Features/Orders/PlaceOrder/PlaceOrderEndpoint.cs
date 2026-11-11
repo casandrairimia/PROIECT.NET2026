@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
 using CampusCanteen.Api.Domain.Common;
@@ -17,12 +19,13 @@ public static class PlaceOrderEndpoint
 
     private static async Task<Results<Created<PlaceOrderResponse>, BadRequest<string>, NotFound<string>, Conflict<string>>> Handle(
         PlaceOrderRequest request,
+        ClaimsPrincipal user,
         ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>> handler,
         HttpRequest httpRequest,
         CancellationToken cancellationToken)
     {
         var command = new PlaceOrderCommand(
-            request.StudentId,
+            StudentIdentity.GetStudentId(user),
             request.DailyMenuId,
             request.PickupStartsAt,
             request.PickupEndsAt,

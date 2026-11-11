@@ -26,7 +26,8 @@ public class CancelOrderHandler(
 
             var order = result.Value;
 
-            if (order is null)
+            // Checked before Cancel so another student's order is never changed or revealed.
+            if (order is null || order.StudentId != command.StudentId)
             {
                 return Result<CancelOrderResponse>.Failure(
                     Error.NotFound("Order.NotFound", "Comanda nu există."));

@@ -1,10 +1,15 @@
+using System.Net.Http.Headers;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Infrastructure.Persistence.Configurations;
+using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Tests.Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 
 namespace CampusCanteen.Api.Tests.IntegrationTests;
 
@@ -14,6 +19,16 @@ internal static class IntegrationTestData
 {
     public static readonly DateTimeOffset OrderNow = new(2026, 11, 3, 7, 0, 0, TimeSpan.Zero);
     public sealed record OrderSeed(Guid StudentId, Guid MenuId, Guid EntryId, DateTimeOffset Pickup);
+
+    // Signed with the API's key but the system clock: JWT lifetime is checked against real time,
+    // while order tests freeze the API clock on a past date.
+    public static void AuthenticateAs(SqliteWebApplicationFactory factory, HttpClient client, Guid studentId)
+    {
+        var security = new StudentLoginSecurity(new PasswordHasher<string>(), TimeProvider.System,
+            factory.Services.GetRequiredService<SigningCredentials>());
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", security.IssueAccessToken(studentId));
+    }
 
     public static async Task<OrderSeed> SeedOrderingDataAsync(
         SqliteWebApplicationFactory factory, int stock = 5, int capacity = 5,
