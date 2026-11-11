@@ -1,4 +1,6 @@
-﻿using CampusCanteen.Api.Common.Cqrs;
+﻿using System.Security.Claims;
+using CampusCanteen.Api.Common.Auth;
+using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -22,12 +24,12 @@ public class CancelOrderEndpoint
         Conflict<string>,
         BadRequest<string>>> Handle(
         Guid orderId,
+        ClaimsPrincipal user,
         ICommandHandler<CancelOrderCommand,
             Result<CancelOrderResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var request = new CancelOrderRequest(orderId);
-        var command = new CancelOrderCommand(request.OrderId);
+        var command = new CancelOrderCommand(orderId, StudentIdentity.GetStudentId(user));
 
         var result = await handler.HandleAsync(
             command, cancellationToken);

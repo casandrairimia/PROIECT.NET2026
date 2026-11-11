@@ -28,9 +28,10 @@ public sealed class GetOrdersEndpointTests
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00+00:00"} WHERE Id = {oldest.Id}");
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00.0000001+00:00"} WHERE Id = {middle.Id}");
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
-        using var response = await client.GetAsync($"/api/orders/student/{seed.StudentId}?page=1&pageSize=2");
+        using var response = await client.GetAsync("/api/orders/mine?page=1&pageSize=2");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
@@ -50,9 +51,10 @@ public sealed class GetOrdersEndpointTests
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
         var studentId = Guid.NewGuid();
+        IntegrationTestData.AuthenticateAs(factory, client, studentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
-        using var response = await client.GetAsync($"/api/orders/student/{studentId}");
+        using var response = await client.GetAsync("/api/v1/orders/mine");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
@@ -70,9 +72,10 @@ public sealed class GetOrdersEndpointTests
         await IntegrationTestData.SeedOrderAsync(factory, seed, IntegrationTestData.OrderNow.AddMinutes(1));
         await IntegrationTestData.SeedOrderAsync(factory, seed, status: OrderStatus.Cancelled);
         await IntegrationTestData.SeedOrderAsync(factory, seed with { StudentId = Guid.NewGuid() });
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
-        using var response = await client.GetAsync($"/api/orders/student/{seed.StudentId}?status=Placed&page=2&pageSize=1");
+        using var response = await client.GetAsync("/api/orders/mine?status=Placed&page=2&pageSize=1");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
@@ -95,9 +98,10 @@ public sealed class GetOrdersEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, Guid.NewGuid());
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
-        using var response = await client.GetAsync($"/api/orders/student/{Guid.NewGuid()}?{parameters}");
+        using var response = await client.GetAsync($"/api/orders/mine?{parameters}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadFromJsonAsync<string>()).Should().Be(
@@ -110,12 +114,50 @@ public sealed class GetOrdersEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, Guid.NewGuid());
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
-        using var response = await client.GetAsync($"/api/orders/student/{Guid.NewGuid()}?status=999");
+        using var response = await client.GetAsync("/api/orders/mine?status=999");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadFromJsonAsync<string>()).Should().Be("The order status is invalid.");
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("/api/orders/mine")]
+    [InlineData("/api/v1/orders/mine")]
+    public async Task Given_MissingToken_When_GettingHistory_Then_ReturnsUnauthorizedWithoutChanges(string route)
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        await IntegrationTestData.SeedOrderAsync(factory, seed);
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var response = await client.GetAsync(route);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public async Task Given_OnlyOtherStudentsOrders_When_GettingHistory_Then_ReturnsEmptyPageWithoutChanges()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        await IntegrationTestData.SeedOrderAsync(factory, seed);
+        var otherStudentId = Guid.NewGuid();
+        IntegrationTestData.AuthenticateAs(factory, client, otherStudentId);
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var response = await client.GetAsync("/api/v1/orders/mine");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
+        body.Should().BeEquivalentTo(new GetOrdersResponse(otherStudentId, [], 0, 1, 10));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 }
