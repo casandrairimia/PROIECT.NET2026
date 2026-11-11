@@ -14,7 +14,8 @@ public class GetOrderHandler(IOrderRepository repository) : IQueryHandler<GetOrd
             return Result<GetOrderResponse>.Failure(Error.NotFound("Order.NotFound", "Comanda nu există."));
         }
         var order = result.Value;
-        if (order is null)
+        // Another student's order is reported as missing so its existence is not revealed.
+        if (order is null || order.StudentId != query.StudentId)
         {
             return Result<GetOrderResponse>.Failure(
                 Error.NotFound("Order.NotFound", "Comanda nu există."));
