@@ -40,6 +40,15 @@ public sealed class RegisterHandler(
                     "Parola trebuie să aibă între 12 și 128 de caractere."));
         }
 
+        if (!password.Any(char.IsUpper) ||
+            !password.Any(character => char.IsPunctuation(character) || char.IsSymbol(character)))
+        {
+            return Result<RegisterResponse>.Failure(
+                Error.Validation(
+                    "Auth.InvalidPassword",
+                    "Parola trebuie să conțină cel puțin o majusculă și un caracter special (de exemplu, !, @ sau #)."));
+        }
+
         var passwordHash = passwordHasher.HashPassword(email, password);
         var account = new StudentAccount(email, passwordHash);
         var saved = await accounts.AddAsync(account, cancellationToken);
