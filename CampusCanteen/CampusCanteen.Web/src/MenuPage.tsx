@@ -8,12 +8,16 @@ import {
   type MenuDish,
   type PickupWindow,
 } from "./api/menu";
+import { ApiError } from "./api/client";
+import { placeOrder, type PlaceOrderRequest } from "./api/orders";
 
 interface MenuPageProps {
   accessToken?: string;
   onOpenAccount: () => void;
   onOpenHistory: () => void;
   onOpenProfile: () => void;
+  onSessionExpired: () => void;
+  onSignOut: () => void;
 }
 
 interface CartLine {
@@ -21,7 +25,33 @@ interface CartLine {
   quantity: number;
 }
 
+interface AllergenWarning {
+  matches: Record<string, string[]>;
+  confirmation: string;
+  orderFingerprint: string;
+}
+
 type LayoutMode = "grid" | "list";
+
+function isAllergenWarning(
+  value: unknown,
+): value is Pick<AllergenWarning, "matches" | "confirmation"> {
+  if (!value || typeof value !== "object") return false;
+  const warning = value as Record<string, unknown>;
+  if (
+    typeof warning.confirmation !== "string" ||
+    !warning.matches ||
+    typeof warning.matches !== "object" ||
+    Array.isArray(warning.matches)
+  ) {
+    return false;
+  }
+  return Object.values(warning.matches).every(
+    (allergens) =>
+      Array.isArray(allergens) &&
+      allergens.every((allergen) => typeof allergen === "string"),
+  );
+}
 
 function getCampusDate(): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -97,6 +127,9 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
   const [windowError, setWindowError] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [allergenWarning, setAllergenWarning] =
+    useState<AllergenWarning | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const selectedMenu = menus.find((menu) => menu.id === selectedMenuId) ?? null;
@@ -146,6 +179,7 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
   }, [reloadKey]);
 
   useEffect(() => {
+    setAllergenWarning(null);
     if (!selectedMenu) {
       setDishes([]);
       setPickupWindows([]);
@@ -205,6 +239,7 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
     if (placingOrder) return;
     setOrderMessage("");
+    setAllergenWarning(null);
     setCart((current) => {
       const line = current.find((item) => item.dish.entryId === dish.entryId);
       if (!line && change > 0) {
@@ -225,58 +260,65 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
     });
   }
 
-  async function handlePlaceOrder() {
-    if (placingOrder || !cart.length || !selectedWindow || !selectedMenu) return;
+  async function handlePlaceOrder(
+    allergenConfirmation?: string,
+    expectedFingerprint?: string,
+  ) {
+    if (!cart.length || !selectedWindow || !selectedMenu || placingOrder) return;
     if (!accessToken) {
-      setOrderMessage("Autentifică-te înainte de a plasa comanda.");
+      setOrderMessage("Autentifică-te pentru a plasa comanda.");
+      onOpenAccount();
       return;
     }
 
-    const order = {
+    setPlacingOrder(true);
+    setOrderMessage("");
+    setAllergenWarning(null);
+    const request: PlaceOrderRequest = {
       dailyMenuId: selectedMenu.id,
       pickupStartsAt: selectedWindow.startsAt,
       pickupEndsAt: selectedWindow.endsAt,
-      lines: cart.map(({ dish, quantity }) => ({ dailyMenuEntryId: dish.entryId, quantity })),
+      lines: cart.map(({ dish, quantity }) => ({
+        dailyMenuEntryId: dish.entryId,
+        quantity,
+      })),
     };
+    const orderFingerprint = JSON.stringify(request);
+    if (expectedFingerprint && expectedFingerprint !== orderFingerprint) {
+      setOrderMessage("Comanda s-a modificat. Verifică din nou avertizarea înainte de confirmare.");
+      setPlacingOrder(false);
+      return;
+    }
 
-    setPlacingOrder(true);
-    setOrderMessage("");
     try {
-      let allergenConfirmation: string | undefined;
-      while (true) {
-        const response = await fetch("/api/v1/orders", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ ...order, allergenConfirmation }),
-        });
-        if (response.ok) {
-          setCart([]);
-          setReloadKey((key) => key + 1);
-          setOrderMessage("Comanda a fost plasată.");
-          return;
-        }
-
-        if (response.status !== 409) throw await readApiError(response);
-        const warning = await response.clone().json().catch(() => null) as {
-          matches?: Record<string, string[]>;
-          confirmation?: string;
-        } | null;
-        if (!warning?.matches || !warning.confirmation) throw await readApiError(response);
-
-        const matches = Object.entries(warning.matches)
-          .map(([dish, allergens]) => `${dish} — ${allergens.join(", ")}`)
-          .join("\n");
-        if (!window.confirm(`Comanda conține alergeni din profilul tău:\n\n${matches}\n\nVrei să continui?`)) {
-          setOrderMessage("Comanda nu a fost plasată. Poți modifica selecția.");
-          return;
-        }
-        allergenConfirmation = warning.confirmation;
-      }
+      const response = await placeOrder(accessToken, {
+        ...request,
+        ...(allergenConfirmation ? { allergenConfirmation } : {}),
+      });
+      setCart([]);
+      setSelectedWindowId("");
+      setOrderMessage(`Comanda a fost plasată cu succes. Număr comandă: ${response.orderId}`);
+      setReloadKey((key) => key + 1);
     } catch (error) {
-      setOrderMessage(getErrorMessage(error));
+      if (error instanceof ApiError && error.status === 401) {
+        setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
+        onSessionExpired();
+      } else if (error instanceof ApiError && error.status === 409) {
+        if (isAllergenWarning(error.responseBody)) {
+          setAllergenWarning({
+            ...error.responseBody,
+            orderFingerprint,
+          });
+          setOrderMessage("Comanda conține alergeni salvați în profilul tău.");
+        } else {
+          setOrderMessage(
+            "Stocul sau intervalul s-a schimbat. Meniul va fi actualizat; verifică selecția și încearcă din nou.",
+          );
+          setReloadKey((key) => key + 1);
+        }
+      } else {
+        setOrderMessage(getErrorMessage(error));
+      }
     } finally {
       setPlacingOrder(false);
     }
@@ -301,8 +343,12 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
           <a aria-current="page" className="menu-nav-active" href="#meniu">
             Meniu
           </a>
-          <button className="account-button" onClick={onOpenAccount} type="button">
-            Contul meu
+          <button
+            className="account-button"
+            onClick={accessToken ? onSignOut : onOpenAccount}
+            type="button"
+          >
+            {accessToken ? "Deconectare" : "Contul meu"}
           </button>
           <button className="account-button" onClick={onOpenHistory} type="button">
             Istoricul comenzilor
@@ -343,8 +389,10 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
                 <label className="menu-date-select">
                   <span className="visually-hidden">Alege data meniului</span>
                   <select
-                    disabled={placingOrder}
-                    onChange={(event) => setSelectedMenuId(event.target.value)}
+                    onChange={(event) => {
+                      setSelectedMenuId(event.target.value);
+                      setOrderMessage("");
+                    }}
                     value={selectedMenuId}
                   >
                     {menus.map((menu) => (
@@ -548,6 +596,7 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
               onChange={(event) => {
                 setSelectedWindowId(event.target.value);
                 setOrderMessage("");
+                setAllergenWarning(null);
               }}
               value={selectedWindowId}
             >
@@ -575,18 +624,47 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
             )}
           </div>
 
+          {allergenWarning && (
+            <section aria-label="Avertizare alergeni" className="allergen-warning" role="alert">
+              <strong>Verifică avertizarea despre alergeni</strong>
+              <p>
+                Comanda conține alergeni salvați în profilul tău. Confirmă doar
+                dacă dorești să continui.
+              </p>
+              <ul>
+                {Object.entries(allergenWarning.matches).map(([dish, allergens]) => (
+                  <li key={dish}>
+                    <strong>{dish}:</strong> {allergens.join(", ")}
+                  </li>
+                ))}
+              </ul>
+              <button
+                className="secondary-button"
+                disabled={placingOrder}
+                onClick={() =>
+                  handlePlaceOrder(
+                    allergenWarning.confirmation,
+                    allergenWarning.orderFingerprint,
+                  )
+                }
+                type="button"
+              >
+                Confirmă și plasează comanda
+              </button>
+            </section>
+          )}
+
           <button
             className="place-order-button"
             disabled={placingOrder || !cart.length || !selectedWindow || !selectedMenu}
             onClick={handlePlaceOrder}
             type="button"
           >
-            <span>Plasează comanda</span>
+            <span>{placingOrder ? "Se trimite..." : "Plasează comanda"}</span>
             <span aria-hidden="true">⟶</span>
           </button>
           <p aria-live="polite" className="order-message">
-            {orderMessage ||
-              "Trimiterea comenzii va fi disponibilă după conectarea autentificării."}
+            {orderMessage}
           </p>
         </aside>
       </div>
