@@ -3,12 +3,14 @@ import {
   getDailyMenus,
   getMenuItem,
   getPickupWindows,
+  readApiError,
   type DailyMenu,
   type MenuDish,
   type PickupWindow,
 } from "./api/menu";
 
 interface MenuPageProps {
+  accessToken?: string;
   onOpenAccount: () => void;
   onOpenHistory: () => void;
   onOpenProfile: () => void;
@@ -80,7 +82,7 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, }: MenuPageProps) {
+export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, onOpenProfile, }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -93,6 +95,7 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
   const [loadingWindows, setLoadingWindows] = useState(false);
   const [menuError, setMenuError] = useState("");
   const [windowError, setWindowError] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -200,6 +203,7 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
   }, [selectedMenu]);
 
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
+    if (placingOrder) return;
     setOrderMessage("");
     setCart((current) => {
       const line = current.find((item) => item.dish.entryId === dish.entryId);
@@ -221,11 +225,61 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
     });
   }
 
-  function handlePlaceOrder() {
-    if (!cart.length || !selectedWindow || !selectedMenu) return;
-    setOrderMessage(
-      "Trimiterea comenzilor va fi activată după conectarea autentificării. Comanda nu a fost trimisă.",
-    );
+  async function handlePlaceOrder() {
+    if (placingOrder || !cart.length || !selectedWindow || !selectedMenu) return;
+    if (!accessToken) {
+      setOrderMessage("Autentifică-te înainte de a plasa comanda.");
+      return;
+    }
+
+    const order = {
+      dailyMenuId: selectedMenu.id,
+      pickupStartsAt: selectedWindow.startsAt,
+      pickupEndsAt: selectedWindow.endsAt,
+      lines: cart.map(({ dish, quantity }) => ({ dailyMenuEntryId: dish.entryId, quantity })),
+    };
+
+    setPlacingOrder(true);
+    setOrderMessage("");
+    try {
+      let allergenConfirmation: string | undefined;
+      while (true) {
+        const response = await fetch("/api/v1/orders", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...order, allergenConfirmation }),
+        });
+        if (response.ok) {
+          setCart([]);
+          setReloadKey((key) => key + 1);
+          setOrderMessage("Comanda a fost plasată.");
+          return;
+        }
+
+        if (response.status !== 409) throw await readApiError(response);
+        const warning = await response.clone().json().catch(() => null) as {
+          matches?: Record<string, string[]>;
+          confirmation?: string;
+        } | null;
+        if (!warning?.matches || !warning.confirmation) throw await readApiError(response);
+
+        const matches = Object.entries(warning.matches)
+          .map(([dish, allergens]) => `${dish} — ${allergens.join(", ")}`)
+          .join("\n");
+        if (!window.confirm(`Comanda conține alergeni din profilul tău:\n\n${matches}\n\nVrei să continui?`)) {
+          setOrderMessage("Comanda nu a fost plasată. Poți modifica selecția.");
+          return;
+        }
+        allergenConfirmation = warning.confirmation;
+      }
+    } catch (error) {
+      setOrderMessage(getErrorMessage(error));
+    } finally {
+      setPlacingOrder(false);
+    }
   }
 
   const availableWindows = pickupWindows.filter(
@@ -289,6 +343,7 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
                 <label className="menu-date-select">
                   <span className="visually-hidden">Alege data meniului</span>
                   <select
+                    disabled={placingOrder}
                     onChange={(event) => setSelectedMenuId(event.target.value)}
                     value={selectedMenuId}
                   >
@@ -488,7 +543,7 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
           <div className="pickup-field">
             <label htmlFor="pickup-window">Ora ridicării</label>
             <select
-              disabled={loadingWindows || availableWindows.length === 0}
+              disabled={placingOrder || loadingWindows || availableWindows.length === 0}
               id="pickup-window"
               onChange={(event) => {
                 setSelectedWindowId(event.target.value);
@@ -522,7 +577,7 @@ export default function MenuPage({ onOpenAccount, onOpenHistory, onOpenProfile, 
 
           <button
             className="place-order-button"
-            disabled={!cart.length || !selectedWindow || !selectedMenu}
+            disabled={placingOrder || !cart.length || !selectedWindow || !selectedMenu}
             onClick={handlePlaceOrder}
             type="button"
           >
