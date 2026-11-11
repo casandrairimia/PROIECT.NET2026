@@ -3,6 +3,7 @@ import {
   getDailyMenus,
   getMenuItem,
   getPickupWindows,
+  readApiError,
   type DailyMenu,
   type MenuDish,
   type PickupWindow,
@@ -11,7 +12,7 @@ import { ApiError } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
 
 interface MenuPageProps {
-  accessToken: string;
+  accessToken?: string;
   onOpenAccount: () => void;
   onOpenHistory: () => void;
   onOpenProfile: () => void;
@@ -111,14 +112,7 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({
-  accessToken,
-  onOpenAccount,
-  onOpenHistory,
-  onOpenProfile,
-  onSessionExpired,
-  onSignOut,
-}: MenuPageProps) {
+export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, onOpenProfile, }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -131,6 +125,7 @@ export default function MenuPage({
   const [loadingWindows, setLoadingWindows] = useState(false);
   const [menuError, setMenuError] = useState("");
   const [windowError, setWindowError] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
   const [allergenWarning, setAllergenWarning] =
@@ -242,6 +237,7 @@ export default function MenuPage({
   }, [selectedMenu]);
 
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
+    if (placingOrder) return;
     setOrderMessage("");
     setAllergenWarning(null);
     setCart((current) => {
@@ -595,7 +591,7 @@ export default function MenuPage({
           <div className="pickup-field">
             <label htmlFor="pickup-window">Ora ridicării</label>
             <select
-              disabled={loadingWindows || availableWindows.length === 0}
+              disabled={placingOrder || loadingWindows || availableWindows.length === 0}
               id="pickup-window"
               onChange={(event) => {
                 setSelectedWindowId(event.target.value);
@@ -660,8 +656,8 @@ export default function MenuPage({
 
           <button
             className="place-order-button"
-            disabled={!cart.length || !selectedWindow || !selectedMenu || placingOrder}
-            onClick={() => handlePlaceOrder()}
+            disabled={placingOrder || !cart.length || !selectedWindow || !selectedMenu}
+            onClick={handlePlaceOrder}
             type="button"
           >
             <span>{placingOrder ? "Se trimite..." : "Plasează comanda"}</span>

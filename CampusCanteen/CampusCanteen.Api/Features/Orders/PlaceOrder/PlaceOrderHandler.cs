@@ -1,8 +1,10 @@
 ﻿using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.StudentProfiles;
 
 namespace CampusCanteen.Api.Features.Orders.PlaceOrder;
 
@@ -11,6 +13,7 @@ public sealed class PlaceOrderHandler(
     IMenuItemRepository menuItemRepository,
     IPickupWindowRepository pickupWindowRepository,
     IOrderRepository orderRepository,
+    IStudentProfileRepository profileRepository,
     TimeProvider timeProvider,
     TimeZoneInfo campusTimeZone)
     : ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>
@@ -49,6 +52,9 @@ public sealed class PlaceOrderHandler(
                     "Order.PickupWindowMismatch",
                     "Ora de final nu corespunde intervalului ales."));
         }
+        var profile = await profileRepository.GetAsync(command.StudentId, cancellationToken);
+        var allergens = new HashSet<string>(profile?.Allergens ?? [], StringComparer.OrdinalIgnoreCase);
+        var matches = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
         var lines = new List<OrderLine>();
         foreach (var requestedLine in command.Lines)
         {
@@ -91,6 +97,18 @@ public sealed class PlaceOrderHandler(
                     lineResult.Error);
             }
             lines.Add(lineResult.Value);
+
+            var matchedAllergens = menuItem.Allergens.Select(value => value.Trim())
+                .Where(allergens.Contains)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (matchedAllergens.Length > 0)
+            {
+                matches[menuItem.Title] = matches.TryGetValue(menuItem.Title, out var existing)
+                    ? existing.Union(matchedAllergens, StringComparer.OrdinalIgnoreCase).ToArray()
+                    : matchedAllergens;
+            }
         }
         var orderResult = Order.Create(
             command.StudentId,
@@ -105,6 +123,11 @@ public sealed class PlaceOrderHandler(
             return Result<PlaceOrderResponse>.Failure(
                 orderResult.Error);
         }
+
+        if (matches.Count > 0 && command.AllergenConfirmation != AllergenWarning.GetConfirmation(command, matches))
+            return Result<PlaceOrderResponse>.Failure(new Error(
+                AllergenWarning.Code, "Comanda conține alergeni din profilul tău.",
+                ErrorType.Conflict, matches));
 
         var order = orderResult.Value;
 

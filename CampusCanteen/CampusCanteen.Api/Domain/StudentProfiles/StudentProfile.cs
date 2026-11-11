@@ -16,6 +16,7 @@ public sealed class StudentProfile
     public bool GlutenFree { get; private set; }
     public bool LactoseFree { get; private set; }
     public bool OrderNotifications { get; private set; }
+    public string[] Allergens { get; private set; } = [];
     public long Version { get; private set; }
 
     public static Result<StudentProfile> Create(Guid studentId, StudentProfileData data)
@@ -53,6 +54,19 @@ public sealed class StudentProfile
             return Result<bool>.Failure(Error.Validation(
                 "StudentProfile.InvalidPhone",
                 $"Phone must contain at most {PhoneMaxLength} characters."));
+
+        if (data.Allergens is { } allergens)
+        {
+            if (allergens.Length > 50 || allergens.Any(value =>
+                    string.IsNullOrWhiteSpace(value) || value.Trim().Length > 100))
+                return Result<bool>.Failure(Error.Validation(
+                    "StudentProfile.InvalidAllergens",
+                    "Introdu cel mult 50 de alergeni, fiecare având între 1 și 100 de caractere."));
+
+            Allergens = allergens.Select(value => value.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
 
         FullName = fullName;
         Phone = string.IsNullOrEmpty(phone) ? null : phone;

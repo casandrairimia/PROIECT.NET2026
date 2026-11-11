@@ -19,7 +19,7 @@ public sealed class StudentProfileEndpointTests
     private const string ProfilePath = "/api/v1/student/profile";
     private const string Email = "profile-test@student.uaic.ro";
     private static readonly StudentProfileRequest InitialProfile =
-        new("  Ana Popescu  ", "  0712345678  ", Vegetarian: true);
+        new("  Ana Popescu  ", "  0712345678  ", Vegetarian: true, Allergens: [" Lapte ", "lapte", "Ouă"]);
 
     [Fact]
     public async Task Given_AuthenticatedStudent_When_CreatingReadingAndEditing_Then_PersistsOwnProfile()
@@ -28,28 +28,28 @@ public sealed class StudentProfileEndpointTests
         using var client = factory.CreateClient();
         var studentId = await SignInAsync(client, Email);
         var edited = new StudentProfileRequest(
-            "Ana Ionescu", "  ", GlutenFree: true, LactoseFree: true, OrderNotifications: false);
+            "Ana Ionescu", "  ", GlutenFree: true, LactoseFree: true, OrderNotifications: false, Allergens: []);
 
         using var created = await client.PostAsJsonAsync(ProfilePath, InitialProfile);
         using var read = await client.GetAsync(ProfilePath);
         using var updated = await client.PutAsJsonAsync(ProfilePath, new
         {
             edited.FullName, edited.Phone, edited.Vegetarian, edited.GlutenFree,
-            edited.LactoseFree, edited.OrderNotifications, email = "different@student.uaic.ro"
+            edited.LactoseFree, edited.OrderNotifications, edited.Allergens, email = "different@student.uaic.ro"
         });
 
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         created.Headers.Location!.OriginalString.Should().Be(ProfilePath);
         read.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await read.Content.ReadFromJsonAsync<StudentProfileResponse>()).Should().Be(
-            new StudentProfileResponse("Ana Popescu", "0712345678", true, false, false, true, Email));
+        (await read.Content.ReadFromJsonAsync<StudentProfileResponse>()).Should().BeEquivalentTo(
+            new StudentProfileResponse("Ana Popescu", "0712345678", true, false, false, true, Email, ["Lapte", "Ouă"]));
         updated.StatusCode.Should().Be(HttpStatusCode.OK);
-        var expected = new StudentProfileResponse("Ana Ionescu", null, false, true, true, false, Email);
-        (await updated.Content.ReadFromJsonAsync<StudentProfileResponse>()).Should().Be(expected);
+        var expected = new StudentProfileResponse("Ana Ionescu", null, false, true, true, false, Email, []);
+        (await updated.Content.ReadFromJsonAsync<StudentProfileResponse>()).Should().BeEquivalentTo(expected);
         var stored = (await ReadProfilesAsync(factory)).Should().ContainSingle().Which;
         stored.StudentId.Should().Be(studentId);
         stored.Version.Should().Be(1);
-        StudentProfileResponse.From(stored, Email).Should().Be(expected);
+        StudentProfileResponse.From(stored, Email).Should().BeEquivalentTo(expected);
     }
 
     [Theory]

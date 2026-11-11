@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Features.Orders.PlaceOrder;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Tests.Fakes;
@@ -12,6 +14,44 @@ namespace CampusCanteen.Api.Tests.IntegrationTests.Orders;
 
 public sealed class PlaceOrderEndpointTests
 {
+    [Fact]
+    public async Task MatchingAllergenRequiresConfirmationBeforeReservingTheOrder()
+    {
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        var account = new StudentAccount("allergens@student.uaic.ro", "unused-test-hash");
+        var profile = StudentProfile.Create(account.Id,
+            new StudentProfileData("Ana Popescu", null, false, false, false, true, [" celery "])).Value;
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.StudentAccounts.Add(account);
+        db.StudentProfiles.Add(profile);
+        await db.SaveChangesAsync();
+        IntegrationTestData.AuthenticateAs(factory, client, account.Id);
+
+        const string route = "/api/v1/orders";
+        var order = new PlaceOrderRequest(seed.MenuId, seed.Pickup,
+            seed.Pickup.AddMinutes(15), [new(seed.EntryId, 1)]);
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var firstAttempt = await client.PostAsJsonAsync(route, order);
+        firstAttempt.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var warning = (await firstAttempt.Content.ReadFromJsonAsync<AllergenWarning>())!;
+        warning.Matches["Soup"].Should().Equal("Celery");
+        warning.Confirmation.Should().NotBeNullOrEmpty();
+
+        using var changedOrder = await client.PostAsJsonAsync(route,
+            order with { Lines = [new(seed.EntryId, 2)], AllergenConfirmation = warning.Confirmation });
+        changedOrder.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+
+        using var confirmed = await client.PostAsJsonAsync(route,
+            order with { AllergenConfirmation = warning.Confirmation });
+        confirmed.StatusCode.Should().Be(HttpStatusCode.Created);
+        var stored = await factory.CreateScopedService<CampusCanteenDbContext>().Orders.SingleAsync();
+        stored.StudentId.Should().Be(account.Id);
+    }
+
     [Theory]
     [InlineData("/api/orders")]
     [InlineData("/api/v1/orders")]
