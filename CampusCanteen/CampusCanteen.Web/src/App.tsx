@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
@@ -40,6 +40,7 @@ export default function App() {
   const [message, setMessage] = useState("");
 
   const [session, setSession] = useState<{ accessToken: string; email: string } | null>(null);
+  const [reorderOrderId, setReorderOrderId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   function changePage(nextPage: AppPage) {
@@ -47,6 +48,15 @@ export default function App() {
     setPasswordVisible(false);
     setMessage("");
   }
+
+  const handleReorder = useCallback((orderId: string) => {
+    setReorderOrderId(orderId);
+    setPage("menu");
+    setPasswordVisible(false);
+    setMessage("");
+  }, []);
+
+  const clearReorder = useCallback(() => setReorderOrderId(null), []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,9 +99,11 @@ export default function App() {
   if (page === "history") {
     return (
         <OrderHistoryPage
+            accessToken={session?.accessToken}
             onBackToMenu={() => changePage("menu")}
             onOpenAccount={() => changePage("login")}
             onOpenProfile={() => changePage("profile")}
+            onReorder={handleReorder}
         />
     );
   }
@@ -110,6 +122,8 @@ export default function App() {
     return (
         <MenuPage
             accessToken={session?.accessToken}
+            reorderOrderId={reorderOrderId}
+            onReorderHandled={clearReorder}
             onOpenAccount={() => changePage("login")}
             onOpenHistory={() => changePage("history")}
             onOpenProfile={() => changePage("profile")}
@@ -132,13 +146,20 @@ export default function App() {
           <BrandMark />
           <span>Cantina Campus</span>
         </a>
-        <button
-          className="auth-menu-link"
-          onClick={() => changePage("menu")}
-          type="button"
-        >
-          Meniu
-        </button>
+        <nav aria-label="Navigare principală" className="menu-nav">
+          <button className="account-button" onClick={() => changePage("menu")} type="button">
+            Meniu
+          </button>
+          <button className="account-button" onClick={() => changePage("history")} type="button">
+            Istoricul comenzilor
+          </button>
+          <button className="account-button" onClick={() => changePage("profile")} type="button">
+            Profil și preferințe
+          </button>
+          <a aria-current="page" className="menu-nav-active" href="#account" onClick={(event) => event.preventDefault()}>
+            Contul meu
+          </a>
+        </nav>
       </header>
 
       <section aria-labelledby="page-title" className="auth-content">
