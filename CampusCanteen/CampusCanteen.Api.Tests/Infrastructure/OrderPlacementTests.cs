@@ -192,7 +192,7 @@ public sealed class OrderPlacementTests : IDisposable
 
     private static PlaceOrderHandler Handler(CampusCanteenDbContext db, DateTimeOffset? now = null) =>
         new(new EfDailyMenuRepository(db), new EfMenuItemRepository(db),
-            new EfPickupWindowRepository(db), new EfOrderRepository(db),
+            new EfPickupWindowRepository(db), new EfOrderRepository(db), new EfStudentProfileRepository(db),
             new ManualTimeProvider(now ?? Now), Zone);
 
     private static PlaceOrderCommand Command(Seed seed) =>

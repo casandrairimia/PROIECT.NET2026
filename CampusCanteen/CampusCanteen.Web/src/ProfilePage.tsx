@@ -1,9 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { readApiError } from "./api/menu";
+
+const profilePath = "/api/v1/student/profile";
 
 interface Profile {
     fullName: string;
     email: string;
-    phone: string;
+    phone: string | null;
+    allergens: string[];
     vegetarian: boolean;
     glutenFree: boolean;
     lactoseFree: boolean;
@@ -12,7 +16,8 @@ interface Profile {
 
 const initialProfile: Profile = {
     fullName: "",
-    email: "student@example.edu",
+    email: "",
+    allergens: [],
     phone: "",
     vegetarian: false,
     glutenFree: false,
@@ -20,17 +25,78 @@ const initialProfile: Profile = {
     orderNotifications: true,
 };
 
-export default function ProfilePage({onBackToMenu, onOpenAccount, onOpenHistory, }: {
+export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOpenHistory }: {
+    session: { accessToken: string; email: string } | null;
     onBackToMenu: () => void;
     onOpenAccount: () => void;
     onOpenHistory: () => void;
 }) {
-    const [profile, setProfile] = useState(initialProfile);
+    const [profile, setProfile] = useState({ ...initialProfile, email: session?.email ?? "" });
+    const [allergensInput, setAllergensInput] = useState("");
     const [message, setMessage] = useState("");
+    const [profileExists, setProfileExists] = useState<boolean | null>(null);
+    const [saving, setSaving] = useState(false);
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    useEffect(() => {
+        if (!session) return;
+        const controller = new AbortController();
+
+        async function loadProfile(accessToken: string) {
+            try {
+                const response = await fetch(profilePath, {
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                    signal: controller.signal,
+                });
+                if (response.status === 404) {
+                    setProfileExists(false);
+                    return;
+                }
+                if (!response.ok) throw await readApiError(response);
+
+                const saved = await response.json() as Profile;
+                setProfile(saved);
+                setAllergensInput(saved.allergens.join(", "));
+                setProfileExists(true);
+            } catch (error) {
+                if (!controller.signal.aborted)
+                    setMessage(error instanceof Error ? error.message : "Profilul nu a putut fi încărcat.");
+            }
+        }
+
+        void loadProfile(session.accessToken);
+        return () => controller.abort();
+    }, [session]);
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        setMessage("Preferințele au fost salvate local. Conectarea la cont va fi disponibilă după integrarea backendului.");
+        if (!session || profileExists === null || saving) return;
+
+        setSaving(true);
+        setMessage("");
+        try {
+            const response = await fetch(profilePath, {
+                method: profileExists ? "PUT" : "POST",
+                headers: {
+                    Authorization: `Bearer ${session.accessToken}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    ...profile,
+                    allergens: allergensInput.split(",").map((value) => value.trim()).filter(Boolean),
+                }),
+            });
+            if (!response.ok) throw await readApiError(response);
+
+            const saved = await response.json() as Profile;
+            setProfile(saved);
+            setAllergensInput(saved.allergens.join(", "));
+            setProfileExists(true);
+            setMessage("Profilul a fost salvat.");
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : "Profilul nu a putut fi salvat.");
+        } finally {
+            setSaving(false);
+        }
     }
 
     function updatePreference(
@@ -139,7 +205,7 @@ export default function ProfilePage({onBackToMenu, onOpenAccount, onOpenHistory,
                                 }}
                                 placeholder="07xx xxx xxx"
                                 type="tel"
-                                value={profile.phone}
+                                value={profile.phone ?? ""}
                             />
                         </div>
                     </div>
@@ -181,6 +247,22 @@ export default function ProfilePage({onBackToMenu, onOpenAccount, onOpenHistory,
                         </label>
                     </fieldset>
 
+                    <div className="form-field">
+                        <label htmlFor="profile-allergens">Alergeni personali</label>
+                        <div className="input-wrap">
+                            <input
+                                aria-describedby="allergens-hint"
+                                id="profile-allergens"
+                                onChange={(event) => setAllergensInput(event.target.value)}
+                                placeholder="lapte, ouă, arahide"
+                                value={allergensInput}
+                            />
+                        </div>
+                        <p className="field-hint" id="allergens-hint">
+                            Separă alergenii prin virgulă și folosește denumirile afișate în meniu.
+                        </p>
+                    </div>
+
                     <fieldset className="profile-preferences">
                         <legend>Notificări</legend>
                         <label>
@@ -195,13 +277,13 @@ export default function ProfilePage({onBackToMenu, onOpenAccount, onOpenHistory,
                         </label>
                     </fieldset>
 
-                    <button className="submit-button profile-save-button" type="submit">
+                    <button className="submit-button profile-save-button" disabled={!session || profileExists === null || saving} type="submit">
                         <span>Salvează modificările</span>
                         <span aria-hidden="true" className="button-arrow">⟶</span>
                     </button>
 
                     <p aria-live="polite" className="form-message">
-                        {message}
+                        {session ? message : "Autentifică-te pentru a salva profilul."}
                     </p>
                 </form>
             </section>

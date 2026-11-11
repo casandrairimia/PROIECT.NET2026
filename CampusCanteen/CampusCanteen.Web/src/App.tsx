@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
+import { readApiError } from "./api/menu";
 
 type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
@@ -38,13 +39,16 @@ export default function App() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
 
+  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
     setPasswordVisible(false);
     setMessage("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
 
@@ -56,11 +60,31 @@ export default function App() {
       return;
     }
 
-    setMessage(
-      page === "register"
-        ? "Crearea contului și trimiterea codului OTP vor fi disponibile după conectarea backendului."
-        : "Autentificarea va fi disponibilă după conectarea backendului.",
-    );
+    const email = String(formData.get("email") ?? "").trim();
+    setSubmitting(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/v1/auth/${page}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: formData.get("password") }),
+      });
+      if (response.status === 401) throw new Error("Emailul sau parola este incorectă.");
+      if (!response.ok) throw await readApiError(response);
+
+      if (page === "register") {
+        changePage("login");
+        setMessage("Contul a fost creat. Te poți autentifica.");
+      } else {
+        const { accessToken } = await response.json() as { accessToken: string };
+        setSession({ accessToken, email });
+        changePage("menu");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Cererea a eșuat.");
+    } finally {
+      setSubmitting(false);
+    }
   }
   if (page === "history") {
     return (
@@ -74,6 +98,7 @@ export default function App() {
   if (page === "profile") {
     return (
         <ProfilePage
+            session={session}
             onBackToMenu={() => changePage("menu")}
             onOpenAccount={() => changePage("login")}
             onOpenHistory={() => changePage("history")}
@@ -84,6 +109,7 @@ export default function App() {
   if (page === "menu") {
     return (
         <MenuPage
+            accessToken={session?.accessToken}
             onOpenAccount={() => changePage("login")}
             onOpenHistory={() => changePage("history")}
             onOpenProfile={() => changePage("profile")}
@@ -215,23 +241,19 @@ export default function App() {
             )}
 
             {page === "register" && (
-              <p className="otp-note">
-                Vom trimite un cod OTP la emailul instituțional pentru
-                verificare. Trimiterea se activează după integrarea backendului.
+              <p className="field-hint">
+                Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
               </p>
             )}
 
-            <button className="submit-button" type="submit">
+            <button className="submit-button" disabled={submitting} type="submit">
               <span>{page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
 
           <p aria-live="polite" className="form-message">
-            {message ||
-              (page === "register"
-                ? "Trimiterea codului OTP va fi activată odată cu backendul."
-                : "")}
+            {message}
           </p>
 
           <p className="switch-page">
