@@ -45,6 +45,11 @@ input {
   align-items: center;
 }
 
+.site-header .menu-nav {
+  margin-left: auto;
+  gap: clamp(12px, 2vw, 26px);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
