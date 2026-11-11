@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Orders;
-using CampusCanteen.Api.Features.Orders.GetOrders;
-using CampusCanteen.Api.Features.Orders.PlaceOrder;
 using CampusCanteen.Api.Features.Orders.CancelOrder;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Tests.Fakes;
@@ -23,6 +21,7 @@ public sealed class CancelOrderEndpointTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
 
         using var response = await client.PostAsync($"{route}/{order.Id}/cancel", null);
 
@@ -44,12 +43,50 @@ public sealed class CancelOrderEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, Guid.NewGuid());
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
         using var response = await client.PostAsync($"/api/orders/{Guid.NewGuid()}/cancel", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await response.Content.ReadFromJsonAsync<string>()).Should().Be("Comanda nu există.");
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("/api/orders")]
+    [InlineData("/api/v1/orders")]
+    public async Task Given_OtherStudentsOrder_When_Cancelling_Then_ReturnsNotFoundAndKeepsOrderStockAndWindow(string route)
+    {
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
+        IntegrationTestData.AuthenticateAs(factory, client, Guid.NewGuid());
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var response = await client.PostAsync($"{route}/{order.Id}/cancel", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await response.Content.ReadFromJsonAsync<string>()).Should().Be("Comanda nu există.");
+        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("/api/orders")]
+    [InlineData("/api/v1/orders")]
+    public async Task Given_MissingToken_When_Cancelling_Then_ReturnsUnauthorizedWithoutChanges(string route)
+    {
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var client = factory.CreateClient();
+        var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
+        var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
+        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
+
+        using var response = await client.PostAsync($"{route}/{order.Id}/cancel", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 
@@ -63,6 +100,7 @@ public sealed class CancelOrderEndpointTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         clock.SetUtcNow(new DateTimeOffset(2026, 11, 3, hour, minute, 0, TimeSpan.Zero));
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
@@ -81,6 +119,7 @@ public sealed class CancelOrderEndpointTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed, status: OrderStatus.Cancelled);
+        IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
         using var response = await client.PostAsync($"/api/orders/{order.Id}/cancel", null);

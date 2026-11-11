@@ -5,6 +5,17 @@ From the repository root, run `dotnet run --project CampusCanteen\CampusCanteen.
 In Postman, import `CampusCanteen\Postman\CampusCanteen.postman_collection.json` and run the collection against the running API.
 The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices; data is in-memory and resets when the API restarts.
 
+## Run the web frontend
+Install Node.js (npm is included), then run these commands from the repository root:
+
+```powershell
+Set-Location CampusCanteen\CampusCanteen.Web
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. The frontend is currently a starter scaffold; features and API integration will be added separately.
+
 ## Run unit tests and generate coverage
 1. From the repository root, run all tests: `dotnet test CampusCanteen\CampusCanteen.Api.Tests\CampusCanteen.Api.Tests.csproj`.
 2. Collect unit-test coverage: `dotnet test CampusCanteen\CampusCanteen.Api.Tests\CampusCanteen.Api.Tests.csproj --collect:"XPlat Code Coverage" --results-directory CampusCanteen\TestResults\unit-coverage --filter "(FullyQualifiedName~CampusCanteen.Api.Tests.Domain.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.MenuItems.|FullyQualifiedName~CampusCanteen.Api.Tests.Features.DailyMenus.)&FullyQualifiedName!~ResultValidationTests"`.

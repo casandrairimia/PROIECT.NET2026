@@ -1680,3 +1680,23 @@ Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari 
 - Nu s-au schimbat regulile studentului, initializarea schemei sau datele locale.
   docs/kitchen-orders.md descrie acum integrarea activa, nu dependenta anterioara.
 - Utilizatorul a autorizat commit si push pe branch-ul sau; fara PR sau merge pe main.
+
+## 2026-11-10 - Backend 2: profilul si preferintele studentului
+
+- Cerere: „te poti apuca de implementat task-ul . daca ai intrebari , mi le poti adresa . de asemenea , respecta conventiile de good code . lizibilitate a codului . nu da commit sau push .”
+- Clarificare: „Inca nu. Continua cu restul profilului.” Emailul institutional va fi stabilit impreuna cu Backend 1.
+- Implementare directa de Codex, folosind conventiile din skill-urile cqrs si efcore-sqlite-repositories. Skill-urile au ramas neschimbate.
+- POST, GET si PUT la /api/v1/student/profile. StudentId este preluat din claim-ul sub al identitatii autentificate, conform tokenului de pe student-account la 14e4fea. Backend 1 va furniza autentificarea reala. Testele HTTP configureaza o schema de test doar in hostul de test.
+- Profilul are nume obligatoriu, telefon optional si patru preferinte. PUT inlocuieste datele profilului. Preferintele alimentare implicite sunt false si notificarile sunt true, conform formularului existent.
+- Migrarea AddStudentProfiles adauga o tabela cu StudentId drept cheie primara si Version ca token de concurenta. La integrarea cu student-account, snapshot-ul EF trebuie sa contina ambele modele.
+- Prima compilare a identificat conversia rezultatului HTTP compus la IResult. Endpoint-urile reutilizeaza acum rezultatul tipizat din mapper si declara separat raspunsul 401.
+- Verificare locala in copie izolata: 493 teste pe baza initiala, 502 dupa implementare. Testele verifica persistenta, izolarea studentilor, identitatea invalida, duplicatele, validarea, concurenta si migrarea. EF nu raporteaza diferente intre model si ultima migrare.
+
+## Backend 2 - integrarea autentificarii si a emailului de cont
+
+- Prompt: „colega a dat merge la pr-ul ei , dupa ce i-am dat code review si a reparat problemele . poti continua implementarea task-ului meu”
+- Baza actualizata la main 5d67d71, cu PR #38 integrat. Implementare directa de Codex folosind structura CQRS si EF existenta.
+- Rutele profilului cer JWT valid. ID-ul contului provine din sub. Raspunsurile POST, GET si PUT includ emailul citit din StudentAccounts prin FindEmailByIdAsync. Cererile de editare contin doar campurile editabile.
+- Snapshot-ul EF contine conturile si profilurile. Migrarea de profil pastreaza identificatorul 20261110104723_AddStudentProfiles si aceleasi operatii de schema.
+- Testele de profil folosesc inregistrarea si login-ul reale, cu SQLite izolat. Verifica si accesul fara token, tokenul invalid, izolarea intre studenti si emailul nemodificabil prin profil.
+- 502 teste trecute, 0 esuate. EF nu raporteaza schimbari de model in asteptare. Modificarile raman locale, necomise.
