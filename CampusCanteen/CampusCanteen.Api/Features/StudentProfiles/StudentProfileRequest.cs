@@ -8,8 +8,9 @@ public sealed record StudentProfileRequest(
     bool Vegetarian = false,
     bool GlutenFree = false,
     bool LactoseFree = false,
-    bool OrderNotifications = true)
+    bool OrderNotifications = true,
+    string[]? Allergens = null)
 {
     public StudentProfileData ToData() =>
-        new(FullName, Phone, Vegetarian, GlutenFree, LactoseFree, OrderNotifications);
+        new(FullName, Phone, Vegetarian, GlutenFree, LactoseFree, OrderNotifications, Allergens);
 }

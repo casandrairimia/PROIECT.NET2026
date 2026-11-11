@@ -4,6 +4,7 @@ import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
 import { ApiError } from "./api/client";
 import { login, register } from "./api/auth";
+import { readApiError } from "./api/menu";
 
 type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
@@ -44,6 +45,9 @@ export default function App() {
     () => sessionStorage.getItem("campusCanteenAccessToken") ?? "",
   );
 
+  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
     setPasswordVisible(false);
@@ -56,6 +60,7 @@ export default function App() {
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
+   
     if (
       page === "register" &&
       password !== formData.get("confirmPassword")
@@ -90,6 +95,35 @@ export default function App() {
     } finally {
       setIsSubmitting(false);
     }
+  if (page === "history") {
+    return (
+        <OrderHistoryPage
+            onBackToMenu={() => changePage("menu")}
+            onOpenAccount={() => changePage("login")}
+            onOpenProfile={() => changePage("profile")}
+        />
+    );
+  }
+  if (page === "profile") {
+    return (
+        <ProfilePage
+            session={session}
+            onBackToMenu={() => changePage("menu")}
+            onOpenAccount={() => changePage("login")}
+            onOpenHistory={() => changePage("history")}
+        />
+    );
+  }
+
+  if (page === "menu") {
+    return (
+        <MenuPage
+            accessToken={session?.accessToken}
+            onOpenAccount={() => changePage("login")}
+            onOpenHistory={() => changePage("history")}
+            onOpenProfile={() => changePage("profile")}
+        />
+    );
   }
 
   return (
@@ -239,6 +273,9 @@ export default function App() {
             )}
 
             {page === "register" && (
+              <p className="field-hint">
+                Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
+              </p>
               <p className="otp-note">
                 Folosește o adresă @student.uaic.ro. Verificarea emailului și
                 trimiterea unui cod OTP nu sunt disponibile încă.
@@ -253,6 +290,11 @@ export default function App() {
                     ? "Intră în cont"
                     : "Creează cont"}
               </span>
+              
+            )}
+
+            <button className="submit-button" disabled={submitting} type="submit">
+              <span>{page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
