@@ -6,4 +6,5 @@ public sealed record StudentProfileData(
     bool Vegetarian,
     bool GlutenFree,
     bool LactoseFree,
-    bool OrderNotifications);
+    bool OrderNotifications,
+    string[]? Allergens = null);

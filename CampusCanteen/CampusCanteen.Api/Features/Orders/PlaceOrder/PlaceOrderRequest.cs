@@ -4,7 +4,8 @@ public record PlaceOrderRequest(
     Guid DailyMenuId,
     DateTimeOffset PickupStartsAt,
     DateTimeOffset PickupEndsAt,
-    List<PlaceOrderLineRequest> Lines);
+    List<PlaceOrderLineRequest?>? Lines,
+    string? AllergenConfirmation = null);
 
 public record PlaceOrderLineRequest(
     Guid DailyMenuEntryId,
