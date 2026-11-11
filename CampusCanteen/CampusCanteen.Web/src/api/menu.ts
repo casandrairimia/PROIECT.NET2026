@@ -35,6 +35,23 @@ export interface MenuDish {
   availableStock: number;
 }
 
+export async function readApiError(response: Response): Promise<Error> {
+  const text = await response.text();
+  const fallback = response.status === 401
+    ? "Autentifică-te pentru a continua."
+    : `Cererea către API a eșuat (${response.status}).`;
+
+  if (response.headers.get("content-type")?.includes("json") && text.startsWith('"')) {
+    return new Error(JSON.parse(text) as string);
+  }
+
+  if (response.headers.get("content-type")?.includes("json") && text.startsWith("{")) {
+    const body = JSON.parse(text) as { message?: string };
+    return new Error(body.message ?? fallback);
+  }
+  return new Error(text || fallback);
+}
+
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal });
   if (!response.ok) {

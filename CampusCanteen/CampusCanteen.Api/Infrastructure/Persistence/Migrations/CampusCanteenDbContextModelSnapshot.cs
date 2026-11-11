@@ -247,6 +247,12 @@ namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("StudentId")
                         .HasColumnType("TEXT");
 
+                    b.PrimitiveCollection<string>("Allergens")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(120)
