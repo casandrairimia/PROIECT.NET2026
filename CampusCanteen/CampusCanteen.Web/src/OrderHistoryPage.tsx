@@ -1,36 +1,38 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-interface Order {
-    id: string;
-    date: string;
-    status: "Ridicată" | "Anulată" | "În pregătire";
-    total: number;
-    items: string[];
+interface OrderLine {
+    dailyMenuEntryId: string;
+    quantity: number;
+    unitPrice: number;
+    menuItemName?: string;
 }
 
-const sampleOrders: Order[] = [
-    {
-        id: "ORD-1048",
-        date: "2026-11-08",
-        status: "Ridicată",
-        total: 32.5,
-        items: ["Supă cremă de legume × 1", "Paste cu sos roșu × 1"],
-    },
-    {
-        id: "ORD-1032",
-        date: "2026-11-06",
-        status: "Anulată",
-        total: 18,
-        items: ["Salată cu brânză × 1"],
-    },
-    {
-        id: "ORD-1017",
-        date: "2026-11-04",
-        status: "În pregătire",
-        total: 25,
-        items: ["Paste cu sos roșu × 1", "Apă × 1"],
-    },
-];
+interface ApiOrder {
+    orderId: string;
+    menuDate: string;
+    status: string;
+    totalPrice: number;
+    lines: OrderLine[];
+}
+
+interface OrdersResponse {
+    orders: ApiOrder[];
+}
+
+interface OrderHistoryPageProps {
+    accessToken?: string;
+    onBackToMenu: () => void;
+    onOpenAccount: () => void;
+    onOpenProfile: () => void;
+    onReorder: (orderId: string) => void;
+}
+
+const statusLabels: Record<string, string> = {
+    Placed: "În pregătire",
+    Cancelled: "Anulată",
+    PickedUp: "Ridicată",
+    NoShow: "Neprezentare",
+};
 
 function formatDate(value: string) {
     return new Intl.DateTimeFormat("ro-RO", {
@@ -47,18 +49,67 @@ function formatPrice(value: number) {
     }).format(value);
 }
 
-interface OrderHistoryPageProps {
-    onBackToMenu: () => void;
-    onOpenAccount: () => void;
-    onOpenProfile: () => void;
-}
-
 export default function OrderHistoryPage({
-                                             onBackToMenu,
-                                             onOpenAccount,
-                                             onOpenProfile,
-                                         }: OrderHistoryPageProps) {
+    accessToken,
+    onBackToMenu,
+    onOpenAccount,
+    onOpenProfile,
+    onReorder,
+}: OrderHistoryPageProps) {
+    const [orders, setOrders] = useState<ApiOrder[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [message, setMessage] = useState("");
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadOrders() {
+            if (!accessToken) {
+                setError("Autentifică-te pentru a vedea istoricul comenzilor.");
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    "/api/v1/orders/mine?page=1&pageSize=10",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                        signal: controller.signal,
+                    },
+                );
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        throw new Error("Sesiunea a expirat. Autentifică-te din nou.");
+                    }
+
+                    throw new Error("Nu s-a putut încărca istoricul comenzilor.");
+                }
+
+                const data = (await response.json()) as OrdersResponse;
+                setOrders(data.orders ?? []);
+            } catch (requestError) {
+                if (
+                    !controller.signal.aborted &&
+                    requestError instanceof Error
+                ) {
+                    setError(requestError.message);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        void loadOrders();
+
+        return () => controller.abort();
+    }, [accessToken]);
 
     return (
         <main className="menu-page">
@@ -69,11 +120,11 @@ export default function OrderHistoryPage({
                     href="#istoric"
                     onClick={(event) => event.preventDefault()}
                 >
-          <span aria-hidden="true" className="brand-mark">
-            <svg fill="none" viewBox="0 0 24 24">
-              <path d="M7 3v7m4-7v7M7 7h4m-2 0v14M17 3v18m0-18c-2 2-3 5-3 8h3" />
-            </svg>
-          </span>
+                    <span aria-hidden="true" className="brand-mark">
+                        <svg fill="none" viewBox="0 0 24 24">
+                            <path d="M7 3v7m4-7v7M7 7h4m-2 0v14M17 3v18m0-18c-2 2-3 5-3 8h3" />
+                        </svg>
+                    </span>
                     <span>Cantina Campus</span>
                 </a>
 
@@ -82,16 +133,16 @@ export default function OrderHistoryPage({
                         Meniu
                     </button>
 
-                    <button className="account-button" onClick={onOpenAccount} type="button">
-                        Contul meu
-                    </button>
-
                     <a aria-current="page" className="menu-nav-active" href="#istoric">
                         Istoricul comenzilor
                     </a>
 
                     <button className="account-button" onClick={onOpenProfile} type="button">
                         Profil și preferințe
+                    </button>
+
+                    <button className="account-button" onClick={onOpenAccount} type="button">
+                        Contul meu
                     </button>
                 </nav>
             </header>
@@ -109,46 +160,61 @@ export default function OrderHistoryPage({
                     </p>
                 </div>
 
-                <div aria-label="Comenzile mele" className="history-list">
-                    {sampleOrders.map((order) => (
-                        <article className="history-card" key={order.id}>
-                            <div className="history-card-heading">
-                                <div>
-                                    <p className="history-order-id">Comanda {order.id}</p>
-                                    <p className="history-date">{formatDate(order.date)}</p>
+                <div aria-label="Comenzile mele" className="history-list" aria-busy={loading}>
+                    {loading && <p role="status">Se încarcă comenzile...</p>}
+
+                    {!loading && error && <p role="alert">{error}</p>}
+
+                    {!loading && !error && orders.length === 0 && (
+                        <p>Nu ai încă nicio comandă.</p>
+                    )}
+
+                    {!loading && !error && orders.map((order) => {
+                        const statusLabel = statusLabels[order.status] ?? order.status;
+                        const statusClass = statusLabel
+                            .toLowerCase()
+                            .replaceAll(" ", "-");
+
+                        return (
+                            <article className="history-card" key={order.orderId}>
+                                <div className="history-card-heading">
+                                    <div>
+                                        <p className="history-order-id">
+                                            Comanda {order.orderId.slice(0, 8).toUpperCase()}
+                                        </p>
+                                        <p className="history-date">{formatDate(order.menuDate)}</p>
+                                    </div>
+
+                                    <span className={`history-status history-status-${statusClass}`}>
+                                        {statusLabel}
+                                    </span>
                                 </div>
 
-                                <span
-                                    className={`history-status history-status-${order.status
-                                        .toLowerCase()
-                                        .replaceAll(" ", "-")}`}
-                                >
-                  {order.status}
-                </span>
-                            </div>
+                                <ul className="history-items">
+                                    {order.lines.map((line) => (
+                                        <li key={line.dailyMenuEntryId}>
+                                            {line.menuItemName ?? `Preparat ${line.dailyMenuEntryId}`}
+                                            {` × ${line.quantity}`}
+                                        </li>
+                                    ))}
+                                </ul>
 
-                            <ul className="history-items">
-                                {order.items.map((item) => (
-                                    <li key={item}>{item}</li>
-                                ))}
-                            </ul>
-
-                            <div className="history-card-footer">
-                                <strong>{formatPrice(order.total)}</strong>
-                                <button
-                                    className="reorder-button"
-                                    onClick={() =>
-                                        setMessage(
-                                            `Comanda ${order.id} va putea fi plasată din nou după conectarea backendului.`,
-                                        )
-                                    }
-                                    type="button"
-                                >
-                                    Comandă din nou
-                                </button>
-                            </div>
-                        </article>
-                    ))}
+                                <div className="history-card-footer">
+                                    <strong>{formatPrice(order.totalPrice)}</strong>
+                                    <button
+                                        className="reorder-button"
+                                        onClick={() => {
+                                            setMessage("");
+                                            onReorder(order.orderId);
+                                        }}
+                                        type="button"
+                                    >
+                                        Comandă din nou
+                                    </button>
+                                </div>
+                            </article>
+                        );
+                    })}
                 </div>
 
                 <p aria-live="polite" className="history-message">

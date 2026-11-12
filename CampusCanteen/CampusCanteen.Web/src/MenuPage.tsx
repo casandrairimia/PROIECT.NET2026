@@ -13,6 +13,8 @@ import { placeOrder, type PlaceOrderRequest } from "./api/orders";
 
 interface MenuPageProps {
   accessToken?: string;
+  reorderOrderId: string | null;
+  onReorderHandled: () => void;
   onOpenAccount: () => void;
   onOpenHistory: () => void;
   onOpenProfile: () => void;
@@ -23,6 +25,23 @@ interface MenuPageProps {
 interface CartLine {
   dish: MenuDish;
   quantity: number;
+}
+
+interface ReorderPreviewResponse {
+  dailyMenuId: string;
+  lines: Array<{
+    dailyMenuEntryId: string;
+    menuItemId: string;
+    menuItemName: string;
+    quantity: number;
+  }>;
+  unavailableItems: Array<{
+    menuItemId: string;
+    menuItemName: string;
+    requestedQuantity: number;
+    availableStock: number;
+    reason: string;
+  }>;
 }
 
 interface AllergenWarning {
@@ -112,10 +131,11 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, onOpenProfile, }: MenuPageProps) {
+export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled, onOpenAccount, onOpenHistory, onOpenProfile, onSessionExpired, onSignOut, }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
+  const [dishesMenuId, setDishesMenuId] = useState("");
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -125,7 +145,6 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
   const [loadingWindows, setLoadingWindows] = useState(false);
   const [menuError, setMenuError] = useState("");
   const [windowError, setWindowError] = useState("");
-  const [placingOrder, setPlacingOrder] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
   const [allergenWarning, setAllergenWarning] =
@@ -194,6 +213,7 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
     setLoadingDishes(true);
     setMenuError("");
     setDishes([]);
+    setDishesMenuId("");
     setCart([]);
     Promise.all(itemIds.map((id) => getMenuItem(id, controller.signal)))
       .then((items) => {
@@ -209,7 +229,10 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
             availableStock: entry.availableStock,
           };
         });
-        if (!controller.signal.aborted) setDishes(menuDishes);
+        if (!controller.signal.aborted) {
+          setDishes(menuDishes);
+          setDishesMenuId(selectedMenu.id);
+        }
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMenuError(getErrorMessage(error));
@@ -235,6 +258,68 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
 
     return () => controller.abort();
   }, [selectedMenu]);
+
+  useEffect(() => {
+    if (!reorderOrderId || !selectedMenu || dishesMenuId !== selectedMenu.id) return;
+
+    const orderId = reorderOrderId;
+    const currentMenu = selectedMenu;
+    const currentDishes = dishes;
+    const controller = new AbortController();
+
+    async function prepareReorder() {
+      if (!accessToken) {
+        setOrderMessage("Autentifică-te pentru a pregăti o comandă din istoric.");
+        onReorderHandled();
+        return;
+      }
+
+      setOrderMessage("Se verifică preparatele și stocul din meniul selectat...");
+
+      try {
+        const response = await fetch(
+          `/api/v1/orders/${encodeURIComponent(orderId)}/reorder-preview`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ dailyMenuId: currentMenu.id }),
+            signal: controller.signal,
+          },
+        );
+
+        if (!response.ok) throw await readApiError(response);
+
+        const preview = await response.json() as ReorderPreviewResponse;
+        const dishesByEntryId = new Map(currentDishes.map((dish) => [dish.entryId, dish]));
+        const nextCart = preview.lines.flatMap((line) => {
+          const dish = dishesByEntryId.get(line.dailyMenuEntryId);
+          return dish ? [{ dish, quantity: line.quantity }] : [];
+        });
+        setCart(nextCart);
+
+        const unavailable = preview.unavailableItems
+          .map((item) => `${item.menuItemName}: ${item.reason}`)
+          .join(" ");
+        if (nextCart.length === 0) {
+          setOrderMessage(unavailable || "Niciun preparat din comanda inițială nu este disponibil în meniul selectat.");
+        } else if (unavailable) {
+          setOrderMessage(`Am adăugat preparatele disponibile. Nu am inclus: ${unavailable}`);
+        } else {
+          setOrderMessage("Preparatele au fost adăugate în coș. Alege un interval și plasează comanda.");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setOrderMessage(getErrorMessage(error));
+      } finally {
+        if (!controller.signal.aborted) onReorderHandled();
+      }
+    }
+
+    void prepareReorder();
+    return () => controller.abort();
+  }, [accessToken, dishes, dishesMenuId, onReorderHandled, reorderOrderId, selectedMenu]);
 
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
     if (placingOrder) return;
@@ -264,7 +349,19 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
     allergenConfirmation?: string,
     expectedFingerprint?: string,
   ) {
-    if (!cart.length || !selectedWindow || !selectedMenu || placingOrder) return;
+    if (placingOrder) return;
+    if (!cart.length) {
+      setOrderMessage("Adaugă cel puțin un preparat înainte să plasezi comanda.");
+      return;
+    }
+    if (!selectedMenu) {
+      setOrderMessage("Selectează un meniu înainte să plasezi comanda.");
+      return;
+    }
+    if (!selectedWindow) {
+      setOrderMessage("Selectează un interval de ridicare înainte să plasezi comanda.");
+      return;
+    }
     if (!accessToken) {
       setOrderMessage("Autentifică-te pentru a plasa comanda.");
       onOpenAccount();
@@ -355,6 +452,9 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
           </button>
           <button className="account-button" onClick={onOpenProfile} type="button">
             Profil și preferințe
+          </button>
+          <button className="account-button" onClick={onOpenAccount} type="button">
+            Contul meu
           </button>
         </nav>
         <a className="cart-summary-link" href="#comanda">
@@ -656,15 +756,16 @@ export default function MenuPage({ accessToken, onOpenAccount, onOpenHistory, on
 
           <button
             className="place-order-button"
-            disabled={placingOrder || !cart.length || !selectedWindow || !selectedMenu}
-            onClick={handlePlaceOrder}
+            disabled={placingOrder}
+            onClick={() => void handlePlaceOrder()}
             type="button"
           >
             <span>{placingOrder ? "Se trimite..." : "Plasează comanda"}</span>
             <span aria-hidden="true">⟶</span>
           </button>
           <p aria-live="polite" className="order-message">
-            {orderMessage}
+            {orderMessage ||
+              "Selectează un interval de ridicare pentru a continua cu plasarea comenzii."}
           </p>
         </aside>
       </div>

@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
 import { ApiError } from "./api/client";
 import { login, register } from "./api/auth";
-import { readApiError } from "./api/menu";
 
 type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
@@ -44,15 +43,26 @@ export default function App() {
   const [accessToken, setAccessToken] = useState(
     () => sessionStorage.getItem("campusCanteenAccessToken") ?? "",
   );
-
-  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(() => {
+    const token = sessionStorage.getItem("campusCanteenAccessToken");
+    return token ? { accessToken: token, email: "" } : null;
+  });
+  const [reorderOrderId, setReorderOrderId] = useState<string | null>(null);
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
     setPasswordVisible(false);
     setMessage("");
   }
+
+  const handleReorder = useCallback((orderId: string) => {
+    setReorderOrderId(orderId);
+    setPage("menu");
+    setPasswordVisible(false);
+    setMessage("");
+  }, []);
+
+  const clearReorder = useCallback(() => setReorderOrderId(null), []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,6 +90,7 @@ export default function App() {
         const response = await login(email, password);
         sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
         setAccessToken(response.accessToken);
+        setSession({ accessToken: response.accessToken, email });
         changePage("menu");
       }
     } catch (error) {
@@ -95,73 +106,58 @@ export default function App() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
   if (page === "history") {
     return (
-        <OrderHistoryPage
-            onBackToMenu={() => changePage("menu")}
-            onOpenAccount={() => changePage("login")}
-            onOpenProfile={() => changePage("profile")}
-        />
+      <OrderHistoryPage
+        accessToken={accessToken}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenProfile={() => changePage("profile")}
+        onReorder={handleReorder}
+      />
     );
   }
   if (page === "profile") {
     return (
-        <ProfilePage
-            session={session}
-            onBackToMenu={() => changePage("menu")}
-            onOpenAccount={() => changePage("login")}
-            onOpenHistory={() => changePage("history")}
-        />
+      <ProfilePage
+        session={session}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenHistory={() => changePage("history")}
+      />
     );
   }
 
   if (page === "menu") {
     return (
-        <MenuPage
-            accessToken={session?.accessToken}
-            onOpenAccount={() => changePage("login")}
-            onOpenHistory={() => changePage("history")}
-            onOpenProfile={() => changePage("profile")}
-        />
-    );
-  }
-
-  return (
-    <>
-    <div hidden={page !== "menu"}>
       <MenuPage
         accessToken={accessToken}
+        reorderOrderId={reorderOrderId}
+        onReorderHandled={clearReorder}
         onOpenAccount={() => changePage("login")}
         onOpenHistory={() => changePage("history")}
         onOpenProfile={() => changePage("profile")}
         onSessionExpired={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
+          setSession(null);
           setMessage("Sesiunea a expirat. Autentifică-te din nou.");
           setPage("login");
         }}
         onSignOut={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
+          setSession(null);
           changePage("menu");
         }}
       />
-    </div>
-    {page === "history" && (
-      <OrderHistoryPage
-        onBackToMenu={() => changePage("menu")}
-        onOpenAccount={() => changePage("login")}
-        onOpenProfile={() => changePage("profile")}
-      />
-    )}
-    {page === "profile" && (
-      <ProfilePage
-        onBackToMenu={() => changePage("menu")}
-        onOpenAccount={() => changePage("login")}
-        onOpenHistory={() => changePage("history")}
-      />
-    )}
-    {(page === "login" || page === "register") && <main className="auth-page">
+    );
+  }
+
+  return (
+    <main className="auth-page">
       <header className="site-header">
         <a
           aria-label="Cantina Campus"
@@ -175,13 +171,20 @@ export default function App() {
           <BrandMark />
           <span>Cantina Campus</span>
         </a>
-        <button
-          className="auth-menu-link"
-          onClick={() => changePage("menu")}
-          type="button"
-        >
-          Meniu
-        </button>
+        <nav aria-label="Navigare principală" className="menu-nav">
+          <button className="account-button" onClick={() => changePage("menu")} type="button">
+            Meniu
+          </button>
+          <button className="account-button" onClick={() => changePage("history")} type="button">
+            Istoricul comenzilor
+          </button>
+          <button className="account-button" onClick={() => changePage("profile")} type="button">
+            Profil și preferințe
+          </button>
+          <a aria-current="page" className="menu-nav-active" href="#account" onClick={(event) => event.preventDefault()}>
+            Contul meu
+          </a>
+        </nav>
       </header>
 
       <section aria-labelledby="page-title" className="auth-content">
@@ -273,28 +276,19 @@ export default function App() {
             )}
 
             {page === "register" && (
-              <p className="field-hint">
-                Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
-              </p>
-              <p className="otp-note">
-                Folosește o adresă @student.uaic.ro. Verificarea emailului și
-                trimiterea unui cod OTP nu sunt disponibile încă.
-              </p>
+              <>
+                <p className="field-hint">
+                  Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
+                </p>
+                <p className="otp-note">
+                  Folosește o adresă @student.uaic.ro. Verificarea emailului și
+                  trimiterea unui cod OTP nu sunt disponibile încă.
+                </p>
+              </>
             )}
 
             <button className="submit-button" disabled={isSubmitting} type="submit">
-              <span>
-                {isSubmitting
-                  ? "Se procesează..."
-                  : page === "login"
-                    ? "Intră în cont"
-                    : "Creează cont"}
-              </span>
-              
-            )}
-
-            <button className="submit-button" disabled={submitting} type="submit">
-              <span>{page === "login" ? "Intră în cont" : "Creează cont"}</span>
+              <span>{isSubmitting ? "Se procesează..." : page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
@@ -316,7 +310,6 @@ export default function App() {
           © {new Date().getFullYear()} Cantina Campus
         </footer>
       </section>
-    </main>}
-    </>
+    </main>
   );
 }
