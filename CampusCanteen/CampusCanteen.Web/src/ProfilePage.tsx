@@ -129,16 +129,16 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
                         Meniu
                     </button>
 
-                    <button className="account-button" onClick={onOpenAccount} type="button">
-                        Contul meu
+                    <button className="account-button" onClick={onOpenHistory} type="button">
+                        Istoricul comenzilor
                     </button>
 
                     <a aria-current="page" className="menu-nav-active" href="#profil">
                         Profil și preferințe
                     </a>
 
-                    <button className="account-button" onClick={onOpenHistory} type="button">
-                        Istoricul comenzilor
+                    <button className="account-button" onClick={onOpenAccount} type="button">
+                        Contul meu
                     </button>
                 </nav>
             </header>

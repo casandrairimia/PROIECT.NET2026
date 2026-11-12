@@ -1,0 +1,3715 @@
+{
+  "info": {
+    "name": "CampusCanteen API — demo complet",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Colecție extinsă: 6 produse, meniul zilei cu stoc, 6 ferestre de ridicare, 4 studenți, comenzi, bucătărie, scenarii de stoc și capacitate, exemple de erori și rapoarte.\n\nRulează folderele în ordine (Run collection). Data meniului se calculează automat ca ziua de azi (ora României); comenzile merg doar înainte de 10:00. Pentru altă zi, completează variabila menuDateOverride.\n\nRecomandat pe o bază curată: la a doua rulare în aceeași zi, fereastra de 13:15 e deja plină și ultima porție e deja luată."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Calculează automat data meniului (azi, ora României) și ferestrele de ridicare.",
+          "// Ca să folosești altă zi, completează variabila menuDateOverride (ex. 2026-11-10).",
+          "const override = pm.collectionVariables.get('menuDateOverride');",
+          "let menuDate, offset = 2;",
+          "try {",
+          "  const now = new Date();",
+          "  menuDate = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });",
+          "  const local = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Bucharest' }));",
+          "  const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));",
+          "  offset = Math.round((local - utc) / 3600000);",
+          "} catch (e) {",
+          "  menuDate = new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10);",
+          "}",
+          "if (override) { menuDate = override; }",
+          "pm.collectionVariables.set('menuDate', menuDate);",
+          "pm.collectionVariables.set('reportFrom', menuDate.slice(0, 8) + '01');",
+          "pm.collectionVariables.set('reportTo', menuDate);",
+          "const tomorrow = new Date(menuDate + 'T00:00:00Z'); tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);",
+          "pm.collectionVariables.set('tomorrowDate', tomorrow.toISOString().slice(0, 10));",
+          "const toUtc = (hhmm, addMin) => {",
+          "  const [h, m] = hhmm.split(':').map(Number);",
+          "  const d = new Date(Date.UTC(...menuDate.split('-').map((x, i) => i === 1 ? Number(x) - 1 : Number(x)), h - offset, m + (addMin || 0)));",
+          "  return d.toISOString().replace('.000Z', 'Z');",
+          "};",
+          "const WINDOWS = [\"12:00\", \"12:15\", \"12:30\", \"12:45\", \"13:00\", \"13:15\"];",
+          "WINDOWS.forEach((t, i) => {",
+          "  pm.collectionVariables.set('w' + (i + 1) + 'Start', toUtc(t));",
+          "  pm.collectionVariables.set('w' + (i + 1) + 'End', toUtc(t, 15));",
+          "});",
+          "pm.collectionVariables.set('wMismatchEnd', toUtc('12:00', 30));",
+          "pm.collectionVariables.set('wMissingStart', toUtc('18:00'));",
+          "pm.collectionVariables.set('wMissingEnd', toUtc('18:00', 15));",
+          "pm.collectionVariables.set('wBadDurationStart', toUtc('15:00'));",
+          "pm.collectionVariables.set('wBadDurationEnd', toUtc('15:00', 20));",
+          "pm.collectionVariables.set('wBadStartStart', toUtc('15:10'));",
+          "pm.collectionVariables.set('wBadStartEnd', toUtc('15:10', 15));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5045"
+    },
+    {
+      "key": "menuDateOverride",
+      "value": ""
+    },
+    {
+      "key": "studentAna",
+      "value": "a1a1a1a1-0000-4000-8000-000000000001"
+    },
+    {
+      "key": "studentMihai",
+      "value": "b2b2b2b2-0000-4000-8000-000000000002"
+    },
+    {
+      "key": "studentIoana",
+      "value": "c3c3c3c3-0000-4000-8000-000000000003"
+    },
+    {
+      "key": "studentAndrei",
+      "value": "d4d4d4d4-0000-4000-8000-000000000004"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Catalog — Menu Items",
+      "description": "6 produse reale, citire, modificare, ruta legacy și ștergere.",
+      "item": [
+        {
+          "name": "Create menu item 1 — Ciorbă de legume",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ciorbă de legume\",\n  \"description\": \"Ciorbă cu legume de sezon și leuștean\",\n  \"price\": 12.5,\n  \"ingredients\": [\n    \"morcov\",\n    \"cartof\",\n    \"ceapă\",\n    \"țelină\"\n  ],\n  \"allergens\": [\n    \"țelină\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem1Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item 2 — Sarmale cu mămăligă",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sarmale cu mămăligă\",\n  \"description\": \"Sarmale în foi de varză, cu smântână\",\n  \"price\": 24.0,\n  \"ingredients\": [\n    \"carne de porc\",\n    \"orez\",\n    \"varză\",\n    \"mălai\"\n  ],\n  \"allergens\": [\n    \"lactoză\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem2Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item 3 — Pui cu orez",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Pui cu orez\",\n  \"description\": \"Piept de pui la grătar cu orez cu legume\",\n  \"price\": 21.0,\n  \"ingredients\": [\n    \"piept de pui\",\n    \"orez\",\n    \"mazăre\"\n  ],\n  \"allergens\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem3Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item 4 — Salată Caesar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Salată Caesar\",\n  \"description\": \"Salată verde, pui, crutoane și parmezan\",\n  \"price\": 19.5,\n  \"ingredients\": [\n    \"salată\",\n    \"pui\",\n    \"crutoane\",\n    \"parmezan\"\n  ],\n  \"allergens\": [\n    \"gluten\",\n    \"lactoză\",\n    \"ou\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem4Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item 5 — Paste carbonara",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paste carbonara\",\n  \"description\": \"Paste cu bacon, ou și parmezan\",\n  \"price\": 22.0,\n  \"ingredients\": [\n    \"paste\",\n    \"bacon\",\n    \"ou\",\n    \"parmezan\"\n  ],\n  \"allergens\": [\n    \"gluten\",\n    \"ou\",\n    \"lactoză\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem5Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create menu item 6 — Clătite cu gem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Clătite cu gem\",\n  \"description\": \"Desert: clătite cu gem de caise\",\n  \"price\": 9.0,\n  \"ingredients\": [\n    \"făină\",\n    \"lapte\",\n    \"ou\",\n    \"gem\"\n  ],\n  \"allergens\": [\n    \"gluten\",\n    \"lactoză\",\n    \"ou\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('menuItem6Id', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all menu items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Lista conține produse', () => pm.expect(pm.response.json().length).to.be.at.least(6));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu item by id (Sarmale)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/{{menuItem2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "{{menuItem2Id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Este produsul cerut', () => { const b = pm.response.json(); pm.expect(b.id === pm.collectionVariables.get('menuItem2Id')).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update menu item (scumpește Pui cu orez)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/{{menuItem3Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "{{menuItem3Id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pui cu orez\",\n  \"description\": \"Piept de pui la grătar cu orez cu legume\",\n  \"price\": 22.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Prețul nou e 22.5', () => { const b = pm.response.json(); pm.expect(b.price === 22.5).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Legacy route — GET /api/menu-items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "menu-items"
+              ]
+            },
+            "description": "Aceleași endpoint-uri există și fără /v1; se comportă identic."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create temporary item (de șters)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Produs temporar\",\n  \"description\": \"Creat doar ca să fie șters\",\n  \"price\": 1,\n  \"ingredients\": [\n    \"apă\"\n  ],\n  \"allergens\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('tempItemId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete temporary item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/{{tempItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "{{tempItemId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get deleted item → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/{{tempItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "{{tempItemId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Meniul zilei — Daily Menus",
+      "description": "Meniul de azi cu 6 produse și stoc, publicat.",
+      "item": [
+        {
+          "name": "Create today's menu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{menuDate}}\",\n  \"orderCutoff\": \"10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('dailyMenuId', pm.response.json().id); }",
+                  "if (pm.response.code < 300) { pm.test('Meniul nou e nepublicat', () => { const b = pm.response.json(); pm.expect(b.isPublished === false).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add 6 products with stock",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{dailyMenuId}}"
+              ]
+            },
+            "description": "Clătitele au stoc 1, ca să putem arăta cazul „ultima porție”.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{menuDate}}\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"{{menuItem1Id}}\",\n      \"initialStock\": 20\n    },\n    {\n      \"menuItemId\": \"{{menuItem2Id}}\",\n      \"initialStock\": 15\n    },\n    {\n      \"menuItemId\": \"{{menuItem3Id}}\",\n      \"initialStock\": 25\n    },\n    {\n      \"menuItemId\": \"{{menuItem4Id}}\",\n      \"initialStock\": 10\n    },\n    {\n      \"menuItemId\": \"{{menuItem5Id}}\",\n      \"initialStock\": 12\n    },\n    {\n      \"menuItemId\": \"{{menuItem6Id}}\",\n      \"initialStock\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  const e1 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem1Id')); if (e1) pm.collectionVariables.set('entry1Id', e1.id);\n  const e2 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem2Id')); if (e2) pm.collectionVariables.set('entry2Id', e2.id);\n  const e3 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem3Id')); if (e3) pm.collectionVariables.set('entry3Id', e3.id);\n  const e4 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem4Id')); if (e4) pm.collectionVariables.set('entry4Id', e4.id);\n  const e5 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem5Id')); if (e5) pm.collectionVariables.set('entry5Id', e5.id);\n  const e6 = b.entries.find(e => e.menuItemId === pm.collectionVariables.get('menuItem6Id')); if (e6) pm.collectionVariables.set('entry6Id', e6.id);",
+                  "  pm.test('6 produse în meniu', () => pm.expect(b.entries.length).to.eql(6));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish today's menu",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{dailyMenuId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Meniul e publicat', () => { const b = pm.response.json(); pm.expect(b.isPublished === true).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get today's menu (publicat, cu stocuri)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{dailyMenuId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('isPublished = true', () => { const b = pm.response.json(); pm.expect(b.isPublished === true).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all daily menus",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create empty menu for tomorrow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus"
+              ]
+            },
+            "description": "Folosit în folderul de erori: un meniu fără produse nu se poate publica.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{tomorrowDate}}\",\n  \"orderCutoff\": \"10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('emptyMenuId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Ferestre de ridicare — Pickup Windows",
+      "description": "6 ferestre de 15 minute, de la 12:00 la 13:30.",
+      "item": [
+        {
+          "name": "Create window 12:00 (capacitate 30)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w1Start}}\",\n  \"endsAt\": \"{{w1End}}\",\n  \"capacity\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 30', () => { const b = pm.response.json(); pm.expect(b.capacity === 30).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create window 12:15 (capacitate 30)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w2Start}}\",\n  \"endsAt\": \"{{w2End}}\",\n  \"capacity\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 30', () => { const b = pm.response.json(); pm.expect(b.capacity === 30).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create window 12:30 (capacitate 25)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w3Start}}\",\n  \"endsAt\": \"{{w3End}}\",\n  \"capacity\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 25', () => { const b = pm.response.json(); pm.expect(b.capacity === 25).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create window 12:45 (capacitate 20)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w4Start}}\",\n  \"endsAt\": \"{{w4End}}\",\n  \"capacity\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 20', () => { const b = pm.response.json(); pm.expect(b.capacity === 20).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create window 13:00 (capacitate 10)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w5Start}}\",\n  \"endsAt\": \"{{w5End}}\",\n  \"capacity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 10', () => { const b = pm.response.json(); pm.expect(b.capacity === 10).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create window 13:15 (capacitate 1)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w6Start}}\",\n  \"endsAt\": \"{{w6End}}\",\n  \"capacity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate 1', () => { const b = pm.response.json(); pm.expect(b.capacity === 1).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change capacity 12:45 → 15 (același PUT actualizează)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "description": "Nu se creează o fereastră nouă: există deja una care începe la aceeași oră, deci i se schimbă doar capacitatea.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w4Start}}\",\n  \"endsAt\": \"{{w4End}}\",\n  \"capacity\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Capacitate actualizată la 15', () => { const b = pm.response.json(); pm.expect(b.capacity === 15).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get windows for today",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows?date={{menuDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{menuDate}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Cel puțin 6 ferestre', () => pm.expect(pm.response.json().length).to.be.at.least(6));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Comenzi — Orders",
+      "description": "6 comenzi de la 4 studenți, istoric, filtre și paginare.",
+      "item": [
+        {
+          "name": "Place order — Ana: ciorbă + pui (12:00)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    },\n    {\n      \"dailyMenuEntryId\": \"{{entry3Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order1Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order — Mihai: 2 × sarmale (12:00)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentMihai}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry2Id}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order2Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order — Ioana: salată + paste (12:15)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentIoana}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w2Start}}\",\n  \"pickupEndsAt\": \"{{w2End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry4Id}}\",\n      \"quantity\": 1\n    },\n    {\n      \"dailyMenuEntryId\": \"{{entry5Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order3Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order — Ana: paste (12:30)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w3Start}}\",\n  \"pickupEndsAt\": \"{{w3End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry5Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order4Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order — Andrei: 3 × pui (12:15)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAndrei}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w2Start}}\",\n  \"pickupEndsAt\": \"{{w2End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry3Id}}\",\n      \"quantity\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order5Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order — Ana: ciorbă (12:45)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w4Start}}\",\n  \"pickupEndsAt\": \"{{w4End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('order6Id', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get order by id (comanda 1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{order1Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{order1Id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana — toate comenzile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentAna}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentAna}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Ana are cel puțin 3 comenzi', () => { const b = pm.response.json(); pm.expect(b.totalCount >= 3).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana — pagina 1 (2 pe pagină)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentAna}}?page=1&pageSize=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentAna}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('2 comenzi pe pagină', () => { const b = pm.response.json(); pm.expect(b.orders.length === 2).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana — pagina 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentAna}}?page=2&pageSize=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentAna}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana — doar Placed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentAna}}?status=Placed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentAna}}"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Placed"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Toate sunt Placed', () => { const b = pm.response.json(); pm.expect(b.orders.every(o => o.status === 'Placed' || o.status === 0)).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stoc după comenzi (meniul zilei)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{dailyMenuId}}"
+              ]
+            },
+            "description": "Compară availableStock cu initialStock: porțiile comandate au fost scăzute."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ferestre după comenzi (locuri libere)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows?date={{menuDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{menuDate}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Bucătărie și stări",
+      "description": "Ce vede bucătăria, picked-up și anulare.",
+      "item": [
+        {
+          "name": "Comenzile ferestrei 12:00",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders?startsAt={{w1Start}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "startsAt",
+                  "value": "{{w1Start}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comenzile ferestrei 12:15",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders?startsAt={{w2Start}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "startsAt",
+                  "value": "{{w2Start}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Porții de pregătit la 12:15",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders/summary?startsAt={{w2Start}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "startsAt",
+                  "value": "{{w2Start}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana a ridicat comanda 1",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders/{{order1Id}}/picked-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders",
+                "{{order1Id}}",
+                "picked-up"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mihai anulează comanda 2",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{order2Id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{order2Id}}",
+                "cancel"
+              ]
+            },
+            "description": "Anularea e permisă doar înainte de 10:00 în ziua meniului. Stocul și locul din fereastră se eliberează."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ana — doar PickedUp",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentAna}}?status=PickedUp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentAna}}"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PickedUp"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mihai — doar Cancelled",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/student/{{studentMihai}}?status=Cancelled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "student",
+                "{{studentMihai}}"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Cancelled"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Stoc și capacitate",
+      "description": "Ultima porție, stoc insuficient, fereastră plină.",
+      "item": [
+        {
+          "name": "Ultima porție de clătite — Ioana o ia",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentIoana}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w3Start}}\",\n  \"pickupEndsAt\": \"{{w3End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry6Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('lastPortionOrderId', pm.response.json().orderId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ultima porție — Mihai vine prea târziu → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Stocul clătitelor e acum 0.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentMihai}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w3Start}}\",\n  \"pickupEndsAt\": \"{{w3End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry6Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mai mult decât stocul (50 × salată) → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAndrei}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w3Start}}\",\n  \"pickupEndsAt\": \"{{w3End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry4Id}}\",\n      \"quantity\": 50\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fereastra 13:15 (1 loc) — Andrei ocupă locul",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAndrei}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w6Start}}\",\n  \"pickupEndsAt\": \"{{w6End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fereastra 13:15 e plină — Ioana → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentIoana}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w6Start}}\",\n  \"pickupEndsAt\": \"{{w6End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Exemple de erori",
+      "description": "400 Validation, 404 NotFound, 409 Conflict pentru fiecare resursă.",
+      "item": [
+        {
+          "name": "Menu item fără ingrediente (null) → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Fără listă\",\n  \"description\": \"test\",\n  \"price\": 5,\n  \"ingredients\": null,\n  \"allergens\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Menu item inexistent → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/00000000-0000-4000-8000-00000000dead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "00000000-0000-4000-8000-00000000dead"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update menu item inexistent → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/00000000-0000-4000-8000-00000000dead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "00000000-0000-4000-8000-00000000dead"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"x\",\n  \"description\": \"x\",\n  \"price\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete menu item inexistent → 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/menu-items/00000000-0000-4000-8000-00000000dead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "menu-items",
+                "00000000-0000-4000-8000-00000000dead"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily menu inexistent → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/00000000-0000-4000-8000-00000000dead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "00000000-0000-4000-8000-00000000dead"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicare meniu fără produse → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{emptyMenuId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{emptyMenuId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicare a doua oară → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{dailyMenuId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicare meniu inexistent → 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/00000000-0000-4000-8000-00000000dead/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "00000000-0000-4000-8000-00000000dead",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meniu cu produs inexistent → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{emptyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{emptyMenuId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{tomorrowDate}}\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"00000000-0000-4000-8000-00000000dead\",\n      \"initialStock\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meniu cu stoc negativ → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{emptyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{emptyMenuId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{tomorrowDate}}\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    {\n      \"menuItemId\": \"{{menuItem1Id}}\",\n      \"initialStock\": -3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fereastră de 20 de minute → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{wBadDurationStart}}\",\n  \"endsAt\": \"{{wBadDurationEnd}}\",\n  \"capacity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fereastră care începe la :10 → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{wBadStartStart}}\",\n  \"endsAt\": \"{{wBadStartEnd}}\",\n  \"capacity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fereastră cu capacitate 0 → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pickup-windows",
+                "capacity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{w1Start}}\",\n  \"endsAt\": \"{{w1End}}\",\n  \"capacity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă cu fereastră inexistentă → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{wMissingStart}}\",\n  \"pickupEndsAt\": \"{{wMissingEnd}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă cu sfârșit greșit de fereastră → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{wMismatchEnd}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă cu meniu inexistent → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"00000000-0000-4000-8000-00000000dead\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă fără linii → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă cu același produs pe 2 linii → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{studentAna}}\",\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    },\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comandă inexistentă → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/00000000-0000-4000-8000-00000000dead",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "00000000-0000-4000-8000-00000000dead"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anulare comandă deja anulată → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{order2Id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{order2Id}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Picked-up pe comandă anulată → 409",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders/{{order2Id}}/picked-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders",
+                "{{order2Id}}",
+                "picked-up"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No-show înainte să se termine fereastra → 409",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders/{{order3Id}}/no-show",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kitchen",
+                "orders",
+                "{{order3Id}}",
+                "no-show"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Raport cu from după to → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/orders?from={{reportTo}}&to={{reportFrom}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{reportTo}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{reportFrom}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Rapoarte și curățenie",
+      "description": "Raport pe zi și pe lună.",
+      "item": [
+        {
+          "name": "Raport pentru azi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/orders?from={{menuDate}}&to={{menuDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{menuDate}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{menuDate}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) { pm.test('Are comenzi', () => { const b = pm.response.json(); pm.expect(b.totalOrders > 0).to.be.true; }); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Raport de la începutul lunii",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/orders?from={{reportFrom}}&to={{reportTo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{reportFrom}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{reportTo}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup — șterge meniul gol de mâine",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/daily-menus/{{emptyMenuId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-menus",
+                "{{emptyMenuId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Sprint curent — cont, profil și reordonare",
+      "item": [
+        {
+          "name": "9.1 Autentificare",
+          "item": [
+            {
+              "name": "Register student",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{newStudentEmail}}\",\n  \"password\": \"{{newStudentPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + '-' + Math.floor(Math.random() * 1000000);",
+                      "pm.collectionVariables.set('newStudentEmail', `postman-${suffix}@student.uaic.ro`);",
+                      "pm.collectionVariables.set('newStudentPassword', 'Postman!Test123');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Contul se creează (201)', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Răspunsul conține ID și email neverificat', () => { pm.expect(body.studentId).to.be.a('string').and.not.empty; pm.expect(body.emailVerified).to.eql(false); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Register rejects non-student email",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"Postman!Test123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Emailul din alt domeniu este refuzat (400)', () => pm.response.to.have.status(400));",
+                      "pm.test('Răspunsul explică domeniul cerut', () => pm.expect(pm.response.json().message).to.include('@student.uaic.ro'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login student",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{newStudentEmail}}\",\n  \"password\": \"{{newStudentPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Login reușit (200)', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Răspunsul conține access token', () => pm.expect(body.accessToken).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('accessToken', body.accessToken);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "9.2 Profil și alergeni",
+          "item": [
+            {
+              "name": "Create student profile with allergens",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "profile"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Student Postman\",\n  \"phone\": \"0712345678\",\n  \"vegetarian\": false,\n  \"glutenFree\": false,\n  \"lactoseFree\": false,\n  \"orderNotifications\": true,\n  \"allergens\": [\n    \"țelină\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Profil creat (201)', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Profilul conține numele și alergenul', () => { pm.expect(body.fullName).to.eql('Student Postman'); pm.expect(body.allergens).to.include('țelină'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get student profile",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "profile"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Profilul se citește (200)', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Profilul citit păstrează alergia', () => pm.expect(body.allergens).to.include('țelină'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update student preferences and allergens",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "profile"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Student Postman\",\n  \"phone\": \"0712345678\",\n  \"vegetarian\": true,\n  \"glutenFree\": true,\n  \"lactoseFree\": false,\n  \"orderNotifications\": true,\n  \"allergens\": [\n    \"țelină\",\n    \"arahide\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Profilul se actualizează (200)', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Preferințele și lista de alergeni au fost actualizate', () => { pm.expect(body.vegetarian).to.eql(true); pm.expect(body.glutenFree).to.eql(true); pm.expect(body.allergens).to.include('țelină'); pm.expect(body.allergens).to.include('arahide'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "9.3 Plasare și avertisment alergeni",
+          "item": [
+            {
+              "name": "Place order — expect allergen warning",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Avertisment de alergeni (409)', () => pm.response.to.have.status(409));",
+                      "const body = pm.response.json();",
+                      "pm.test('Avertismentul include alergenul și tokenul de confirmare', () => { pm.expect(body.matches['Ciorbă de legume']).to.include('țelină'); pm.expect(body.confirmation).to.be.a('string').and.not.empty; });",
+                      "pm.collectionVariables.set('allergenConfirmation', body.confirmation);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm allergen warning — save source order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{w1Start}}\",\n  \"pickupEndsAt\": \"{{w1End}}\",\n  \"lines\": [\n    {\n      \"dailyMenuEntryId\": \"{{entry1Id}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"allergenConfirmation\": \"{{allergenConfirmation}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Comanda se creează după confirmare (201)', () => pm.response.to.have.status(201));",
+                      "const body = pm.response.json();",
+                      "pm.test('Răspunsul conține ID-ul comenzii noi', () => pm.expect(body.orderId).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('reorderSourceOrderId', body.orderId);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "9.4 Reordonare",
+          "item": [
+            {
+              "name": "Prepare reorder from current menu",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders/{{reorderSourceOrderId}}/reorder-preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "{{reorderSourceOrderId}}",
+                    "reorder-preview"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Previzualizarea reordonării reușește (200)', () => pm.response.to.have.status(200));",
+                      "const body = pm.response.json();",
+                      "pm.test('Preparatul cu stoc suficient este inclus', () => { pm.expect(body.dailyMenuId).to.eql(pm.collectionVariables.get('dailyMenuId')); pm.expect(body.lines).to.have.lengthOf.at.least(1); pm.expect(body.lines[0].dailyMenuEntryId).to.eql(pm.collectionVariables.get('entry1Id')); pm.expect(body.lines[0].quantity).to.eql(1); });",
+                      "pm.test('Nu există preparate indisponibile în cazul fericit', () => pm.expect(body.unavailableItems).to.be.empty);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Prepare reorder for missing order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders/00000000-0000-4000-8000-00000000dead/reorder-preview",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "00000000-0000-4000-8000-00000000dead",
+                    "reorder-preview"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Comanda inexistentă este refuzată (404)', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

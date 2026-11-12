@@ -2,6 +2,7 @@ using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.Orders.CancelOrder;
 using CampusCanteen.Api.Features.Orders.GetOrders;
 using CampusCanteen.Api.Features.Orders.PlaceOrder;
+using CampusCanteen.Api.Features.Orders.PrepareOrderReorder;
 
 namespace CampusCanteen.Api.Features.Orders;
 
@@ -19,6 +20,7 @@ public static class OrderEndpoints
     private static void MapEndpoints(RouteGroupBuilder group, string routeNamePrefix)
     {
         PlaceOrderEndpoint.Map(group, routeNamePrefix);
+        PrepareOrderReorderEndpoint.Map(group, routeNamePrefix);
         GetOrderEndpoint.Map(group, routeNamePrefix);
         GetOrdersEndpoint.Map(group, routeNamePrefix);
         CancelOrderEndpoint.Map(group, routeNamePrefix);

@@ -13,6 +13,7 @@ using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 using CampusCanteen.Api.Features.Orders.CancelOrder;
 using CampusCanteen.Api.Features.Orders.GetOrders;
 using CampusCanteen.Api.Features.Orders.PlaceOrder;
+using CampusCanteen.Api.Features.Orders.PrepareOrderReorder;
 using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
 using CampusCanteen.Api.Features.Reports.GetOrderReport;
@@ -55,6 +56,7 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<ICommandHandler<PublishDailyMenuCommand, Result<PublishDailyMenuResponse>>, PublishDailyMenuHandler>();
         
         services.AddScoped<ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>>, PlaceOrderHandler>();
+        services.AddScoped<IQueryHandler<PrepareOrderReorderQuery, Result<PrepareOrderReorderResponse>>, PrepareOrderReorderHandler>();
         services.AddScoped<IQueryHandler<GetOrderQuery, Result<GetOrderResponse>>, GetOrderHandler>();
         services.AddScoped<IQueryHandler<GetOrdersQuery, Result<GetOrdersResponse>>, GetOrdersHandler>();
         services.AddScoped<ICommandHandler<CancelOrderCommand, Result<CancelOrderResponse>>, CancelOrderHandler>();
