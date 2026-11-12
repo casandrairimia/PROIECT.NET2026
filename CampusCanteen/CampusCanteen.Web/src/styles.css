@@ -1120,6 +1120,30 @@ input {
   color: #a63b20;
 }
 
+.allergen-warning {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #e8ad73;
+  border-radius: 12px;
+  background: #fff4e6;
+  color: #6f351f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.allergen-warning p {
+  margin: 6px 0;
+}
+
+.allergen-warning ul {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+}
+
+.allergen-warning .secondary-button {
+  width: 100%;
+}
+
 .place-order-button {
   display: flex;
   width: 100%;
