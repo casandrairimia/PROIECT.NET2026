@@ -2,7 +2,8 @@ import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
-import { readApiError } from "./api/menu";
+import { ApiError } from "./api/client";
+import { login, register } from "./api/auth";
 
 type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
@@ -38,10 +39,15 @@ export default function App() {
   const [page, setPage] = useState<AppPage>("menu");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
-
-  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accessToken, setAccessToken] = useState(
+    () => sessionStorage.getItem("campusCanteenAccessToken") ?? "",
+  );
+  const [session, setSession] = useState<{ accessToken: string; email: string } | null>(() => {
+    const token = sessionStorage.getItem("campusCanteenAccessToken");
+    return token ? { accessToken: token, email: "" } : null;
+  });
   const [reorderOrderId, setReorderOrderId] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
@@ -61,73 +67,92 @@ export default function App() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
 
+   
     if (
       page === "register" &&
-      formData.get("password") !== formData.get("confirmPassword")
+      password !== formData.get("confirmPassword")
     ) {
       setMessage("Parolele nu coincid. Verifică-le și încearcă din nou.");
       return;
     }
 
-    const email = String(formData.get("email") ?? "").trim();
-    setSubmitting(true);
+    setIsSubmitting(true);
     setMessage("");
     try {
-      const response = await fetch(`/api/v1/auth/${page}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password: formData.get("password") }),
-      });
-      if (response.status === 401) throw new Error("Emailul sau parola este incorectă.");
-      if (!response.ok) throw await readApiError(response);
-
       if (page === "register") {
-        changePage("login");
-        setMessage("Contul a fost creat. Te poți autentifica.");
+        await register(email, password);
+        setPage("login");
+        setMessage("Contul a fost creat. Autentifică-te pentru a continua.");
       } else {
-        const { accessToken } = await response.json() as { accessToken: string };
-        setSession({ accessToken, email });
+        const response = await login(email, password);
+        sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
+        setAccessToken(response.accessToken);
+        setSession({ accessToken: response.accessToken, email });
         changePage("menu");
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Cererea a eșuat.");
+      setMessage(
+        error instanceof TypeError
+          ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
+          : error instanceof ApiError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : "A apărut o eroare neașteptată.",
+      );
     } finally {
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   }
+
   if (page === "history") {
     return (
-        <OrderHistoryPage
-            accessToken={session?.accessToken}
-            onBackToMenu={() => changePage("menu")}
-            onOpenAccount={() => changePage("login")}
-            onOpenProfile={() => changePage("profile")}
-            onReorder={handleReorder}
-        />
+      <OrderHistoryPage
+        accessToken={accessToken}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenProfile={() => changePage("profile")}
+        onReorder={handleReorder}
+      />
     );
   }
   if (page === "profile") {
     return (
-        <ProfilePage
-            session={session}
-            onBackToMenu={() => changePage("menu")}
-            onOpenAccount={() => changePage("login")}
-            onOpenHistory={() => changePage("history")}
-        />
+      <ProfilePage
+        session={session}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenHistory={() => changePage("history")}
+      />
     );
   }
 
   if (page === "menu") {
     return (
-        <MenuPage
-            accessToken={session?.accessToken}
-            reorderOrderId={reorderOrderId}
-            onReorderHandled={clearReorder}
-            onOpenAccount={() => changePage("login")}
-            onOpenHistory={() => changePage("history")}
-            onOpenProfile={() => changePage("profile")}
-        />
+      <MenuPage
+        accessToken={accessToken}
+        reorderOrderId={reorderOrderId}
+        onReorderHandled={clearReorder}
+        onOpenAccount={() => changePage("login")}
+        onOpenHistory={() => changePage("history")}
+        onOpenProfile={() => changePage("profile")}
+        onSessionExpired={() => {
+          sessionStorage.removeItem("campusCanteenAccessToken");
+          setAccessToken("");
+          setSession(null);
+          setMessage("Sesiunea a expirat. Autentifică-te din nou.");
+          setPage("login");
+        }}
+        onSignOut={() => {
+          sessionStorage.removeItem("campusCanteenAccessToken");
+          setAccessToken("");
+          setSession(null);
+          changePage("menu");
+        }}
+      />
     );
   }
 
@@ -192,19 +217,6 @@ export default function App() {
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {page === "register" && (
-              <div className="form-field">
-                <label htmlFor="fullName">Nume complet</label>
-                <input
-                  autoComplete="name"
-                  id="fullName"
-                  name="fullName"
-                  placeholder="Numele și prenumele"
-                  required
-                />
-              </div>
-            )}
-
             <div className="form-field">
               <label htmlFor="email">Email instituțional</label>
               <div className="input-wrap">
@@ -213,7 +225,7 @@ export default function App() {
                   autoComplete="email"
                   id="email"
                   name="email"
-                  placeholder="nume@universitate.ro"
+                  placeholder="nume@student.uaic.ro"
                   required
                   type="email"
                 />
@@ -230,6 +242,8 @@ export default function App() {
                   name="password"
                   placeholder="Introdu parola"
                   required
+                  maxLength={128}
+                  minLength={page === "register" ? 12 : undefined}
                   type={passwordVisible ? "text" : "password"}
                 />
                 <button
@@ -262,20 +276,24 @@ export default function App() {
             )}
 
             {page === "register" && (
-              <p className="field-hint">
-                Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
-              </p>
+              <>
+                <p className="field-hint">
+                  Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
+                </p>
+                <p className="otp-note">
+                  Folosește o adresă @student.uaic.ro. Verificarea emailului și
+                  trimiterea unui cod OTP nu sunt disponibile încă.
+                </p>
+              </>
             )}
 
-            <button className="submit-button" disabled={submitting} type="submit">
-              <span>{page === "login" ? "Intră în cont" : "Creează cont"}</span>
+            <button className="submit-button" disabled={isSubmitting} type="submit">
+              <span>{isSubmitting ? "Se procesează..." : page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
 
-          <p aria-live="polite" className="form-message">
-            {message}
-          </p>
+          <p aria-live="polite" className="form-message">{message}</p>
 
           <p className="switch-page">
             {page === "login" ? "Nu ai încă un cont?" : "Ai deja un cont?"}

@@ -16,8 +16,12 @@ a production build.
 
 The development server proxies `/api` requests to `http://localhost:5045`.
 Override the target in `.env.local` using `CAMPUSCANTEEN_API_TARGET` if needed.
-The frontend includes login/account-creation prototypes and a menu/order
-interface. The menu, item details, stock, order cutoff, and pickup windows are
-read from the API. Login, OTP delivery, and order submission remain UI-only:
-the authentication contract is still pending, and the current order endpoint
-expects a `StudentId` from the client.
+The menu, item details, stock, order cutoff, and pickup windows are read from
+the API. Student registration and login use the API; the access token is kept
+in the current browser session and sent as a Bearer token when placing orders.
+Email verification/OTP delivery is not implemented by the backend. Order
+placement uses the authenticated student's identity from the token and does
+not send a `StudentId` in the request. If the order contains allergens saved
+in the student's profile, the API returns the matching dishes and a
+confirmation token; the student can review the warning and explicitly confirm
+before the unchanged order is retried.
