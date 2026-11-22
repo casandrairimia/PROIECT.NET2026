@@ -3,4 +3,6 @@
 public sealed record GetDailyReportQuery(
     DateOnly From,
     DateOnly To,
-    Guid? MenuItemId = null);
+    Guid? MenuItemId = null,
+    string? Source = null,
+    string? Scenario = null);

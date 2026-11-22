@@ -1,0 +1,130 @@
+﻿{
+    "source":  "synthetic",
+    "scenario":  "shock",
+    "historyFrom":  "2025-11-21",
+    "historyThrough":  "2026-11-20",
+    "days":  5,
+    "predictions":  [
+                        {
+                            "date":  "2026-11-23",
+                            "seasonalNaive":  238,
+                            "fourWeekAverage":  228.5,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-24",
+                            "seasonalNaive":  227,
+                            "fourWeekAverage":  192.75,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-25",
+                            "seasonalNaive":  270,
+                            "fourWeekAverage":  237.75,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-26",
+                            "seasonalNaive":  216,
+                            "fourWeekAverage":  259.25,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-27",
+                            "seasonalNaive":  154,
+                            "fourWeekAverage":  167.25,
+                            "fourWeekSamples":  4
+                        }
+                    ],
+    "warning":  "Predictions use synthetic demand, not actual CampusCanteen sales.",
+    "selectedModel":  "fourWeekAverage",
+    "selectedPredictions":  [
+                                {
+                                    "date":  "2026-11-23",
+                                    "predictedPortions":  228.5,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-24",
+                                    "predictedPortions":  192.75,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-25",
+                                    "predictedPortions":  237.75,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-26",
+                                    "predictedPortions":  259.25,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-27",
+                                    "predictedPortions":  167.25,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                }
+                            ],
+    "ssaPredictions":  [
+                           {
+                               "date":  "2026-11-23",
+                               "predictedPortions":  216.76666666666668,
+                               "lowerBound":  139.10155230558235,
+                               "upperBound":  294.431781027751
+                           },
+                           {
+                               "date":  "2026-11-24",
+                               "predictedPortions":  216.76666666666668,
+                               "lowerBound":  137.85883156793045,
+                               "upperBound":  295.6745017654029
+                           },
+                           {
+                               "date":  "2026-11-25",
+                               "predictedPortions":  216.76666666666668,
+                               "lowerBound":  136.63538132056487,
+                               "upperBound":  296.8979520127685
+                           },
+                           {
+                               "date":  "2026-11-26",
+                               "predictedPortions":  216.76666666666668,
+                               "lowerBound":  135.43033196643916,
+                               "upperBound":  298.1030013668942
+                           },
+                           {
+                               "date":  "2026-11-27",
+                               "predictedPortions":  216.76666666666668,
+                               "lowerBound":  134.24287740734778,
+                               "upperBound":  299.2904559259856
+                           }
+                       ],
+    "selectionBasis":  "Lowest MAE on shared dates in recent walk-forward validation.",
+    "validationCommonDays":  20,
+    "validationScores":  [
+                             {
+                                 "model":  "seasonalNaive",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  34.65,
+                                 "maeOnCommonDays":  34.65
+                             },
+                             {
+                                 "model":  "fourWeekAverage",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  28.825,
+                                 "maeOnCommonDays":  28.825
+                             },
+                             {
+                                 "model":  "ssa",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  34.14333333333334,
+                                 "maeOnCommonDays":  34.14333333333334
+                             }
+                         ]
+}
