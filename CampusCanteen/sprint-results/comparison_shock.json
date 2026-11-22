@@ -1,0 +1,40 @@
+﻿{
+    "source":  "synthetic",
+    "scenario":  "shock",
+    "historyFrom":  "2025-11-21",
+    "historyThrough":  "2026-11-20",
+    "comparison":  {
+                       "historyDays":  181,
+                       "trainingDays":  60,
+                       "horizon":  5,
+                       "folds":  24,
+                       "testDays":  120,
+                       "commonDays":  105,
+                       "models":  [
+                                      {
+                                          "model":  "seasonalNaive",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  40.1,
+                                          "maeOnCommonDays":  40.6
+                                      },
+                                      {
+                                          "model":  "fourWeekAverage",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  44.55833333333334,
+                                          "maeOnCommonDays":  39.607142857142854
+                                      },
+                                      {
+                                          "model":  "ssa",
+                                          "predictions":  120,
+                                          "coveragePercent":  100,
+                                          "mae":  55.08888888888888,
+                                          "maeOnCommonDays":  51.94317460317462
+                                      }
+                                  ],
+                       "bestModelOnCommonDays":  "fourWeekAverage",
+                       "ssaIntervalCoveragePercent":  95
+                   },
+    "warning":  "These accuracy scores use synthetic demand. They do not establish accuracy on real sales."
+}

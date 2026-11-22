@@ -13,7 +13,7 @@ public static class GetDailyReportEndpoint
         group.MapGet("/daily", Handle)
             .WithName($"{routeNamePrefix}GetDailyReport")
             .WithSummary(
-                "Gets portions sold per day and offered dish");
+                "Gets daily demand from real or synthetic data");
     }
 
     private static async Task<
@@ -23,6 +23,8 @@ public static class GetDailyReportEndpoint
         DateOnly from,
         DateOnly to,
         Guid? menuItemId,
+        string? source,
+        string? scenario,
         IQueryHandler<
             GetDailyReportQuery,
             Result<GetDailyReportResponse>> handler,
@@ -31,7 +33,9 @@ public static class GetDailyReportEndpoint
         var query = new GetDailyReportQuery(
             from,
             to,
-            menuItemId);
+            menuItemId,
+            source,
+            scenario);
 
         var result = await handler.HandleAsync(
             query,

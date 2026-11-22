@@ -5,11 +5,11 @@ public sealed record DailyDemandDto(
     Guid MenuItemId,
     string MenuItemName,
     long PortionsSold,
-    bool IsSynthetic
-);
+    bool IsSynthetic);
 
 public sealed record GetDailyReportResponse(
     DateOnly From,
     DateOnly To,
-    IReadOnlyList<DailyDemandDto> Items
-);
+    IReadOnlyList<DailyDemandDto> Items,
+    string Source = "real",
+    string? Scenario = null);

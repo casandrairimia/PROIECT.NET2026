@@ -1,4 +1,5 @@
-﻿using CampusCanteen.Api.Common.Cqrs;
+﻿
+using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.Orders;
@@ -13,10 +14,18 @@ public sealed class GetDailyReportHandler(
         GetDailyReportQuery,
         Result<GetDailyReportResponse>>
 {
-    public async Task<Result<GetDailyReportResponse>>
-        HandleAsync(
-            GetDailyReportQuery query,
-            CancellationToken cancellationToken = default)
+    private static readonly HashSet<string> AllowedScenarios =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "realistic",
+            "noise",
+            "trend",
+            "shock"
+        };
+
+    public async Task<Result<GetDailyReportResponse>> HandleAsync(
+        GetDailyReportQuery query,
+        CancellationToken cancellationToken = default)
     {
         if (query.From == default ||
             query.To == default ||
@@ -36,18 +45,132 @@ public sealed class GetDailyReportHandler(
                     "Menu item ID must not be empty."));
         }
 
-        // Find dishes offered on published menus.
+        // Default to real data if the source
+        // parameter was not provided.
+
+        string source = query.Source is null
+            ? "real"
+            : query.Source.Trim().ToLowerInvariant();
+
+        string? scenario = query.Scenario?
+            .Trim()
+            .ToLowerInvariant();
+
+        if (source is not ("real" or "synthetic"))
+        {
+            return Result<GetDailyReportResponse>.Failure(
+                Error.Validation(
+                    "Report.InvalidSource",
+                    "Source must be 'real' or 'synthetic'."));
+        }
+
+        if (source == "synthetic")
+        {
+            if (string.IsNullOrWhiteSpace(scenario))
+            {
+                return Result<GetDailyReportResponse>.Failure(
+                    Error.Validation(
+                        "Report.MissingScenario",
+                        "Scenario is required for synthetic data."));
+            }
+
+            if (!AllowedScenarios.Contains(scenario))
+            {
+                return Result<GetDailyReportResponse>.Failure(
+                    Error.Validation(
+                        "Report.InvalidScenario",
+                        "Scenario must be realistic, noise, trend or shock."));
+            }
+        }
+        else if (scenario is not null)
+        {
+            return Result<GetDailyReportResponse>.Failure(
+                Error.Validation(
+                    "Report.UnexpectedScenario",
+                    "Scenario can only be used with synthetic data."));
+        }
         
-        // These define the valid dish/date observations.
-        // A dish offered with zero orders must still
-        // appear in the report.
+        IReadOnlyList<DailyDemandDto> rows;
+
+        if (source == "synthetic")
+        {
+            rows = await GetSyntheticRowsAsync(
+                query.From,
+                query.To,
+                query.MenuItemId,
+                scenario!,
+                cancellationToken);
+        }
+        else
+        {
+            rows = await GetRealRowsAsync(
+                query.From,
+                query.To,
+                query.MenuItemId,
+                cancellationToken);
+        }
+
+        return Result<GetDailyReportResponse>.Success(
+            new GetDailyReportResponse(
+                query.From,
+                query.To,
+                rows,
+                Source: source,
+                Scenario: source == "synthetic"
+                    ? scenario
+                    : null));
+    }
+
+    private async Task<IReadOnlyList<DailyDemandDto>>
+        GetSyntheticRowsAsync(
+            DateOnly from,
+            DateOnly to,
+            Guid? menuItemId,
+            string scenario,
+            CancellationToken cancellationToken)
+    {
+        // Read only observations belonging to the
+        // requested synthetic scenario.
+        // No operational orders or menus are loaded.
+
+        return await db.SyntheticDemandObservations
+            .AsNoTracking()
+            .Where(row =>
+                row.Scenario == scenario &&
+                row.Date >= from &&
+                row.Date <= to)
+            .Where(row =>
+                menuItemId == null ||
+                row.MenuItemId == menuItemId)
+            .OrderBy(row => row.Date)
+            .ThenBy(row => row.MenuItemName)
+            .ThenBy(row => row.MenuItemId)
+            .Select(row => new DailyDemandDto(
+                row.Date,
+                row.MenuItemId,
+                row.MenuItemName,
+                (long)row.PortionsSold,
+                true))
+            .ToArrayAsync(cancellationToken);
+    }
+    
+    private async Task<IReadOnlyList<DailyDemandDto>>
+        GetRealRowsAsync(
+            DateOnly from,
+            DateOnly to,
+            Guid? menuItemId,
+            CancellationToken cancellationToken)
+    {
+        // Find dishes offered on published menus.
+        // Offered but never ordered => 0 portions.
+        // Not offered => no observation.
 
         var offered = await db.DailyMenus
             .AsNoTracking()
             .Where(menu =>
                 menu.IsPublished &&
-                menu.Date >= query.From &&
-                menu.Date <= query.To)
+                menu.Date >= from &&
+                menu.Date <= to)
             .SelectMany(
                 menu => menu.Entries,
                 (menu, entry) => new
@@ -66,24 +189,18 @@ public sealed class GetDailyReportHandler(
                     MenuItemName = item.Title
                 })
             .Where(offer =>
-                query.MenuItemId == null ||
-                offer.MenuItemId == query.MenuItemId)
+                menuItemId == null ||
+                offer.MenuItemId == menuItemId)
             .ToListAsync(cancellationToken);
 
-        // Find quantities from non-cancelled orders.
-        //
-        // Group by:
-        //   - order's menu date
-        //   - dish identifier
-        //
-        // SQL handles the aggregation without loading
-        // complete Order entities into memory.
+        // Aggregate order quantities by date and dish.
+        // Cancelled orders are excluded.
 
         var sold = await db.Orders
             .AsNoTracking()
             .Where(order =>
-                order.MenuDate >= query.From &&
-                order.MenuDate <= query.To &&
+                order.MenuDate >= from &&
+                order.MenuDate <= to &&
                 order.Status != OrderStatus.Cancelled)
             .SelectMany(
                 order => order.Lines,
@@ -104,8 +221,8 @@ public sealed class GetDailyReportHandler(
                     sale.Quantity
                 })
             .Where(sale =>
-                query.MenuItemId == null ||
-                sale.MenuItemId == query.MenuItemId)
+                menuItemId == null ||
+                sale.MenuItemId == menuItemId)
             .GroupBy(sale => new
             {
                 sale.MenuDate,
@@ -120,21 +237,13 @@ public sealed class GetDailyReportHandler(
             })
             .ToListAsync(cancellationToken);
 
-        // Create an efficient lookup.
-        //
-        // Key: (Date, MenuItemId)
-        // Value: Total portions sold
+        // Build a lookup of portions sold.
 
         var soldByDateAndItem = sold.ToDictionary(
             row => (row.Date, row.MenuItemId),
             row => row.PortionsSold);
 
         // Combine offered dishes with actual sales.
-        //
-        // If an offered dish has no matching orders,
-        // GetValueOrDefault returns 0.
-        //
-        // Dishes not offered are not included.
 
         var rows = offered
             .GroupBy(offer => new
@@ -149,7 +258,7 @@ public sealed class GetDailyReportHandler(
                 offer.MenuItemName,
                 soldByDateAndItem.GetValueOrDefault(
                     (offer.Date, offer.MenuItemId)),
-                IsSynthetic: false))
+                false))
             .OrderBy(row => row.Date)
             .ThenBy(
                 row => row.MenuItemName,
@@ -157,12 +266,6 @@ public sealed class GetDailyReportHandler(
             .ThenBy(row => row.MenuItemId)
             .ToArray();
 
-        // STEP 6: Return the result.
-
-        return Result<GetDailyReportResponse>.Success(
-            new GetDailyReportResponse(
-                query.From,
-                query.To,
-                rows));
+        return rows;
     }
 }

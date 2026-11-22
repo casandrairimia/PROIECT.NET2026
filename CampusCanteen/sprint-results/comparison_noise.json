@@ -1,0 +1,40 @@
+﻿{
+    "source":  "synthetic",
+    "scenario":  "noise",
+    "historyFrom":  "2025-11-21",
+    "historyThrough":  "2026-11-20",
+    "comparison":  {
+                       "historyDays":  181,
+                       "trainingDays":  60,
+                       "horizon":  5,
+                       "folds":  24,
+                       "testDays":  120,
+                       "commonDays":  105,
+                       "models":  [
+                                      {
+                                          "model":  "seasonalNaive",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  130.44545454545454,
+                                          "maeOnCommonDays":  128.97142857142856
+                                      },
+                                      {
+                                          "model":  "fourWeekAverage",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  112.41363636363636,
+                                          "maeOnCommonDays":  111.81111111111112
+                                      },
+                                      {
+                                          "model":  "ssa",
+                                          "predictions":  120,
+                                          "coveragePercent":  100,
+                                          "mae":  101.95388888888878,
+                                          "maeOnCommonDays":  102.41460317460312
+                                      }
+                                  ],
+                       "bestModelOnCommonDays":  "ssa",
+                       "ssaIntervalCoveragePercent":  97.5
+                   },
+    "warning":  "These accuracy scores use synthetic demand. They do not establish accuracy on real sales."
+}

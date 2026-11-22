@@ -5,7 +5,6 @@ using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.DemandSeed;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 // Generate synthetic demand for one complete year.
 
@@ -82,8 +81,6 @@ var connectionString = new SqliteConnectionStringBuilder
 var options =
     new DbContextOptionsBuilder<CampusCanteenDbContext>()
         .UseSqlite(connectionString)
-        .ConfigureWarnings(warnings => warnings
-            .Ignore(RelationalEventId.PendingModelChangesWarning))
         .Options;
 
 await using var db =
@@ -91,21 +88,6 @@ await using var db =
 
 
 await db.Database.MigrateAsync();
-
-await db.Database.ExecuteSqlRawAsync(
-    """
-    CREATE TABLE IF NOT EXISTS SyntheticDemandObservations (
-        Scenario TEXT NOT NULL,
-        Date TEXT NOT NULL,
-        MenuItemId TEXT NOT NULL,
-        MenuItemName TEXT NOT NULL,
-        PortionsSold INTEGER NOT NULL,
-        Seed INTEGER NOT NULL,
-        GeneratedAtUtc TEXT NOT NULL,
-        CONSTRAINT PK_SyntheticDemandObservations
-            PRIMARY KEY (Scenario, Date, MenuItemId)
-    );
-    """);
 
 await using var transaction =
     await db.Database.BeginTransactionAsync();
