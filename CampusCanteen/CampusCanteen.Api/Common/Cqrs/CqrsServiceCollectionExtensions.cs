@@ -18,6 +18,8 @@ using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
 using CampusCanteen.Api.Features.Reports.GetOrderReport;
 
+using CampusCanteen.Api.Features.Reports.GetDailyReport;
+
 using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.Auth.Register;
@@ -65,6 +67,7 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetAvailablePickupWindowsQuery, Result<GetAvailablePickupWindowsListResponse>>, GetAvailablePickupWindowsHandler>();
 
         services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
+        services.AddScoped<IQueryHandler<GetDailyReportQuery, Result<GetDailyReportResponse>>, GetDailyReportHandler>();
         services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
         services.AddScoped<
             ICommandHandler<RegisterCommand, Result<RegisterResponse>>,
