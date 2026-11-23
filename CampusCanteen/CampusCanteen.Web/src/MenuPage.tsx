@@ -363,8 +363,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
       return;
     }
     if (!accessToken) {
-      setOrderMessage("Autentifică-te pentru a plasa comanda.");
-      onOpenAccount();
+      setOrderMessage("Pentru a plasa comanda, autentifică-te din «Contul meu».");
       return;
     }
 
@@ -434,7 +433,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
               <path d="M7 3v7m4-7v7M7 7h4m-2 0v14M17 3v18m0-18c-2 2-3 5-3 8h3" />
             </svg>
           </span>
-          <span>Cantina Campus</span>
+          <span>Campus Canteen</span>
         </a>
         <nav aria-label="Navigare principală" className="menu-nav">
           <a aria-current="page" className="menu-nav-active" href="#meniu">
@@ -442,7 +441,14 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           </a>
           <button
             className="account-button"
-            onClick={accessToken ? onSignOut : onOpenAccount}
+            onClick={() => {
+              if (accessToken) {
+                setCart([]);
+                onSignOut();
+                return;
+              }
+              onOpenAccount();
+            }}
             type="button"
           >
             {accessToken ? "Deconectare" : "Contul meu"}
@@ -452,9 +458,6 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           </button>
           <button className="account-button" onClick={onOpenProfile} type="button">
             Profil și preferințe
-          </button>
-          <button className="account-button" onClick={onOpenAccount} type="button">
-            Contul meu
           </button>
         </nav>
         <a className="cart-summary-link" href="#comanda">

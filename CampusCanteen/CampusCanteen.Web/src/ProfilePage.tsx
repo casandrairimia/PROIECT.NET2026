@@ -121,7 +121,7 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
               <path d="M7 3v7m4-7v7M7 7h4m-2 0v14M17 3v18m0-18c-2 2-3 5-3 8h3" />
             </svg>
           </span>
-                    <span>Cantina Campus</span>
+                    <span>Campus Canteen</span>
                 </a>
 
                 <nav aria-label="Navigare principală" className="menu-nav">
@@ -197,13 +197,18 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
                                 autoComplete="tel"
                                 id="profile-phone"
                                 onChange={(event) => {
+                                    const phone = event.target.value.replace(/\D/g, "").slice(0, 10);
                                     setProfile((current) => ({
                                         ...current,
-                                        phone: event.target.value,
+                                        phone,
                                     }));
                                     setMessage("");
                                 }}
+                                inputMode="numeric"
+                                maxLength={10}
                                 placeholder="07xx xxx xxx"
+                                pattern="[0-9]{10}"
+                                title="Introdu exact 10 cifre."
                                 type="tel"
                                 value={profile.phone ?? ""}
                             />
