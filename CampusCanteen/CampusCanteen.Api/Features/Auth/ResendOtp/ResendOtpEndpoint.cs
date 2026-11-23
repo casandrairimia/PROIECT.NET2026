@@ -1,4 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -13,13 +14,13 @@ public static class ResendOtpEndpoint
             .AllowAnonymous();
     }
 
-    // No separate request type was requested, so the body binds directly to the command.
     private static async Task<Results<NoContent, BadRequest<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
-        ResendOtpCommand command,
+        ResendOtpRequest request,
         ICommandHandler<ResendOtpCommand, Result<bool>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(command, cancellationToken);
+        var result = await handler.HandleAsync(
+            new ResendOtpCommand(request.Email), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.NoContent();

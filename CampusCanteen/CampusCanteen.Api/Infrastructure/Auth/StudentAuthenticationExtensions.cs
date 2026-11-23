@@ -26,7 +26,12 @@ public static class StudentAuthenticationExtensions
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
         services.AddScoped<IStudentLoginSecurity, StudentLoginSecurity>();
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthPolicies.Student, policy => policy.RequireRole(AuthPolicies.Student));
+            options.AddPolicy(AuthPolicies.CanteenAdmin, policy => policy.RequireRole(AuthPolicies.CanteenAdmin));
+            options.AddPolicy(AuthPolicies.KitchenStaff, policy => policy.RequireRole(AuthPolicies.KitchenStaff));
+        });
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -41,7 +46,8 @@ public static class StudentAuthenticationExtensions
                     ValidateIssuerSigningKey = true,
                     ValidateLifetime = true,
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-                    ClockSkew = TimeSpan.Zero
+                    ClockSkew = TimeSpan.Zero,
+                    RoleClaimType = AuthPolicies.RoleClaimType
                 };
             });
 

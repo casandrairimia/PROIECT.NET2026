@@ -33,6 +33,6 @@ public sealed class LoginHandler(
                 Error.Unauthorized("Auth.LoginDenied", "Autentificarea a fost refuzată."));
         }
 
-        return Result<LoginResponse>.Success(new LoginResponse(security.IssueAccessToken(account.Id)));
+        return Result<LoginResponse>.Success(new LoginResponse(security.IssueAccessToken(account.Id, account.Role)));
     }
 }

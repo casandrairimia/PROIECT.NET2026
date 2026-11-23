@@ -1,4 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
+using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 

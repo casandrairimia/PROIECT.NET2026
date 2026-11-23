@@ -18,14 +18,18 @@ public sealed class StudentLoginSecurity(
         passwordHasher.VerifyHashedPassword(account.Email, account.PasswordHash, password)
             != PasswordVerificationResult.Failed;
 
-    public string IssueAccessToken(Guid studentId)
+    public string IssueAccessToken(Guid studentId, UserRole role = UserRole.Student)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer,
             Audience = Audience,
-            Claims = new Dictionary<string, object> { ["sub"] = studentId.ToString() },
+            Claims = new Dictionary<string, object>
+            {
+                ["sub"] = studentId.ToString(),
+                [AuthPolicies.RoleClaimType] = role.ToString()
+            },
             IssuedAt = now,
             NotBefore = now,
             Expires = now.AddMinutes(30),

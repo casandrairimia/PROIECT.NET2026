@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 using CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 using CampusCanteen.Api.Features.MenuItems.GetMenuItems;
@@ -19,10 +20,13 @@ public static class MenuItemEndpoints
 
     private static void MapEndpoints(RouteGroupBuilder group, string routeNamePrefix)
     {
-        CreateMenuItemEndpoint.Map(group, routeNamePrefix);
+        // Reads stay public; writes share the same routes but require the canteen admin role.
+        var adminGroup = group.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.CanteenAdmin);
+
+        CreateMenuItemEndpoint.Map(adminGroup, routeNamePrefix);
         GetMenuItemByIdEndpoint.Map(group, routeNamePrefix);
         GetMenuItemsEndpoint.Map(group, routeNamePrefix);
-        UpdateMenuItemEndpoint.Map(group, routeNamePrefix);
-        DeleteMenuItemEndpoint.Map(group, routeNamePrefix);
+        UpdateMenuItemEndpoint.Map(adminGroup, routeNamePrefix);
+        DeleteMenuItemEndpoint.Map(adminGroup, routeNamePrefix);
     }
 }

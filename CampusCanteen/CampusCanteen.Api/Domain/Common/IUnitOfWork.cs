@@ -1,4 +1,4 @@
-﻿namespace RoomHUb.Api.Models.Common;
+﻿namespace CampusCanteen.Api.Domain.Common;
 
 public interface IUnitOfWork
 {
