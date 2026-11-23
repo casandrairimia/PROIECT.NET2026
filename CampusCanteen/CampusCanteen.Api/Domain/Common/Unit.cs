@@ -1,4 +1,4 @@
-﻿namespace RoomHub.Api.Models.Common;
+﻿namespace CampusCanteen.Api.Domain.Common;
 
 public sealed class Unit
 {

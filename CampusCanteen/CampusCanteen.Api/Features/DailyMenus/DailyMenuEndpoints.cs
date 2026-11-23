@@ -4,6 +4,7 @@ using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
+using CampusCanteen.Api.Common.Auth;
 namespace CampusCanteen.Api.Features.DailyMenus;
 
 
@@ -20,11 +21,14 @@ public static class DailyMenuEndpoints
 
     private static void MapEndpoints(RouteGroupBuilder group, string routeNamePrefix)
     {
-        CreateDailyMenuEndpoint.Map(group, routeNamePrefix);
+        // Reads stay public; writes and publishing share the same routes but require the canteen admin role.
+        var adminGroup = group.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.CanteenAdmin);
+
+        CreateDailyMenuEndpoint.Map(adminGroup, routeNamePrefix);
         GetDailyMenuByIdEndpoint.Map(group, routeNamePrefix);
         GetDailyMenusEndpoint.Map(group, routeNamePrefix);
-        UpdateDailyMenuEndpoint.Map(group, routeNamePrefix);
-        DeleteDailyMenuEndpoint.Map(group, routeNamePrefix);
-        PublishDailyMenuEndpoint.Map(group, routeNamePrefix);
+        UpdateDailyMenuEndpoint.Map(adminGroup, routeNamePrefix);
+        DeleteDailyMenuEndpoint.Map(adminGroup, routeNamePrefix);
+        PublishDailyMenuEndpoint.Map(adminGroup, routeNamePrefix);
     }
 }
