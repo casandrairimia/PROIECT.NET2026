@@ -65,8 +65,8 @@ public sealed class Order
 
         
         
-        //AM SCHIMBAT EU ORA AICI SA MEARGA --- ERA 10 ---SUNT DIANA
-        var cutoffLocal = menuDate.ToDateTime(new TimeOnly(23, 0), DateTimeKind.Unspecified);
+        // Orders are accepted until 10:00 campus time on the menu date.
+        var cutoffLocal = menuDate.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Unspecified);
         if (campusTimeZone.IsInvalidTime(cutoffLocal))
             return Result<Order>.Failure(Error.Validation("Order.InvalidCutoff", "The cutoff time does not exist in the campus time zone."));
         var cutoffUtcTicks = cutoffLocal.Ticks - campusTimeZone.GetUtcOffset(cutoffLocal).Ticks;
