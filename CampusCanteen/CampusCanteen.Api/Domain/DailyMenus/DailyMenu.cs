@@ -40,7 +40,7 @@ public class DailyMenu
         OrderCutoff = orderCutoff;
         IsPublished = isPublished;
     }
-    
+
     public Result<bool> AddEntry(DailyMenuEntry entry)
     {
         if (entry == null)
