@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getDailyMenus, getMenuItem } from "./api/menu";
 
 interface OrderLine {
     dailyMenuEntryId: string;
@@ -9,6 +10,7 @@ interface OrderLine {
 
 interface ApiOrder {
     orderId: string;
+    dailyMenuId: string;
     menuDate: string;
     status: string;
     totalPrice: number;
@@ -91,7 +93,43 @@ export default function OrderHistoryPage({
                 }
 
                 const data = (await response.json()) as OrdersResponse;
-                setOrders(data.orders ?? []);
+                const loadedOrders = data.orders ?? [];
+                const menus = await getDailyMenus(controller.signal).catch(() => []);
+                const menuById = new Map(menus.map((menu) => [menu.id, menu]));
+                const menuItemIdByEntryId = new Map<string, string>();
+
+                for (const order of loadedOrders) {
+                    const menu = menuById.get(order.dailyMenuId);
+                    for (const entry of menu?.entries ?? []) {
+                        menuItemIdByEntryId.set(entry.id, entry.menuItemId);
+                    }
+                }
+
+                const menuItemIds = [...new Set(menuItemIdByEntryId.values())];
+                const itemNames = await Promise.all(menuItemIds.map(async (menuItemId) => {
+                    try {
+                        const item = await getMenuItem(menuItemId, controller.signal);
+                        return [menuItemId, item.title] as const;
+                    } catch {
+                        return null;
+                    }
+                }));
+                const nameByMenuItemId = new Map(
+                    itemNames.filter((item): item is readonly [string, string] => item !== null),
+                );
+
+                setOrders(loadedOrders.map((order) => ({
+                    ...order,
+                    lines: order.lines.map((line) => {
+                        const menuItemId = menuItemIdByEntryId.get(line.dailyMenuEntryId);
+                        return {
+                            ...line,
+                            menuItemName: menuItemId
+                                ? nameByMenuItemId.get(menuItemId)
+                                : undefined,
+                        };
+                    }),
+                })));
             } catch (requestError) {
                 if (
                     !controller.signal.aborted &&
@@ -193,7 +231,7 @@ export default function OrderHistoryPage({
                                 <ul className="history-items">
                                     {order.lines.map((line) => (
                                         <li key={line.dailyMenuEntryId}>
-                                            {line.menuItemName ?? `Preparat ${line.dailyMenuEntryId}`}
+                                            {line.menuItemName ?? "Preparat indisponibil"}
                                             {` × ${line.quantity}`}
                                         </li>
                                     ))}

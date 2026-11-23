@@ -108,56 +108,52 @@ export default function App() {
     }
   }
 
-  if (page === "history") {
-    return (
-      <OrderHistoryPage
-        accessToken={accessToken}
-        onBackToMenu={() => changePage("menu")}
-        onOpenAccount={() => changePage("login")}
-        onOpenProfile={() => changePage("profile")}
-        onReorder={handleReorder}
-      />
-    );
-  }
-  if (page === "profile") {
-    return (
-      <ProfilePage
-        session={session}
-        onBackToMenu={() => changePage("menu")}
-        onOpenAccount={() => changePage("login")}
-        onOpenHistory={() => changePage("history")}
-      />
-    );
-  }
-
-  if (page === "menu") {
-    return (
-      <MenuPage
-        accessToken={accessToken}
-        reorderOrderId={reorderOrderId}
-        onReorderHandled={clearReorder}
-        onOpenAccount={() => changePage("login")}
-        onOpenHistory={() => changePage("history")}
-        onOpenProfile={() => changePage("profile")}
-        onSessionExpired={() => {
-          sessionStorage.removeItem("campusCanteenAccessToken");
-          setAccessToken("");
-          setSession(null);
-          setMessage("Sesiunea a expirat. Autentifică-te din nou.");
-          setPage("login");
-        }}
-        onSignOut={() => {
-          sessionStorage.removeItem("campusCanteenAccessToken");
-          setAccessToken("");
-          setSession(null);
-          changePage("menu");
-        }}
-      />
-    );
-  }
-
   return (
-    <main className="auth-page">
+    <>
+      <div hidden={page !== "menu"}>
+        <MenuPage
+          accessToken={accessToken}
+          reorderOrderId={reorderOrderId}
+          onReorderHandled={clearReorder}
+          onOpenAccount={() => changePage("login")}
+          onOpenHistory={() => changePage("history")}
+          onOpenProfile={() => changePage("profile")}
+          onSessionExpired={() => {
+            sessionStorage.removeItem("campusCanteenAccessToken");
+            setAccessToken("");
+            setSession(null);
+            setMessage("Sesiunea a expirat. Autentifică-te din nou.");
+            setPage("login");
+          }}
+          onSignOut={() => {
+            sessionStorage.removeItem("campusCanteenAccessToken");
+            setAccessToken("");
+            setSession(null);
+            changePage("menu");
+          }}
+        />
+      </div>
+
+      {page === "history" && (
+        <OrderHistoryPage
+          accessToken={accessToken}
+          onBackToMenu={() => changePage("menu")}
+          onOpenAccount={() => changePage("login")}
+          onOpenProfile={() => changePage("profile")}
+          onReorder={handleReorder}
+        />
+      )}
+
+      {page === "profile" && (
+        <ProfilePage
+          session={session}
+          onBackToMenu={() => changePage("menu")}
+          onOpenAccount={() => changePage("login")}
+          onOpenHistory={() => changePage("history")}
+        />
+      )}
+
+      {(page === "login" || page === "register") && <main className="auth-page">
       <header className="site-header">
         <a
           aria-label="Cantina Campus"
@@ -169,7 +165,7 @@ export default function App() {
           }}
         >
           <BrandMark />
-          <span>Cantina Campus</span>
+          <span>Campus Canteen</span>
         </a>
         <nav aria-label="Navigare principală" className="menu-nav">
           <button className="account-button" onClick={() => changePage("menu")} type="button">
@@ -307,9 +303,10 @@ export default function App() {
         </section>
 
         <footer className="page-footer">
-          © {new Date().getFullYear()} Cantina Campus
+          © {new Date().getFullYear()} Campus Canteen
         </footer>
       </section>
-    </main>
+      </main>}
+    </>
   );
 }
