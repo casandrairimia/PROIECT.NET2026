@@ -9,9 +9,14 @@ public sealed class SsaDemandForecaster
 {
     public const int MinimumHistoryDays = 60;
 
-    private const int WindowSize = 5;
-
-    private const int SeriesLength = 30;
+    private static readonly SsaConfiguration[] Configurations =
+    [
+        new(3, 15),
+        new(5, 30),
+        new(7, 35),
+        new(10, 30),
+        new(14, 35)
+    ];
 
     private const float ConfidenceLevel = 0.95f;
 
@@ -69,8 +74,6 @@ public sealed class SsaDemandForecaster
             return ForecastManaged(ordered, horizon);
         }
 
-        var mlContext = new MLContext(seed: 42);
-
         var observations = ordered
             .Select(point => new SsaModelInput
             {
@@ -78,45 +81,14 @@ public sealed class SsaDemandForecaster
             })
             .ToArray();
 
-        IDataView data =
-            mlContext.Data.LoadFromEnumerable(observations);
+        var configuration = SelectConfiguration(
+            observations,
+            horizon);
 
-        var pipeline =
-            mlContext.Forecasting.ForecastBySsa(
-                outputColumnName:
-                    nameof(SsaModelOutput.Forecast),
-
-                inputColumnName:
-                    nameof(SsaModelInput.PortionsSold),
-
-                windowSize: WindowSize,
-
-                seriesLength: SeriesLength,
-
-                trainSize: observations.Length,
-
-                horizon: horizon,
-
-                confidenceLevel: ConfidenceLevel,
-
-                confidenceLowerBoundColumn:
-                    nameof(SsaModelOutput.ConfidenceLowerBound),
-
-                confidenceUpperBoundColumn:
-                    nameof(SsaModelOutput.ConfidenceUpperBound)
-            );
-
-        // TRAIN THE MODEL
-
-        var model = pipeline.Fit(data);
-
-        // GENERATE THE FORECAST
-        
-        var engine = model.CreateTimeSeriesEngine<
-            SsaModelInput,
-            SsaModelOutput>(mlContext);
-
-        var prediction = engine.Predict();
+        var prediction = ForecastWithConfiguration(
+            observations,
+            horizon,
+            configuration);
 
         if (prediction.Forecast is null ||
             prediction.ConfidenceLowerBound is null ||
@@ -185,12 +157,149 @@ public sealed class SsaDemandForecaster
             Predictions: results);
     }
 
+    
+private static SsaConfiguration SelectConfiguration(
+    SsaModelInput[] observations,
+    int horizon)
+{
+    // Use at most the latest 90 observations.
+    // Earlier observations remain available
+    // for final model training.
+
+    var validation = observations
+        .TakeLast(Math.Min(90, observations.Length))
+        .ToArray();
+
+    SsaConfiguration? best = null;
+    double bestMae = double.MaxValue;
+
+    foreach (var configuration in Configurations)
+    {
+        var errors = new List<double>();
+
+        // Start with 40 observations so that all
+        // current candidate series lengths can
+        // be evaluated.
+
+        for (int cutoff = 40;
+             cutoff + horizon <= validation.Length;
+             cutoff += horizon)
+        {
+            var training = validation
+                .Take(cutoff)
+                .ToArray();
+
+            var actual = validation
+                .Skip(cutoff)
+                .Take(horizon)
+                .ToArray();
+
+            if (training.Length <
+                configuration.SeriesLength)
+            {
+                continue;
+            }
+
+            try
+            {
+                var prediction =
+                    ForecastWithConfiguration(
+                        training,
+                        horizon,
+                        configuration);
+
+                for (int i = 0; i < horizon; i++)
+                {
+                    errors.Add(Math.Abs(
+                        actual[i].PortionsSold -
+                        prediction.Forecast[i]));
+                }
+            }
+            catch (Exception exception) when (
+                exception is InvalidOperationException or
+                ArgumentException)
+            {
+                // Skip unsuccessful candidate folds.
+                // Keep diagnostics during experimentation.
+            }
+        }
+
+        if (errors.Count == 0)
+            continue;
+
+        double mae = errors.Average();
+
+        if (mae < bestMae)
+        {
+            bestMae = mae;
+            best = configuration;
+        }
+    }
+
+    return best ?? Configurations[1];
+}
+
+
+    private static SsaModelOutput ForecastWithConfiguration(
+        IReadOnlyList<SsaModelInput> observations,
+        int horizon,
+        SsaConfiguration configuration)
+    {
+        var mlContext = new MLContext(seed: 42);
+
+        IDataView data =
+            mlContext.Data.LoadFromEnumerable(observations);
+
+        var pipeline =
+            mlContext.Forecasting.ForecastBySsa(
+                outputColumnName:
+                    nameof(SsaModelOutput.Forecast),
+
+                inputColumnName:
+                    nameof(SsaModelInput.PortionsSold),
+
+                windowSize: configuration.WindowSize,
+
+                seriesLength: configuration.SeriesLength,
+
+                trainSize: observations.Count,
+
+                horizon: horizon,
+
+                confidenceLevel: ConfidenceLevel,
+
+                confidenceLowerBoundColumn:
+                    nameof(SsaModelOutput.ConfidenceLowerBound),
+
+                confidenceUpperBoundColumn:
+                    nameof(SsaModelOutput.ConfidenceUpperBound)
+            );
+
+        var model = pipeline.Fit(data);
+
+        var engine = model.CreateTimeSeriesEngine<
+            SsaModelInput,
+            SsaModelOutput>(mlContext);
+
+        var prediction = engine.Predict();
+
+        if (prediction.Forecast is null ||
+            prediction.ConfidenceLowerBound is null ||
+            prediction.ConfidenceUpperBound is null)
+        {
+            throw new InvalidOperationException(
+                "SSA returned an invalid forecast shape.");
+        }
+
+        return prediction;
+    }
+
     private static SsaForecastResult ForecastManaged(
         DailyDemandPoint[] ordered,
         int horizon)
     {
         var recent = ordered
-            .TakeLast(SeriesLength)
+            .TakeLast(35)
             .Select(point => point.PortionsSold)
             .ToArray();
 
@@ -238,6 +347,10 @@ public sealed class SsaModelInput
 {
     public float PortionsSold { get; set; }
 }
+
+public sealed record SsaConfiguration(
+    int WindowSize,
+    int SeriesLength);
 
 public sealed class SsaModelOutput
 {
