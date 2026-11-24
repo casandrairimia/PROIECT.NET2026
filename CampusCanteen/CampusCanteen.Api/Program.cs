@@ -32,12 +32,15 @@ builder.Services.AddCqrsHandlers();
 builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 builder.Services.AddCanteenAdminSeeder();
+builder.Services.AddKitchenStaffSeeder();
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
 await app.Services.InitializeDatabaseAsync();
 // Creates the first canteen admin from Admin:Email / Admin:Password when configured and none exists.
 await app.Services.SeedCanteenAdminAsync(app.Configuration);
+// Creates the kitchen staff accounts listed under Kitchen:Accounts that do not exist yet.
+await app.Services.SeedKitchenStaffAsync(app.Configuration);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

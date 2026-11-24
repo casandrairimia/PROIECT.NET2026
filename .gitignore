@@ -11,3 +11,4 @@ hs_err_pid*.log
 /CampusCanteen/CampusCanteen.Web/dist/
 /CampusCanteen/CampusCanteen.Web/.env
 /CampusCanteen/CampusCanteen.Web/.env.local
+/CampusCanteen/CampusCanteen.Api/.env
