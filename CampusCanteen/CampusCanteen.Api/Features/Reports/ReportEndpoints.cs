@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.Reports.GetDailyReport;
 using CampusCanteen.Api.Features.Reports.GetOrderReport;
 
@@ -10,8 +11,9 @@ public static class ReportEndpoints
     {
         var v1 = app.MapGroup("/api/v1/reports");
 
+        // The order report is for the canteen admin only.
         GetOrderReportEndpoint.Map(
-            v1,
+            v1.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.CanteenAdmin),
             "V1");
 
         GetDailyReportEndpoint.Map(
@@ -21,7 +23,7 @@ public static class ReportEndpoints
         var legacy = app.MapGroup("/api/reports");
 
         GetOrderReportEndpoint.Map(
-            legacy,
+            legacy.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.CanteenAdmin),
             string.Empty);
 
         GetDailyReportEndpoint.Map(
