@@ -18,6 +18,12 @@ using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
 using CampusCanteen.Api.Features.Reports.GetOrderReport;
 
+using CampusCanteen.Api.Features.Reports.GetDailyReport;
+using CampusCanteen.Api.Features.Forecasting.GetDemandForecast;
+using CampusCanteen.Api.Features.Forecasting.Evaluation;
+using CampusCanteen.Api.Features.Forecasting.Evaluation;
+using CampusCanteen.Api.Features.Forecasting.Ssa;
+
 using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.Auth.Register;
@@ -65,12 +71,30 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetAvailablePickupWindowsQuery, Result<GetAvailablePickupWindowsListResponse>>, GetAvailablePickupWindowsHandler>();
 
         services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
+        services.AddScoped<IQueryHandler<GetDailyReportQuery, Result<GetDailyReportResponse>>, GetDailyReportHandler>();
         services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
-        services.AddScoped<
-            ICommandHandler<RegisterCommand, Result<RegisterResponse>>,
-            RegisterHandler>();
+        services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>, RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
+        
+        services.AddScoped<IQueryHandler<GetDemandForecastQuery, Result<GetDemandForecastResponse>>, GetDemandForecastHandler>();
+        services.AddScoped<IQueryHandler<EvaluateBaselinesQuery, Result<EvaluateBaselinesResponse>>, EvaluateBaselinesHandler>();
 
+        // SSA forecasting engine.
+        // Each Forecast() call creates its own ML.NET model.
+
+        services.AddScoped<SsaDemandForecaster>();
+
+        // Runs three-model walk-forward comparisons.
+
+        services.AddScoped<ForecastComparisonBacktester>();
+
+        // Handles the comparison API query.
+
+        services.AddScoped<
+            IQueryHandler<
+                CompareForecastModelsQuery,
+                Result<CompareForecastModelsResponse>>,
+            CompareForecastModelsHandler>();
         
         // The orders task supplies the read repository before CQRS registration.
         if (services.Any(service => service.ServiceType == typeof(IOrderReadRepository)))
