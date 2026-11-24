@@ -10,6 +10,7 @@ using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Features.Reports;
 using CampusCanteen.Api.Features.StudentProfiles;
 using CampusCanteen.Api.Features.Forecasting;
+using CampusCanteen.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +50,7 @@ app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
 app.MapForecastEndpoints();
+app.MapNotificationEndpoints();
 
 var summaries = new[]
 {

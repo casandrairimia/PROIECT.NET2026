@@ -41,6 +41,9 @@ using CampusCanteen.Api.Features.StudentProfiles.CreateStudentProfile;
 using CampusCanteen.Api.Features.StudentProfiles.GetStudentProfile;
 using CampusCanteen.Api.Features.StudentProfiles.UpdateStudentProfile;
 
+using CampusCanteen.Api.Features.Notifications.GetNotifications;
+using CampusCanteen.Api.Features.Notifications.MarkNotificationRead;
+
 namespace CampusCanteen.Api.Common.Cqrs;
 
 public static class CqrsServiceCollectionExtensions
@@ -115,6 +118,8 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<IQueryHandler<GetStudentProfileQuery, Result<StudentProfileResponse>>, GetStudentProfileHandler>();
         services.AddScoped<ICommandHandler<UpdateStudentProfileCommand, Result<StudentProfileResponse>>, UpdateStudentProfileHandler>();
 
+        services.AddScoped<IQueryHandler<GetNotificationsQuery, Result<GetNotificationsResponse>>, GetNotificationsHandler>();
+        services.AddScoped<ICommandHandler<MarkNotificationReadCommand, Result<bool>>, MarkNotificationReadHandler>();
         return services;
     }
 }

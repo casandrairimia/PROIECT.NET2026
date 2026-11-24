@@ -135,6 +135,43 @@ namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("MenuItems", (string)null);
                 });
 
+            modelBuilder.Entity("CampusCanteen.Api.Domain.Notifications.OrderNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("OrderVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "OrderVersion");
+
+                    b.HasIndex("StudentId", "CreatedAt");
+
+                    b.ToTable("OrderNotifications", (string)null);
+                });
+
             modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -320,6 +357,15 @@ namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations
                         .WithMany("Entries")
                         .HasForeignKey("DailyMenuId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusCanteen.Api.Domain.Notifications.OrderNotification", b =>
+                {
+                    b.HasOne("CampusCanteen.Api.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
