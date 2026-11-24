@@ -14,13 +14,13 @@ public static class VerifyEmailEndpoint
             .AllowAnonymous();
     }
 
-    private static async Task<Results<NoContent, BadRequest<string>, UnauthorizedHttpResult, Conflict<string>, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<NoContent, BadRequest<string>, JsonHttpResult<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
         VerifyEmailRequest request,
         ICommandHandler<VerifyEmailCommand, Result<bool>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(
-            new VerifyEmailCommand(request.Email, request.Code), cancellationToken);
+            new VerifyEmailCommand(request.ChallengeId, request.Code), cancellationToken);
 
         if (result.IsSuccess)
             return TypedResults.NoContent();
@@ -28,7 +28,8 @@ public static class VerifyEmailEndpoint
         return result.Error.Type switch
         {
             ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
-            ErrorType.Unauthorized => TypedResults.Unauthorized(),
+            // The message tells the user whether to retry or to request a new code.
+            ErrorType.Unauthorized => TypedResults.Json(result.Error.Message, statusCode: StatusCodes.Status401Unauthorized),
             ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
             _ => TypedResults.Problem()
         };

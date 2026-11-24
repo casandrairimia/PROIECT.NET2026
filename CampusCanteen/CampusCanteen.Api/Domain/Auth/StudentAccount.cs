@@ -23,4 +23,7 @@ public sealed class StudentAccount
     public DateTimeOffset? EmailVerificationExpiresAt { get; private set; }
     public int EmailVerificationAttempts { get; private set; }
 
+    public bool IsEmailVerified => EmailVerifiedAt is not null;
+
+    public void MarkEmailVerified(DateTimeOffset now) => EmailVerifiedAt ??= now;
 }

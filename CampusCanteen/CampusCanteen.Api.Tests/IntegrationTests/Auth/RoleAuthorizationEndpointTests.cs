@@ -1,0 +1,74 @@
+using System.Net;
+using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Tests.Infrastructure;
+using FluentAssertions;
+
+namespace CampusCanteen.Api.Tests.IntegrationTests.Auth;
+
+public class RoleAuthorizationEndpointTests
+{
+    private static readonly string Id = Guid.NewGuid().ToString();
+
+    // Method, route and a role that must be refused for each protected canteen route.
+    public static TheoryData<string, string, UserRole> ProtectedRoutes => new()
+    {
+        { "POST", "/api/v1/menu-items", UserRole.Student },
+        { "POST", "/api/menu-items", UserRole.KitchenStaff },
+        { "PUT", $"/api/v1/menu-items/{Id}", UserRole.Student },
+        { "DELETE", $"/api/v1/menu-items/{Id}", UserRole.KitchenStaff },
+        { "POST", "/api/v1/daily-menus", UserRole.Student },
+        { "PUT", $"/api/v1/daily-menus/{Id}", UserRole.KitchenStaff },
+        { "DELETE", $"/api/daily-menus/{Id}", UserRole.Student },
+        { "POST", $"/api/v1/daily-menus/{Id}/publish", UserRole.KitchenStaff },
+        { "PUT", "/api/pickup-windows/capacity", UserRole.Student },
+        { "GET", "/api/v1/reports/orders", UserRole.KitchenStaff },
+        { "GET", "/api/reports/orders", UserRole.Student },
+        { "GET", "/api/v1/kitchen/orders", UserRole.Student },
+        { "GET", "/api/kitchen/orders/summary", UserRole.CanteenAdmin },
+        { "PATCH", $"/api/v1/kitchen/orders/{Id}/picked-up", UserRole.CanteenAdmin },
+        { "PATCH", $"/api/v1/kitchen/orders/{Id}/no-show", UserRole.Student }
+    };
+
+    [Theory]
+    [MemberData(nameof(ProtectedRoutes))]
+    public async Task Given_NoToken_When_CallingProtectedRoute_Then_ReturnsUnauthorizedAndKeepsDatabaseEmpty(
+        string method, string route, UserRole _)
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(CreateRequest(method, route));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
+        (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
+        (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(ProtectedRoutes))]
+    public async Task Given_WrongRole_When_CallingProtectedRoute_Then_ReturnsForbiddenAndKeepsDatabaseEmpty(
+        string method, string route, UserRole wrongRole)
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, wrongRole);
+
+        using var response = await client.SendAsync(CreateRequest(method, route));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
+        (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
+        (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();
+    }
+
+    // Authorization runs before body binding, so an empty JSON object is enough for write routes.
+    private static HttpRequestMessage CreateRequest(string method, string route) =>
+        new(new HttpMethod(method), route)
+        {
+            Content = method == "GET" ? null : JsonContent.Create(new { })
+        };
+}

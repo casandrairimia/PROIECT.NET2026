@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
@@ -16,6 +17,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var request = new SetPickupWindowCapacityRequest(Start, Start.AddMinutes(15), 10);
 
         using var response = await client.PutAsJsonAsync(Route, request);
@@ -41,6 +43,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var window = await IntegrationTestData.SeedPickupWindowAsync(factory, Start, capacity: 10, bookings: 2);
         var request = new SetPickupWindowCapacityRequest(Start, Start.AddMinutes(15), 5);
 
@@ -61,6 +64,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var window = await IntegrationTestData.SeedPickupWindowAsync(factory, Start, capacity: 10);
         var utcStart = Start.ToUniversalTime();
         var request = new SetPickupWindowCapacityRequest(utcStart, utcStart.AddMinutes(15), 4);
@@ -85,6 +89,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var start = Start.AddMinutes(startMinute);
         var request = new SetPickupWindowCapacityRequest(start, start.AddMinutes(durationMinutes), capacity);
 
@@ -100,6 +105,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var window = await IntegrationTestData.SeedPickupWindowAsync(factory, Start, capacity: 10, bookings: 1);
         var request = new SetPickupWindowCapacityRequest(Start, Start.AddMinutes(15), 0);
 
@@ -116,6 +122,7 @@ public class SetPickupWindowCapacityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var window = await IntegrationTestData.SeedPickupWindowAsync(factory, Start, capacity: 10, bookings: 2);
         var request = new SetPickupWindowCapacityRequest(Start, Start.AddMinutes(15), 1);
 

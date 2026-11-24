@@ -22,6 +22,9 @@ using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.Auth.Register;
 using CampusCanteen.Api.Features.Auth.Login;
+using CampusCanteen.Api.Features.Auth.ResendOtp;
+using CampusCanteen.Api.Features.Auth.VerifyEmail;
+using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
@@ -70,6 +73,9 @@ public static class CqrsServiceCollectionExtensions
             ICommandHandler<RegisterCommand, Result<RegisterResponse>>,
             RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
+        services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();
+        services.AddScoped<ICommandHandler<VerifyLoginCommand, Result<VerifyLoginResponse>>, VerifyLoginHandler>();
+        services.AddScoped<ICommandHandler<ResendOtpCommand, Result<ResendOtpResponse>>, ResendOtpHandler>();
 
         
         // The orders task supplies the read repository before CQRS registration.

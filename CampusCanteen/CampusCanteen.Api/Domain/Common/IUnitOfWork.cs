@@ -1,6 +1,7 @@
-﻿namespace CampusCanteen.Api.Domain.Common;
+namespace CampusCanteen.Api.Domain.Common;
 
+// Saves every change tracked in the current request as one transaction.
 public interface IUnitOfWork
 {
-    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<Result<Unit>> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

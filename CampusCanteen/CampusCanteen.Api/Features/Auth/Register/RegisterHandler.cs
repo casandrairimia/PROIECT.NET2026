@@ -8,7 +8,8 @@ namespace CampusCanteen.Api.Features.Auth.Register;
 
 public sealed class RegisterHandler(
     IStudentAccountRepository accounts,
-    IPasswordHasher<string> passwordHasher)
+    IPasswordHasher<string> passwordHasher,
+    OtpChallengeIssuer otpIssuer)
     : ICommandHandler<RegisterCommand, Result<RegisterResponse>>
 {
     public async Task<Result<RegisterResponse>> HandleAsync(
@@ -55,7 +56,11 @@ public sealed class RegisterHandler(
         if (saved.IsFailure)
             return Result<RegisterResponse>.Failure(saved.Error);
 
-        return Result<RegisterResponse>.Success(
-            new RegisterResponse(account.Id, EmailVerified: false));
+        var challenge = await otpIssuer.IssueAsync(account, OtpPurpose.EmailVerification, cancellationToken);
+        if (challenge.IsFailure)
+            return Result<RegisterResponse>.Failure(challenge.Error);
+
+        return Result<RegisterResponse>.Success(new RegisterResponse(
+            account.Id, EmailVerified: false, challenge.Value.Id, challenge.Value.ExpiresAt));
     }
 }

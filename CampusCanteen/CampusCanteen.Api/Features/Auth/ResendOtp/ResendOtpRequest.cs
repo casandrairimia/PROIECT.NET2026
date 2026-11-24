@@ -1,3 +1,3 @@
 namespace CampusCanteen.Api.Features.Auth.ResendOtp;
 
-public sealed record ResendOtpRequest(string? Email);
+public sealed record ResendOtpRequest(Guid? ChallengeId);

@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
@@ -13,6 +14,7 @@ public class UpdateMenuItemEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var request = new UpdateMenuItemRequest("  Tomato soup  ", "Fresh", 14.999m);
 
@@ -34,6 +36,7 @@ public class UpdateMenuItemEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var request = new UpdateMenuItemRequest("Tomato soup", "Fresh", 0m);
 
@@ -50,6 +53,7 @@ public class UpdateMenuItemEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var request = new UpdateMenuItemRequest("Tomato soup", "Fresh", 14m);
 

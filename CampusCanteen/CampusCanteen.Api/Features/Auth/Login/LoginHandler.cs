@@ -8,7 +8,8 @@ namespace CampusCanteen.Api.Features.Auth.Login;
 
 public sealed class LoginHandler(
     IStudentAccountRepository accounts,
-    IStudentLoginSecurity security)
+    IStudentLoginSecurity security,
+    OtpChallengeIssuer otpIssuer)
     : ICommandHandler<LoginCommand, Result<LoginResponse>>
 {
     public async Task<Result<LoginResponse>> HandleAsync(
@@ -33,6 +34,15 @@ public sealed class LoginHandler(
                 Error.Unauthorized("Auth.LoginDenied", "Autentificarea a fost refuzată."));
         }
 
-        return Result<LoginResponse>.Success(new LoginResponse(security.IssueAccessToken(account.Id, account.Role)));
+        if (!account.IsEmailVerified)
+        {
+            return Result<LoginResponse>.Failure(
+                Error.Forbidden("Auth.EmailNotVerified", "Confirmă adresa de email înainte de autentificare."));
+        }
+
+        var challenge = await otpIssuer.IssueAsync(account, OtpPurpose.Login, cancellationToken);
+        return challenge.IsFailure
+            ? Result<LoginResponse>.Failure(challenge.Error)
+            : Result<LoginResponse>.Success(new LoginResponse(challenge.Value.Id, challenge.Value.ExpiresAt));
     }
 }

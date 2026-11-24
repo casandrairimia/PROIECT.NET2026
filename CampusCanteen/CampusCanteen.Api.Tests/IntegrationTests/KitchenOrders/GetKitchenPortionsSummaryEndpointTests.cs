@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Orders;
@@ -20,6 +21,7 @@ public class GetKitchenPortionsSummaryEndpointTests
         var reader = new FakeOrderReadRepository();
         using var factory = KitchenOrderHttpTestData.WithOrders(parent, reader);
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (item, menu, window) = await KitchenOrderHttpTestData.SeedAsync(factory);
         var active = KitchenOrderTestData.CreateOrder(menu, window, lines: [(menu.Entries[0].Id, 2)]);
         var cancelled = KitchenOrderTestData.CreateOrder(menu, window, OrderStatus.Cancelled,
