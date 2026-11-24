@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
@@ -13,6 +14,7 @@ public class CreateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var request = new CreateDailyMenuRequest(new DateOnly(2026, 10, 29), new TimeOnly(10, 0));
 
         using var response = await client.PostAsJsonAsync("/api/daily-menus", request);
@@ -37,6 +39,7 @@ public class CreateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var request = new CreateDailyMenuRequest(default, new TimeOnly(10, 0));
 
         using var response = await client.PostAsJsonAsync("/api/daily-menus", request);

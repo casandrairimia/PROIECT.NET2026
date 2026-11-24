@@ -15,6 +15,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<StudentAccount> StudentAccounts => Set<StudentAccount>();
+    public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();
 
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
 

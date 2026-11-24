@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using CampusCanteen.Api.Common.Auth;
+using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Features.Auth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -26,6 +28,9 @@ public static class StudentAuthenticationExtensions
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
         services.AddScoped<IStudentLoginSecurity, StudentLoginSecurity>();
+        services.AddSingleton<IOtpGenerator, OtpGenerator>();
+        services.AddScoped<OtpChallengeIssuer>();
+        services.AddScoped<OtpChallengeVerifier>();
         services.AddAuthorization(options =>
         {
             options.AddPolicy(AuthPolicies.Student, policy => policy.RequireRole(AuthPolicies.Student));

@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
@@ -13,6 +14,7 @@ public class CreateMenuItemEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var request = new CreateMenuItemRequest(
             "  Soup  ", "  Vegetable soup  ", 12.345m, ["Carrot", "Potato"], ["Celery"]);
 
@@ -37,6 +39,7 @@ public class CreateMenuItemEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var request = new CreateMenuItemRequest("   ", "Vegetable soup", 12m, ["Carrot"], []);
 
         using var response = await client.PostAsJsonAsync("/api/menu-items", request);

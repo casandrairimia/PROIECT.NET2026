@@ -1,4 +1,6 @@
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Infrastructure.Persistence;
+using CampusCanteen.Api.Tests.Fakes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -15,6 +17,10 @@ internal sealed class SqliteWebApplicationFactory : WebApplicationFactory<Progra
     private readonly SqliteConnection _keepAlive;
     private readonly List<IServiceScope> _scopes = [];
     private readonly TimeProvider? _timeProvider;
+
+    public const string OtpCode = "123456";
+
+    public RecordingEmailSender Emails { get; } = new();
 
     public SqliteWebApplicationFactory(TimeProvider? timeProvider = null)
     {
@@ -36,8 +42,14 @@ internal sealed class SqliteWebApplicationFactory : WebApplicationFactory<Progra
         builder.UseSetting(
             $"ConnectionStrings:{PersistenceServiceCollectionExtensions.ConnectionStringName}",
             _connectionString);
-        if (_timeProvider is not null)
-            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(_timeProvider));
+        builder.ConfigureServices(services =>
+        {
+            // Emailed codes are random; tests need a known code and access to the sent emails.
+            services.AddSingleton<IOtpGenerator>(new FixedOtpGenerator(OtpCode));
+            services.AddSingleton<IEmailSender>(Emails);
+            if (_timeProvider is not null)
+                services.AddSingleton<TimeProvider>(_timeProvider);
+        });
     }
 
     protected override void Dispose(bool disposing)

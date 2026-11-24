@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Tests.Fakes;
@@ -19,6 +20,7 @@ public class KitchenOrderAvailabilityEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.GetAsync(route + KitchenOrderHttpTestData.Query(KitchenOrderTestData.StartsAt));
@@ -42,6 +44,7 @@ public class KitchenOrderAvailabilityEndpointTests
         var reader = new FakeOrderReadRepository();
         using var factory = KitchenOrderHttpTestData.WithOrders(parent, reader);
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.GetAsync(route + KitchenOrderHttpTestData.Query(KitchenOrderTestData.StartsAt.AddMinutes(30)));
@@ -61,6 +64,7 @@ public class KitchenOrderAvailabilityEndpointTests
         var reader = new FakeOrderReadRepository();
         using var factory = KitchenOrderHttpTestData.WithOrders(parent, reader);
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.GetAsync(route + KitchenOrderHttpTestData.Query(default));
@@ -80,6 +84,7 @@ public class KitchenOrderAvailabilityEndpointTests
         var reader = new FakeOrderReadRepository();
         using var factory = KitchenOrderHttpTestData.WithOrders(parent, reader);
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (item, storedMenu, window) = await KitchenOrderHttpTestData.SeedAsync(factory);
         var unavailableMenu = KitchenOrderTestData.CreateMenu(item);
         var order = KitchenOrderTestData.CreateOrder(unavailableMenu, window);

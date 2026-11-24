@@ -1,3 +1,3 @@
 namespace CampusCanteen.Api.Features.Auth.VerifyEmail;
 
-public sealed record VerifyEmailCommand(string? Email, string? Code);
+public sealed record VerifyEmailCommand(Guid? ChallengeId, string? Code);

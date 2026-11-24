@@ -14,20 +14,20 @@ public static class ResendOtpEndpoint
             .AllowAnonymous();
     }
 
-    private static async Task<Results<NoContent, BadRequest<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<Ok<ResendOtpResponse>, BadRequest<string>, NotFound<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
         ResendOtpRequest request,
-        ICommandHandler<ResendOtpCommand, Result<bool>> handler,
+        ICommandHandler<ResendOtpCommand, Result<ResendOtpResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(
-            new ResendOtpCommand(request.Email), cancellationToken);
+        var result = await handler.HandleAsync(new ResendOtpCommand(request.ChallengeId), cancellationToken);
 
         if (result.IsSuccess)
-            return TypedResults.NoContent();
+            return TypedResults.Ok(result.Value);
 
         return result.Error.Type switch
         {
             ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
+            ErrorType.NotFound => TypedResults.NotFound(result.Error.Message),
             ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
             _ => TypedResults.Problem()
         };

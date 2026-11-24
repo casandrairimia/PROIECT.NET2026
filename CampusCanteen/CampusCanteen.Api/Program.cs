@@ -1,6 +1,7 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.Auth;
 using CampusCanteen.Api.Infrastructure.Auth;
+using CampusCanteen.Api.Infrastructure.Email;
 using CampusCanteen.Api.Features.DailyMenus;
 using CampusCanteen.Api.Features.MenuItems;
 using CampusCanteen.Api.Features.Orders;
@@ -10,6 +11,11 @@ using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Features.Reports;
 using CampusCanteen.Api.Features.StudentProfiles;
 using Microsoft.EntityFrameworkCore;
+
+// Local settings such as Email__Password from a git-ignored .env in the working directory
+// (CampusCanteen.Api when started with dotnet run). Variables already set in the environment win.
+// Loaded before the builder so the default environment-variable configuration source reads them.
+DotNetEnv.Env.NoClobber().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +30,7 @@ builder.Services.AddSingleton<TimeZoneInfo>(
     TimeZoneInfo.FindSystemTimeZoneById("Europe/Bucharest"));
 builder.Services.AddCqrsHandlers();
 builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.

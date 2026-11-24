@@ -13,10 +13,17 @@ public sealed class StudentLoginSecurity(
 {
     internal const string Issuer = "CampusCanteen";
     internal const string Audience = "CampusCanteen.Api";
+    private const string OtpHashUser = "otp";
 
     public bool VerifyPassword(StudentAccount account, string password) =>
         passwordHasher.VerifyHashedPassword(account.Email, account.PasswordHash, password)
             != PasswordVerificationResult.Failed;
+
+    // Salted and slow, like passwords, so a leaked hash does not reveal a 6-digit code quickly.
+    public string HashOtp(string code) => passwordHasher.HashPassword(OtpHashUser, code);
+
+    public bool VerifyOtp(string codeHash, string code) =>
+        passwordHasher.VerifyHashedPassword(OtpHashUser, codeHash, code) != PasswordVerificationResult.Failed;
 
     public string IssueAccessToken(Guid studentId, UserRole role = UserRole.Student)
     {

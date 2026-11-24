@@ -14,7 +14,7 @@ public static class LoginEndpoint
             .AllowAnonymous();
     }
 
-    private static async Task<Results<Ok<LoginResponse>, BadRequest<string>, UnauthorizedHttpResult, ProblemHttpResult>> HandleAsync(
+    private static async Task<Results<Ok<LoginResponse>, BadRequest<string>, UnauthorizedHttpResult, JsonHttpResult<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
         LoginRequest request,
         ICommandHandler<LoginCommand, Result<LoginResponse>> handler,
         CancellationToken cancellationToken)
@@ -29,6 +29,8 @@ public static class LoginEndpoint
         {
             ErrorType.Validation => TypedResults.BadRequest(result.Error.Message),
             ErrorType.Unauthorized => TypedResults.Unauthorized(),
+            ErrorType.Forbidden => TypedResults.Json(result.Error.Message, statusCode: StatusCodes.Status403Forbidden),
+            ErrorType.Conflict => TypedResults.Conflict(result.Error.Message),
             _ => TypedResults.Problem()
         };
     }
