@@ -1,0 +1,40 @@
+﻿{
+    "source":  "synthetic",
+    "scenario":  "trend",
+    "historyFrom":  "2025-11-21",
+    "historyThrough":  "2026-11-20",
+    "comparison":  {
+                       "historyDays":  181,
+                       "trainingDays":  60,
+                       "horizon":  5,
+                       "folds":  24,
+                       "testDays":  120,
+                       "commonDays":  105,
+                       "models":  [
+                                      {
+                                          "model":  "seasonalNaive",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  50.71818181818182,
+                                          "maeOnCommonDays":  51.91428571428571
+                                      },
+                                      {
+                                          "model":  "fourWeekAverage",
+                                          "predictions":  110,
+                                          "coveragePercent":  91.66666666666667,
+                                          "mae":  45.80303030303032,
+                                          "maeOnCommonDays":  45.71111111111111
+                                      },
+                                      {
+                                          "model":  "ssa",
+                                          "predictions":  120,
+                                          "coveragePercent":  100,
+                                          "mae":  66.1236111111111,
+                                          "maeOnCommonDays":  63.36412698412697
+                                      }
+                                  ],
+                       "bestModelOnCommonDays":  "fourWeekAverage",
+                       "ssaIntervalCoveragePercent":  95
+                   },
+    "warning":  "These accuracy scores use synthetic demand. They do not establish accuracy on real sales."
+}
