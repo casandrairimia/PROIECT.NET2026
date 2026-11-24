@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -41,8 +40,8 @@ public sealed class CanteenAdminSeeder(
         if (!hasEmail || !hasPassword)
             throw new InvalidOperationException($"Configure both {EmailKey} and {PasswordKey}, or neither.");
 
-        ValidateEmail(email!);
-        ValidatePassword(password!);
+        SeededAccountRules.ValidateEmail(email!, EmailKey);
+        SeededAccountRules.ValidatePassword(password!, PasswordKey);
 
         if (await db.StudentAccounts.AnyAsync(account => account.Role == UserRole.CanteenAdmin, cancellationToken))
             return CanteenAdminSeedOutcome.AdminAlreadyExists;
@@ -66,24 +65,6 @@ public sealed class CanteenAdminSeeder(
 
         logger.LogInformation("Created the canteen admin account from {EmailKey}.", EmailKey);
         return CanteenAdminSeedOutcome.Created;
-    }
-
-    private static void ValidateEmail(string email)
-    {
-        if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email)
-            throw new InvalidOperationException($"{EmailKey} must be a valid email address.");
-    }
-
-    // Same rules as registration, so the admin password is not weaker than a student's.
-    private static void ValidatePassword(string password)
-    {
-        if (password.Length is < 12 or > 128 ||
-            !password.Any(char.IsUpper) ||
-            !password.Any(character => char.IsPunctuation(character) || char.IsSymbol(character)))
-        {
-            throw new InvalidOperationException(
-                $"{PasswordKey} must have 12-128 characters, an uppercase letter and a special character.");
-        }
     }
 }
 
