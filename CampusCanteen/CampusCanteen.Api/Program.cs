@@ -10,6 +10,7 @@ using CampusCanteen.Api.Features.KitchenOrders;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Features.Reports;
 using CampusCanteen.Api.Features.StudentProfiles;
+using CampusCanteen.Api.Features.Forecasting;
 using Microsoft.EntityFrameworkCore;
 
 // Local settings such as Email__Password from a git-ignored .env in the working directory
@@ -60,6 +61,7 @@ app.MapOrderEndpoints();
 app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
+app.MapForecastEndpoints();
 
 var summaries = new[]
 {

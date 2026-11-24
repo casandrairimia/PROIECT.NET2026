@@ -332,6 +332,37 @@ namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CampusCanteen.Api.Infrastructure.Persistence.SyntheticDemandObservation", b =>
+                {
+                    b.Property<string>("Scenario")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MenuItemId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("GeneratedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MenuItemName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PortionsSold")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Scenario", "Date", "MenuItemId");
+
+                    b.ToTable("SyntheticDemandObservations", (string)null);
+                });
+
             modelBuilder.Entity("CampusCanteen.Api.Domain.DailyMenus.DailyMenuEntry", b =>
                 {
                     b.HasOne("CampusCanteen.Api.Domain.DailyMenus.DailyMenu", null)
