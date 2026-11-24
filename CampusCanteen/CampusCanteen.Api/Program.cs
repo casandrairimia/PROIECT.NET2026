@@ -31,10 +31,13 @@ builder.Services.AddSingleton<TimeZoneInfo>(
 builder.Services.AddCqrsHandlers();
 builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
+builder.Services.AddCanteenAdminSeeder();
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
 await app.Services.InitializeDatabaseAsync();
+// Creates the first canteen admin from Admin:Email / Admin:Password when configured and none exists.
+await app.Services.SeedCanteenAdminAsync(app.Configuration);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
