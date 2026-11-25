@@ -2,10 +2,11 @@ import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
+import KitchenPage from "./KitchenPage";
 import { ApiError } from "./api/client";
 import { login, register } from "./api/auth";
 
-type AppPage = "menu" | "login" | "register" | "history" | "profile";
+type AppPage = "menu" | "login" | "register" | "history" | "profile" | "kitchen";
 
 function BrandMark() {
   return (
@@ -129,6 +130,9 @@ export default function App() {
       />
     );
   }
+  if (page === "kitchen") {
+    return <KitchenPage onBackToMenu={() => changePage("menu")} />;
+  }
 
   if (page === "menu") {
     return (
@@ -139,6 +143,7 @@ export default function App() {
         onOpenAccount={() => changePage("login")}
         onOpenHistory={() => changePage("history")}
         onOpenProfile={() => changePage("profile")}
+        onOpenKitchen={() => changePage("kitchen")}
         onSessionExpired={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
