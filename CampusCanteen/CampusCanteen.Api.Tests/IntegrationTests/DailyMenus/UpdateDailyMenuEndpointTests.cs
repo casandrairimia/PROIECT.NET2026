@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
@@ -17,6 +18,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var kept = await IntegrationTestData.SeedMenuItemAsync(factory, "Soup");
         var removed = await IntegrationTestData.SeedMenuItemAsync(factory, "Salad");
         var added = await IntegrationTestData.SeedMenuItemAsync(factory, "Pasta");
@@ -50,6 +52,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff, [new UpdateDailyMenuEntryRequest(item.Id, 10)]);
 
@@ -65,6 +68,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate);
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff, null);
 
@@ -83,6 +87,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate, (item.Id, 20));
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff, [new UpdateDailyMenuEntryRequest(item.Id, 30), null!]);
@@ -101,6 +106,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate);
         var unknownId = Guid.NewGuid();
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff, [new UpdateDailyMenuEntryRequest(unknownId, 10)]);
@@ -120,6 +126,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate, (item.Id, 20));
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff, [new UpdateDailyMenuEntryRequest(item.Id, -1)]);
@@ -138,6 +145,7 @@ public class UpdateDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate, (item.Id, 20));
         var request = new UpdateDailyMenuRequest(NewDate, NewCutoff,

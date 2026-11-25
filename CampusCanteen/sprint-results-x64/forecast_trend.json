@@ -1,0 +1,130 @@
+﻿{
+    "source":  "synthetic",
+    "scenario":  "trend",
+    "historyFrom":  "2025-11-21",
+    "historyThrough":  "2026-11-20",
+    "days":  5,
+    "predictions":  [
+                        {
+                            "date":  "2026-11-25",
+                            "seasonalNaive":  566,
+                            "fourWeekAverage":  553.75,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-26",
+                            "seasonalNaive":  526,
+                            "fourWeekAverage":  516.75,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-27",
+                            "seasonalNaive":  407,
+                            "fourWeekAverage":  397.5,
+                            "fourWeekSamples":  4
+                        },
+                        {
+                            "date":  "2026-11-30",
+                            "seasonalNaive":  null,
+                            "fourWeekAverage":  532.6666666666666,
+                            "fourWeekSamples":  3
+                        },
+                        {
+                            "date":  "2026-12-01",
+                            "seasonalNaive":  null,
+                            "fourWeekAverage":  487.6666666666667,
+                            "fourWeekSamples":  3
+                        }
+                    ],
+    "warning":  "Predictions use synthetic demand, not actual CampusCanteen sales. Some baseline predictions are unavailable because previous matching weekdays are missing.",
+    "selectedModel":  "fourWeekAverage",
+    "selectedPredictions":  [
+                                {
+                                    "date":  "2026-11-25",
+                                    "predictedPortions":  553.75,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-26",
+                                    "predictedPortions":  516.75,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-27",
+                                    "predictedPortions":  397.5,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-11-30",
+                                    "predictedPortions":  532.6666666666666,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                },
+                                {
+                                    "date":  "2026-12-01",
+                                    "predictedPortions":  487.6666666666667,
+                                    "lowerBound":  null,
+                                    "upperBound":  null
+                                }
+                            ],
+    "ssaPredictions":  [
+                           {
+                               "date":  "2026-11-25",
+                               "predictedPortions":  502.7545166015625,
+                               "lowerBound":  402.6488342285156,
+                               "upperBound":  602.8601684570312
+                           },
+                           {
+                               "date":  "2026-11-26",
+                               "predictedPortions":  504.14947509765625,
+                               "lowerBound":  398.3333435058594,
+                               "upperBound":  609.9656372070312
+                           },
+                           {
+                               "date":  "2026-11-27",
+                               "predictedPortions":  505.732666015625,
+                               "lowerBound":  396.0853576660156,
+                               "upperBound":  615.3799438476562
+                           },
+                           {
+                               "date":  "2026-11-30",
+                               "predictedPortions":  507.2287292480469,
+                               "lowerBound":  393.105712890625,
+                               "upperBound":  621.3517456054688
+                           },
+                           {
+                               "date":  "2026-12-01",
+                               "predictedPortions":  508.77520751953125,
+                               "lowerBound":  390.6907958984375,
+                               "upperBound":  626.859619140625
+                           }
+                       ],
+    "selectionBasis":  "Lowest MAE on shared dates in recent walk-forward validation.",
+    "validationCommonDays":  20,
+    "validationScores":  [
+                             {
+                                 "model":  "seasonalNaive",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  44.6,
+                                 "maeOnCommonDays":  44.6
+                             },
+                             {
+                                 "model":  "fourWeekAverage",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  33.7875,
+                                 "maeOnCommonDays":  33.7875
+                             },
+                             {
+                                 "model":  "ssa",
+                                 "predictions":  20,
+                                 "coveragePercent":  100,
+                                 "mae":  42.663092041015624,
+                                 "maeOnCommonDays":  42.663092041015624
+                             }
+                         ]
+}

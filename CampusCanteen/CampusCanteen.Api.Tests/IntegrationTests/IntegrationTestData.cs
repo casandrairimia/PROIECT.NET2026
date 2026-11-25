@@ -1,4 +1,11 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using CampusCanteen.Api.Common.Auth;
+using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Features.Auth.Login;
+using CampusCanteen.Api.Features.Auth.Register;
+using CampusCanteen.Api.Features.Auth.VerifyEmail;
+using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
@@ -7,6 +14,7 @@ using CampusCanteen.Api.Infrastructure.Persistence.Configurations;
 using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -22,13 +30,86 @@ internal static class IntegrationTestData
 
     // Signed with the API's key but the system clock: JWT lifetime is checked against real time,
     // while order tests freeze the API clock on a past date.
-    public static void AuthenticateAs(SqliteWebApplicationFactory factory, HttpClient client, Guid studentId)
+    public static void AuthenticateAs(SqliteWebApplicationFactory factory, HttpClient client, Guid studentId) =>
+        AuthenticateAs(factory, client, studentId, UserRole.Student);
+
+    // Staff routes only check the role, so a fresh account id is enough.
+    public static void AuthenticateAs(WebApplicationFactory<Program> factory, HttpClient client, UserRole role) =>
+        AuthenticateAs(factory, client, Guid.NewGuid(), role);
+
+    private static void AuthenticateAs(
+        WebApplicationFactory<Program> factory, HttpClient client, Guid accountId, UserRole role)
     {
         var security = new StudentLoginSecurity(new PasswordHasher<string>(), TimeProvider.System,
             factory.Services.GetRequiredService<SigningCredentials>());
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", security.IssueAccessToken(studentId));
+            new AuthenticationHeaderValue("Bearer", security.IssueAccessToken(accountId, role));
     }
+
+    public const string TestPassword = "Test-only-password-123!";
+
+    // Full real flow: register, verify-email, login, login/verify. The code comes from the factory's fixed generator.
+    public static async Task<Guid> SignInStudentAsync(
+        SqliteWebApplicationFactory factory, HttpClient client, string email)
+    {
+        var credentials = new { email, password = TestPassword };
+        using var registered = await client.PostAsJsonAsync("/api/v1/auth/register", credentials);
+        var account = (await registered.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<RegisterResponse>())!;
+        using var verified = await client.PostAsJsonAsync("/api/v1/auth/verify-email",
+            new VerifyEmailRequest(account.VerificationChallengeId, SqliteWebApplicationFactory.OtpCode));
+        verified.EnsureSuccessStatusCode();
+
+        using var loggedIn = await client.PostAsJsonAsync("/api/v1/auth/login", credentials);
+        var login = (await loggedIn.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<LoginResponse>())!;
+        using var confirmed = await client.PostAsJsonAsync("/api/v1/auth/login/verify",
+            new VerifyLoginRequest(login.ChallengeId, SqliteWebApplicationFactory.OtpCode));
+        var token = (await confirmed.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<VerifyLoginResponse>())!;
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        return account.StudentId;
+    }
+
+    public static async Task<StudentAccount> SeedAccountAsync(
+        SqliteWebApplicationFactory factory, bool verified = true, UserRole role = UserRole.Student,
+        string email = "ana@student.uaic.ro")
+    {
+        var hasher = new PasswordHasher<string>();
+        var account = new StudentAccount(email, hasher.HashPassword(email, TestPassword), role);
+        if (verified)
+            account.MarkEmailVerified(factory.Services.GetRequiredService<TimeProvider>().GetUtcNow());
+
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.StudentAccounts.Add(account);
+        await db.SaveChangesAsync();
+        return account;
+    }
+
+    // The stored hash matches SqliteWebApplicationFactory.OtpCode; the challenge starts at the API's current time.
+    public static async Task<OtpChallenge> SeedChallengeAsync(
+        SqliteWebApplicationFactory factory, StudentAccount account, OtpPurpose purpose)
+    {
+        var codeHash = factory.CreateScopedService<IStudentLoginSecurity>().HashOtp(SqliteWebApplicationFactory.OtpCode);
+        var now = factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var challenge = OtpChallenge.Create(account.Id, purpose, codeHash, now);
+
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.OtpChallenges.Add(challenge);
+        await db.SaveChangesAsync();
+        return challenge;
+    }
+
+    // SQLite cannot order by DateTimeOffset, so the oldest-first order is applied after reading.
+    public static async Task<List<OtpChallenge>> ReadChallengesAsync(SqliteWebApplicationFactory factory) =>
+        (await factory.CreateScopedService<CampusCanteenDbContext>().OtpChallenges
+            .AsNoTracking()
+            .ToListAsync())
+        .OrderBy(challenge => challenge.CreatedAt)
+        .ToList();
+
+    public static Task<List<StudentAccount>> ReadAccountsAsync(SqliteWebApplicationFactory factory) =>
+        factory.CreateScopedService<CampusCanteenDbContext>().StudentAccounts
+            .AsNoTracking()
+            .ToListAsync();
 
     public static async Task<OrderSeed> SeedOrderingDataAsync(
         SqliteWebApplicationFactory factory, int stock = 5, int capacity = 5,

@@ -18,11 +18,11 @@ public static class StudentIdentity
             ? studentId
             : throw new InvalidOperationException("The endpoint is not protected by RequireStudent.");
 
-    // Requires a token and answers 401 when its "sub" claim is not a student id.
+    // Requires a token with the Student role (403 otherwise) and answers 401 when its "sub" claim is not an account id.
     public static TBuilder RequireStudent<TBuilder>(this TBuilder builder)
         where TBuilder : IEndpointConventionBuilder
     {
-        builder.RequireAuthorization();
+        builder.RequireAuthorization(AuthPolicies.Student);
         builder.AddEndpointFilter(async (context, next) =>
             TryGetStudentId(context.HttpContext.User, out _)
                 ? await next(context)

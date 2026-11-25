@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.DailyMenus;
@@ -6,6 +7,7 @@ using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
 using CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
 using Microsoft.AspNetCore.Mvc.Testing;
 using CampusCanteen.Api.Tests.Infrastructure;
+using CampusCanteen.Api.Tests.IntegrationTests;
 
 namespace CampusCanteen.Api.Tests.Features;
 
@@ -21,6 +23,8 @@ public class DeleteEndpointsTests : IDisposable
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
+        // Menu writes require the canteen admin role.
+        IntegrationTestData.AuthenticateAs(_factory, _client, UserRole.CanteenAdmin);
     }
 
     [Fact]

@@ -1,8 +1,10 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.MenuItems.CreateMenuItem;
 using CampusCanteen.Api.Features.MenuItems.GetMenuItemById;
 using CampusCanteen.Api.Tests.Infrastructure;
+using CampusCanteen.Api.Tests.IntegrationTests;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -20,6 +22,8 @@ public class ApiVersioningEndpointTests : IDisposable
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
+        // Menu writes require the canteen admin role.
+        IntegrationTestData.AuthenticateAs(_factory, _client, UserRole.CanteenAdmin);
     }
 
     [Fact]

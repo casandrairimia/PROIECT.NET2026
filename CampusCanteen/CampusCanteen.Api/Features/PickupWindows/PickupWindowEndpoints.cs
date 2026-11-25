@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.PickupWindows.GetAvailablePickupWindows;
 using CampusCanteen.Api.Features.PickupWindows.SetPickupWindowCapacity;
 
@@ -9,7 +10,9 @@ public static class PickupWindowEndpoints
     {
         var group = app.MapGroup("/api/pickup-windows");
 
-        SetPickupWindowCapacityEndpoint.Map(group);
+        // Students read available windows; only the canteen admin sets capacity.
+        SetPickupWindowCapacityEndpoint.Map(
+            group.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.CanteenAdmin));
         GetAvailablePickupWindowsEndpoint.Map(group);
     }
 }

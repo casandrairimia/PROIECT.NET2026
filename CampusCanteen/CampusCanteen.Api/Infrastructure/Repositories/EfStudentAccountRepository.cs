@@ -40,4 +40,7 @@ public sealed class EfStudentAccountRepository(CampusCanteenDbContext db) : IStu
         return db.StudentAccounts.AsNoTracking()
             .SingleOrDefaultAsync(account => account.NormalizedEmail == normalizedEmail, cancellationToken);
     }
+
+    public Task<StudentAccount?> FindByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        db.StudentAccounts.SingleOrDefaultAsync(account => account.Id == id, cancellationToken);
 }

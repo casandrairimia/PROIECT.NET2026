@@ -1,8 +1,10 @@
 using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
+using CampusCanteen.Api.Domain.Notifications;
 using CampusCanteen.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,11 +23,14 @@ public static class PersistenceServiceCollectionExtensions
         services.AddDbContext<CampusCanteenDbContext>(configureOptions);
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
         services.AddScoped<IStudentAccountRepository, EfStudentAccountRepository>();
+        services.AddScoped<IOtpChallengeRepository, EfOtpChallengeRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IDailyMenuRepository, EfDailyMenuRepository>();
         services.AddScoped<IPickupWindowRepository, EfPickupWindowRepository>();
         services.AddScoped<IOrderRepository, EfOrderRepository>();
         services.AddScoped<IOrderReadRepository, EfKitchenOrderReadRepository>();
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
+        services.AddScoped<INotificationRepository, EfNotificationRepository>();
         return services;
     }
 

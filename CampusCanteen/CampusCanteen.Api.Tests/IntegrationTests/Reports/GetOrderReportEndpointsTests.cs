@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Orders;
@@ -17,6 +18,7 @@ public sealed class GetOrderReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 5);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         var from = new DateOnly(2026, 11, 3);
@@ -67,6 +69,7 @@ public sealed class GetOrderReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
         using var response = await client.GetAsync(
@@ -85,6 +88,7 @@ public sealed class GetOrderReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         await IntegrationTestData.SeedOrderAsync(factory, seed);
         await IntegrationTestData.SeedOrderAsync(
@@ -128,6 +132,7 @@ public sealed class GetOrderReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
         using var response = await client.GetAsync(
