@@ -29,7 +29,7 @@ public sealed class OrderNotification
             OrderStatus.Cancelled => "Comanda ta a fost anulata.",
             OrderStatus.PickedUp => "Comanda ta a fost ridicata.",
             OrderStatus.NoShow => "Comanda ta a fost marcata ca neprezentata.",
-            _ => throw new ArgumentOutOfRangeException(nameof(order))
+            _ => throw new ArgumentOutOfRangeException(nameof(order.Status))
         }
     };
 }
