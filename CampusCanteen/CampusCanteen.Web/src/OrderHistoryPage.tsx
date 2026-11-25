@@ -21,8 +21,10 @@ interface OrdersResponse {
 
 interface OrderHistoryPageProps {
     accessToken?: string;
+    focusOrderId?: string | null;
     onBackToMenu: () => void;
     onOpenAccount: () => void;
+    onOpenNotifications: () => void;
     onOpenProfile: () => void;
     onReorder: (orderId: string) => void;
 }
@@ -51,8 +53,10 @@ function formatPrice(value: number) {
 
 export default function OrderHistoryPage({
     accessToken,
+    focusOrderId,
     onBackToMenu,
     onOpenAccount,
+    onOpenNotifications,
     onOpenProfile,
     onReorder,
 }: OrderHistoryPageProps) {
@@ -91,7 +95,17 @@ export default function OrderHistoryPage({
                 }
 
                 const data = (await response.json()) as OrdersResponse;
-                setOrders(data.orders ?? []);
+                let loadedOrders = data.orders ?? [];
+                if (focusOrderId && !loadedOrders.some((order) => order.orderId === focusOrderId)) {
+                    const focusedResponse = await fetch(`/api/v1/orders/${focusOrderId}`, {
+                        headers: { Authorization: `Bearer ${accessToken}` },
+                        signal: controller.signal,
+                    });
+                    if (focusedResponse.ok) {
+                        loadedOrders = [...loadedOrders, await focusedResponse.json() as ApiOrder];
+                    }
+                }
+                setOrders(loadedOrders);
             } catch (requestError) {
                 if (
                     !controller.signal.aborted &&
@@ -109,7 +123,16 @@ export default function OrderHistoryPage({
         void loadOrders();
 
         return () => controller.abort();
-    }, [accessToken]);
+    }, [accessToken, focusOrderId]);
+
+    useEffect(() => {
+        if (!loading && focusOrderId) {
+            document.getElementById(`order-${focusOrderId}`)?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+        }
+    }, [focusOrderId, loading, orders]);
 
     return (
         <main className="menu-page">
@@ -136,6 +159,10 @@ export default function OrderHistoryPage({
                     <a aria-current="page" className="menu-nav-active" href="#istoric">
                         Istoricul comenzilor
                     </a>
+
+                    <button className="account-button" onClick={onOpenNotifications} type="button">
+                        Notificări
+                    </button>
 
                     <button className="account-button" onClick={onOpenProfile} type="button">
                         Profil și preferințe
@@ -176,7 +203,7 @@ export default function OrderHistoryPage({
                             .replaceAll(" ", "-");
 
                         return (
-                            <article className="history-card" key={order.orderId}>
+                            <article className="history-card" id={`order-${order.orderId}`} key={order.orderId}>
                                 <div className="history-card-heading">
                                     <div>
                                         <p className="history-order-id">

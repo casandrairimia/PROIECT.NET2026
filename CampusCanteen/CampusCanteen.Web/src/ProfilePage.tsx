@@ -25,11 +25,12 @@ const initialProfile: Profile = {
     orderNotifications: true,
 };
 
-export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOpenHistory }: {
+export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOpenHistory, onOpenNotifications }: {
     session: { accessToken: string; email: string } | null;
     onBackToMenu: () => void;
     onOpenAccount: () => void;
     onOpenHistory: () => void;
+    onOpenNotifications: () => void;
 }) {
     const [profile, setProfile] = useState({ ...initialProfile, email: session?.email ?? "" });
     const [allergensInput, setAllergensInput] = useState("");
@@ -133,6 +134,10 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
                         Istoricul comenzilor
                     </button>
 
+                    <button className="account-button" onClick={onOpenNotifications} type="button">
+                        Notificări
+                    </button>
+
                     <a aria-current="page" className="menu-nav-active" href="#profil">
                         Profil și preferințe
                     </a>
@@ -197,13 +202,18 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
                                 autoComplete="tel"
                                 id="profile-phone"
                                 onChange={(event) => {
+                                    const phone = event.target.value.replace(/\D/g, "").slice(0, 10);
                                     setProfile((current) => ({
                                         ...current,
-                                        phone: event.target.value,
+                                        phone,
                                     }));
                                     setMessage("");
                                 }}
+                                inputMode="numeric"
+                                maxLength={10}
                                 placeholder="07xx xxx xxx"
+                                pattern="[0-9]{10}"
+                                title="Introdu exact 10 cifre."
                                 type="tel"
                                 value={profile.phone ?? ""}
                             />

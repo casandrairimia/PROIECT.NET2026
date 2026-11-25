@@ -9,20 +9,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function postJson<T>(
+async function requestJson<T>(
   path: string,
-  body: unknown,
+  method: "GET" | "POST" | "PATCH",
+  body?: unknown,
   accessToken?: string,
 ): Promise<T> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const response = await fetch(path, {
-    method: "POST",
+    method,
     headers,
-    body: JSON.stringify(body),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
   if (!response.ok) {
@@ -58,5 +58,26 @@ export async function postJson<T>(
     throw new ApiError(message, response.status, responseBody);
   }
 
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+export function postJson<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  return requestJson<T>(path, "POST", body, accessToken);
+}
+
+export function getJson<T>(path: string, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "GET", undefined, accessToken);
+}
+
+export function patchJson<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  return requestJson<T>(path, "PATCH", body, accessToken);
 }
