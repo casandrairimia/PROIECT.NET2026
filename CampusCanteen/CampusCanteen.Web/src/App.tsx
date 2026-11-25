@@ -6,7 +6,7 @@ import KitchenPage from "./KitchenPage";
 import ForecastPage from "./ForecastPage";
 import DailyReportPage from "./DailyReportPage";
 import { ApiError } from "./api/client";
-import { login, register, verifyEmail, verifyLogin } from "./api/auth";
+import { login, register, verifyLogin } from "./api/auth";
 
 type AppPage = "menu" | "login" | "register" | "history" | "profile" | "kitchen" | "forecast" | "daily-report";
 
@@ -55,7 +55,6 @@ export default function App() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [verificationChallenge, setVerificationChallenge] = useState<{ challengeId: string; email: string } | null>(null);
   const [loginChallenge, setLoginChallenge] = useState<{ challengeId: string; email: string } | null>(null);
   const [accessToken, setAccessToken] = useState(
     () => sessionStorage.getItem("campusCanteenAccessToken") ?? "",
@@ -70,7 +69,6 @@ export default function App() {
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
     setPasswordVisible(false);
-    setVerificationChallenge(null);
     setLoginChallenge(null);
     setMessage("");
   }
@@ -87,12 +85,12 @@ export default function App() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const email = verificationChallenge?.email ?? loginChallenge?.email ?? String(formData.get("email") ?? "").trim();
+    const email = loginChallenge?.email ?? String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
    
     if (
-      page === "register" && !verificationChallenge &&
+      page === "register" &&
       password !== formData.get("confirmPassword")
     ) {
       setMessage("Parolele nu coincid. Verifică-le și încearcă din nou.");
@@ -102,16 +100,10 @@ export default function App() {
     setIsSubmitting(true);
     setMessage("");
     try {
-      if (page === "register" && verificationChallenge) {
-        const code = String(formData.get("code") ?? "").trim();
-        await verifyEmail(verificationChallenge.challengeId, code);
-        setVerificationChallenge(null);
+      if (page === "register") {
+        await register(email, password);
         setPage("login");
-        setMessage("Adresa de email a fost confirmată. Autentifică-te pentru a continua.");
-      } else if (page === "register") {
-        const response = await register(email, password);
-        setVerificationChallenge({ challengeId: response.verificationChallengeId, email });
-        setMessage(`Am trimis codul de confirmare la ${email}.`);
+        setMessage("Contul a fost creat. Autentifică-te pentru a continua.");
       } else if (loginChallenge) {
         const code = String(formData.get("code") ?? "").trim();
         const response = await verifyLogin(loginChallenge.challengeId, code);
@@ -257,13 +249,11 @@ export default function App() {
 
           <div className="form-heading">
             <h2 id="form-title">
-              {verificationChallenge ? "Confirmă-ți emailul" : loginChallenge ? "Verifică-ți emailul" : page === "login" ? "Bine ai revenit" : "Creează-ți cont"}
+              {loginChallenge ? "Verifică-ți emailul" : page === "login" ? "Bine ai revenit" : "Creează-ți cont"}
               <span>.</span>
             </h2>
             <p>
-              {verificationChallenge
-                ? `Introdu codul de confirmare primit la ${verificationChallenge.email}.`
-                : loginChallenge
+              {loginChallenge
                 ? `Introdu codul primit la ${loginChallenge.email}.`
                 : page === "login"
                 ? "Intră în contul tău de student."
@@ -272,12 +262,12 @@ export default function App() {
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {verificationChallenge || loginChallenge ? <div className="form-field">
-              <label htmlFor="authCode">{verificationChallenge ? "Cod de confirmare" : "Cod de autentificare"}</label>
+            {loginChallenge ? <div className="form-field">
+              <label htmlFor="loginCode">Cod de autentificare</label>
               <div className="input-wrap">
-                <input autoComplete="one-time-code" autoFocus id="authCode" inputMode="numeric" maxLength={6} name="code" pattern="[0-9]{6}" placeholder="Introdu codul din email" required />
+                <input autoComplete="one-time-code" autoFocus id="loginCode" inputMode="numeric" maxLength={6} name="code" pattern="[0-9]{6}" placeholder="Introdu codul din email" required />
               </div>
-              <button className="text-button" onClick={() => { setVerificationChallenge(null); setLoginChallenge(null); setMessage(""); }} type="button">Înapoi</button>
+              <button className="text-button" onClick={() => { setLoginChallenge(null); setMessage(""); }} type="button">Schimbă datele de autentificare</button>
             </div> : <>
             <div className="form-field">
               <label htmlFor="email">Email instituțional</label>
@@ -343,12 +333,15 @@ export default function App() {
                 <p className="field-hint">
                   Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
                 </p>
-                <p className="otp-note">Folosește o adresă @student.uaic.ro. Vei confirma adresa cu un cod trimis pe email.</p>
+                <p className="otp-note">
+                  Folosește o adresă @student.uaic.ro. Verificarea emailului și
+                  trimiterea unui cod OTP nu sunt disponibile încă.
+                </p>
               </>
             )}
 
             <button className="submit-button" disabled={isSubmitting} type="submit">
-              <span>{isSubmitting ? "Se procesează..." : verificationChallenge ? "Confirmă emailul" : loginChallenge ? "Verifică codul" : page === "login" ? "Intră în cont" : "Creează cont"}</span>
+              <span>{isSubmitting ? "Se procesează..." : loginChallenge ? "Verifică codul" : page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
