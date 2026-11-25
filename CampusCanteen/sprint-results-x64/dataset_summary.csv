@@ -1,0 +1,5 @@
+﻿"scenario","operating_days","observations","total_portions"
+"realistic","181","2715","64249"
+"noise","181","2715","68104"
+"trend","181","2715","64388"
+"shock","181","2715","52195"

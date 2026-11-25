@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Orders;
@@ -22,6 +23,7 @@ public class KitchenSqliteEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         var cancelled = await IntegrationTestData.SeedOrderAsync(factory, seed, status: OrderStatus.Cancelled);
@@ -46,6 +48,7 @@ public class KitchenSqliteEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         await IntegrationTestData.SeedOrderAsync(factory, seed);
         await IntegrationTestData.SeedOrderAsync(factory, seed);
@@ -70,6 +73,7 @@ public class KitchenSqliteEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(End));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
 
@@ -97,6 +101,7 @@ public class KitchenSqliteEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(End));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         await SetStatusAsync(factory, order.Id, status);
@@ -114,6 +119,7 @@ public class KitchenSqliteEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(End.AddTicks(-1)));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);

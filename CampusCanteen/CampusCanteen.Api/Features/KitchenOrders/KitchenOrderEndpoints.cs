@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
@@ -14,8 +15,10 @@ public static class KitchenOrderEndpoints
         var services = app.Services.GetRequiredService<IServiceProviderIsService>();
         var hasOrderReader = services.IsService(typeof(IOrderReadRepository));
         var hasOrderRepository = services.IsService(typeof(IOrderRepository));
-        Map(app.MapGroup("/api/v1/kitchen/orders"), "V1", hasOrderReader, hasOrderRepository);
-        Map(app.MapGroup("/api/kitchen/orders"), string.Empty, hasOrderReader, hasOrderRepository);
+        Map(app.MapGroup("/api/v1/kitchen/orders").RequireAuthorization(AuthPolicies.KitchenStaff),
+            "V1", hasOrderReader, hasOrderRepository);
+        Map(app.MapGroup("/api/kitchen/orders").RequireAuthorization(AuthPolicies.KitchenStaff),
+            string.Empty, hasOrderReader, hasOrderRepository);
     }
 
     private static void Map(RouteGroupBuilder group, string prefix, bool hasOrderReader, bool hasOrderRepository)

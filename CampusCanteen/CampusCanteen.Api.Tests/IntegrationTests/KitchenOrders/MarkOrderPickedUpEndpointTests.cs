@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Orders;
@@ -21,6 +22,7 @@ public class MarkOrderPickedUpEndpointTests
         using var factory = KitchenOrderHttpTestData.WithOrderUpdates(parent, repository,
             new ManualTimeProvider(KitchenOrderTestData.StartsAt.AddMinutes(15)));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, storedMenu, window) = await KitchenOrderHttpTestData.SeedAsync(factory);
         var order = KitchenOrderTestData.CreateOrder(storedMenu, window);
         await repository.AddAsync(order);
@@ -44,6 +46,7 @@ public class MarkOrderPickedUpEndpointTests
         var repository = new FakeOrderRepository();
         using var factory = KitchenOrderHttpTestData.WithOrderUpdates(parent, repository, new ManualTimeProvider(KitchenOrderTestData.StartsAt));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.PatchAsync($"/api/v1/kitchen/orders/{Guid.NewGuid()}/picked-up", null);
@@ -61,6 +64,7 @@ public class MarkOrderPickedUpEndpointTests
         var repository = new FakeOrderRepository();
         using var factory = KitchenOrderHttpTestData.WithOrderUpdates(parent, repository, new ManualTimeProvider(KitchenOrderTestData.StartsAt));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.PatchAsync($"/api/v1/kitchen/orders/{Guid.Empty}/picked-up", null);
@@ -82,6 +86,7 @@ public class MarkOrderPickedUpEndpointTests
         using var factory = KitchenOrderHttpTestData.WithOrderUpdates(parent, repository,
             new ManualTimeProvider(KitchenOrderTestData.StartsAt.AddMinutes(15)));
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, storedMenu, window) = await KitchenOrderHttpTestData.SeedAsync(factory);
         var order = KitchenOrderTestData.CreateOrder(storedMenu, window, status);
         await repository.AddAsync(order);
@@ -102,6 +107,7 @@ public class MarkOrderPickedUpEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         var (_, menu, _) = await KitchenOrderHttpTestData.SeedAsync(factory);
 
         using var response = await client.PatchAsync($"{route}/{Guid.NewGuid()}/picked-up", null);

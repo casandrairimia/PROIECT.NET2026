@@ -1700,3 +1700,48 @@ Verificari rulate de Claude: build reusit; solutia completa 283/283. Verificari 
 - Snapshot-ul EF contine conturile si profilurile. Migrarea de profil pastreaza identificatorul 20261110104723_AddStudentProfiles si aceleasi operatii de schema.
 - Testele de profil folosesc inregistrarea si login-ul reale, cu SQLite izolat. Verifica si accesul fara token, tokenul invalid, izolarea intre studenti si emailul nemodificabil prin profil.
 - 502 teste trecute, 0 esuate. EF nu raporteaza schimbari de model in asteptare. Modificarile raman locale, necomise.
+
+## 2026-11-24 - Task 2: notificari pentru comenzi
+
+implementeza functionalitatea de notificari pentru comenzile studentilor pe un branch nou , pornind de la ultima versiune de main.
+se vor salva in sqlite notificari la plasarea unei comenzi si la schimbarea statusului acesteia in "cancelled" , "pickedup" sau "noshow".respecta preferinta "orderNotifications" din profil, considerand notificarile activate implicit pentru studentii fara profil. Salveaza notificarea si modificarea comenzii in aceeasi tranzactie.
+
+adauga endpointuri autentificate pentru listarea paginata a notificarilor proprii, afisarea numarului de necitite si marcarea unei notificari ca citita. identifica studentul din token si include ID-ul comenzii in fiecare notificare.
+
+respecta structura cqrs si conventiile proiectului. Verifica prin teste preferintele, izolarea datelor intre studenti, concurenta si rollback-ul la esec. Pastreaza modificarile local, fara push.
+
+- Branch nou feature/order-notifications, pornit din origin/main 53b925c. Codul
+  este implementat direct de Codex, conform autorizarii pentru temele noi.
+  Sunt urmate conventiile CQRS, EF si integration-testing existente, fara modificarea skill-urilor.
+- Clarificare utilizator: "Da, notificari activate implicit." Pentru studentii fara
+  profil, notificarea este activata. Un profil cu OrderNotifications=false opreste
+  notificarile pentru evenimentele noi. Istoricul deja salvat ramane accesibil.
+- OrderNotificationWriter pregateste notificarile in SaveChangesAsync. Comanda,
+  rezervarile si notificarea sunt salvate atomic de EF. Detectarea foloseste
+  entitatile Order adaugate si modificarile reale ale Status. Salvarea repetata
+  fara o tranzitie noua nu creeaza alt mesaj. TimeProvider este injectat in context.
+- Sunt acoperite Placed, Cancelled, PickedUp si NoShow, inclusiv rutele legacy
+  existente pentru comenzi. Fiecare notificare are ID, proprietar, OrderId,
+  OrderVersion, status, mesaj, CreatedAt si ReadAt.
+- GET /api/v1/student/notifications?page=1&pageSize=20 intoarce Items, TotalCount,
+  UnreadCount, Page si PageSize. Rezultatele sunt ordonate descrescator dupa
+  CreatedAt si Id. PageSize accepta 1..100, iar UnreadCount acopera toate paginile.
+- PATCH /api/v1/student/notifications/{id}/read raspunde 204, pastreaza primul
+  ReadAt la repetare si returneaza 404 pentru ID inexistent sau notificarea altui
+  student. Guid.Empty produce 400. Ambele rute folosesc RequireStudent si sub.
+- Migrarea AddOrderNotifications adauga numai tabela si indexurile notificarii.
+  CreatedAt se stocheaza ca UTC ticks pentru sortarea SQLite. Nu se genereaza
+  retroactiv notificari pentru comenzile existente inainte de migrare.
+- Verificare initiala: 564 teste trecute. 18 scenarii noi HTTP/persistenta folosesc
+  SQLite real si ceas controlat. Acopera preferinta true/false, lipsa profilului,
+  toate statusurile, proprietarul, autentificarea, paginarea, citirea repetata,
+  rollback la inserarea notificarii esuata si concurenta pe aceeasi comanda.
+- Prima rulare completa a identificat o regresie: indexul unic redundant pe
+  OrderId/OrderVersion putea produce un conflict de unicitate inainte de verificarea
+  versiunii comenzii. Indexul este acum neunic. Concurenta este gestionata de tokenul
+  Version al comenzii si tranzactia comuna, iar notificarea pierzatoare este anulata.
+  Asertiunile existente au fost pastrate.
+- Verificare finala: 582 teste trecute, 0 esuate, 0 ignorate. EF confirma ca modelul
+  corespunde ultimei migrari. Testul de upgrade pastreaza comenzile si stocul
+  existente si creeaza o tabela de notificari goala.
+- Implementarea este locala, necomisa. Jurnalul descrie verificari rulate de Codex.

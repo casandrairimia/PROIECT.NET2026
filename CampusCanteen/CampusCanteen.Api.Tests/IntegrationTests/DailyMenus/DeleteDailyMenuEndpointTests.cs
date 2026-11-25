@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Domain.Auth;
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.DailyMenus.DeleteDailyMenu;
@@ -15,6 +16,7 @@ public class DeleteDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var item = await IntegrationTestData.SeedMenuItemAsync(factory);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate, (item.Id, 20));
 
@@ -33,6 +35,7 @@ public class DeleteDailyMenuEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
         var menu = await IntegrationTestData.SeedDailyMenuAsync(factory, MenuDate);
 
         using var response = await client.DeleteAsync($"/api/daily-menus/{Guid.NewGuid()}");
