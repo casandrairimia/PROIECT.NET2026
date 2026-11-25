@@ -12,8 +12,6 @@ export interface VerifyLoginResponse {
 export interface RegisterResponse {
   studentId: string;
   emailVerified: boolean;
-  verificationChallengeId: string;
-  verificationExpiresAt: string;
 }
 
 export function login(email: string, password: string): Promise<LoginResponse> {
@@ -32,8 +30,4 @@ export function register(
     email,
     password,
   });
-}
-
-export function verifyEmail(challengeId: string, code: string): Promise<void> {
-  return postJson<void>("/api/v1/auth/verify-email", { challengeId, code });
 }
