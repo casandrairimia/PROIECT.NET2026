@@ -1,6 +1,11 @@
 import { postJson } from "./client";
 
 export interface LoginResponse {
+  challengeId: string;
+  expiresAt: string;
+}
+
+export interface VerifyLoginResponse {
   accessToken: string;
 }
 
@@ -11,6 +16,10 @@ export interface RegisterResponse {
 
 export function login(email: string, password: string): Promise<LoginResponse> {
   return postJson<LoginResponse>("/api/v1/auth/login", { email, password });
+}
+
+export function verifyLogin(challengeId: string, code: string): Promise<VerifyLoginResponse> {
+  return postJson<VerifyLoginResponse>("/api/v1/auth/login/verify", { challengeId, code });
 }
 
 export function register(

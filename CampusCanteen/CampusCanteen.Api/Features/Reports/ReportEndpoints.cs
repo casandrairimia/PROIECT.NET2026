@@ -17,7 +17,7 @@ public static class ReportEndpoints
             "V1");
 
         GetDailyReportEndpoint.Map(
-            v1,
+            v1.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.KitchenStaff),
             "V1");
 
         var legacy = app.MapGroup("/api/reports");
@@ -27,7 +27,7 @@ public static class ReportEndpoints
             string.Empty);
 
         GetDailyReportEndpoint.Map(
-            legacy,
+            legacy.MapGroup(string.Empty).RequireAuthorization(AuthPolicies.KitchenStaff),
             string.Empty);
     }
 }
