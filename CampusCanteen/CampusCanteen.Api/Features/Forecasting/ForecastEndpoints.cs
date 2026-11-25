@@ -1,4 +1,5 @@
 ﻿using CampusCanteen.Api.Features.Forecasting.Evaluation;
+using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Features.Forecasting.GetDemandForecast;
 
 namespace CampusCanteen.Api.Features.Forecasting;
@@ -10,7 +11,8 @@ public static class ForecastEndpoints
     {
         // Versioned API
 
-        var v1 = app.MapGroup("/api/v1/menu");
+        var v1 = app.MapGroup("/api/v1/menu")
+            .RequireAuthorization(AuthPolicies.KitchenStaff);
 
         GetDemandForecastEndpoint.Map(v1, "V1");
 
@@ -20,7 +22,8 @@ public static class ForecastEndpoints
 
         // Legacy API
 
-        var legacy = app.MapGroup("/api/menu");
+        var legacy = app.MapGroup("/api/menu")
+            .RequireAuthorization(AuthPolicies.KitchenStaff);
 
         GetDemandForecastEndpoint.Map(
             legacy,
