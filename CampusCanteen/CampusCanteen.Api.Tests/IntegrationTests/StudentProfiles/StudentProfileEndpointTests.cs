@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
-using CampusCanteen.Api.Features.Auth.Login;
-using CampusCanteen.Api.Features.Auth.Register;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Features.StudentProfiles;
 using CampusCanteen.Api.Infrastructure.Persistence;
@@ -26,7 +24,7 @@ public sealed class StudentProfileEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
-        var studentId = await SignInAsync(client, Email);
+        var studentId = await IntegrationTestData.SignInStudentAsync(factory, client, Email);
         var edited = new StudentProfileRequest(
             "Ana Ionescu", "  ", GlutenFree: true, LactoseFree: true, OrderNotifications: false, Allergens: []);
 
@@ -78,8 +76,8 @@ public sealed class StudentProfileEndpointTests
         using var factory = new SqliteWebApplicationFactory();
         using var owner = factory.CreateClient();
         using var other = factory.CreateClient();
-        var ownerId = await SignInAsync(owner, Email);
-        await SignInAsync(other, "other-profile-test@student.uaic.ro");
+        var ownerId = await IntegrationTestData.SignInStudentAsync(factory, owner, Email);
+        await IntegrationTestData.SignInStudentAsync(factory, other, "other-profile-test@student.uaic.ro");
         using var created = await owner.PostAsJsonAsync(ProfilePath, InitialProfile);
         created.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -99,7 +97,7 @@ public sealed class StudentProfileEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
-        await SignInAsync(client, Email);
+        await IntegrationTestData.SignInStudentAsync(factory, client, Email);
         using var created = await client.PostAsJsonAsync(ProfilePath, InitialProfile);
         created.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -118,7 +116,7 @@ public sealed class StudentProfileEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
-        await SignInAsync(client, Email);
+        await IntegrationTestData.SignInStudentAsync(factory, client, Email);
         var invalid = new StudentProfileRequest(name);
         using var invalidCreate = await client.PostAsJsonAsync(ProfilePath, invalid);
         using var created = await client.PostAsJsonAsync(ProfilePath, InitialProfile);
@@ -132,20 +130,6 @@ public sealed class StudentProfileEndpointTests
         stored.FullName.Should().Be("Ana Popescu");
         stored.Vegetarian.Should().BeTrue();
         stored.Version.Should().Be(0);
-    }
-
-    private static async Task<Guid> SignInAsync(HttpClient client, string email)
-    {
-        var credentials = new { email, password = "Test-only-password-123!" };
-        using var registered = await client.PostAsJsonAsync("/api/v1/auth/register", credentials);
-        registered.StatusCode.Should().Be(HttpStatusCode.Created);
-        var account = await registered.Content.ReadFromJsonAsync<RegisterResponse>();
-
-        using var loggedIn = await client.PostAsJsonAsync("/api/v1/auth/login", credentials);
-        loggedIn.StatusCode.Should().Be(HttpStatusCode.OK);
-        var login = await loggedIn.Content.ReadFromJsonAsync<LoginResponse>();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.AccessToken);
-        return account!.StudentId;
     }
 
     private static async Task<List<StudentProfile>> ReadProfilesAsync(

@@ -1,5 +1,8 @@
 using CampusCanteen.Api.Features.Auth.Login;
 using CampusCanteen.Api.Features.Auth.Register;
+using CampusCanteen.Api.Features.Auth.ResendOtp;
+using CampusCanteen.Api.Features.Auth.VerifyEmail;
+using CampusCanteen.Api.Features.Auth.VerifyLogin;
 
 namespace CampusCanteen.Api.Features.Auth;
 
@@ -11,7 +14,10 @@ public static class AuthEndpoints
             .WithTags("Auth");
 
         RegisterEndpoint.Map(group);
+        VerifyEmailEndpoint.Map(group);
         LoginEndpoint.Map(group);
+        VerifyLoginEndpoint.Map(group);
+        ResendOtpEndpoint.Map(group);
 
     }
 }
