@@ -19,6 +19,10 @@ interface MenuPageProps {
   onOpenHistory: () => void;
   onOpenNotifications: () => void;
   onOpenProfile: () => void;
+  onOpenKitchen: () => void;
+  onOpenForecast: () => void;
+  onOpenDailyReport: () => void;
+  isKitchenStaff: boolean;
   onSessionExpired: () => void;
   onSignOut: () => void;
 }
@@ -132,7 +136,21 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled, onOpenAccount, onOpenHistory, onOpenNotifications, onOpenProfile, onSessionExpired, onSignOut, }: MenuPageProps) {
+export default function MenuPage({
+  accessToken,
+  reorderOrderId,
+  onReorderHandled,
+  onOpenAccount,
+  onOpenHistory,
+  onOpenNotifications,
+  onOpenProfile,
+  onOpenKitchen,
+  onOpenForecast,
+  onOpenDailyReport,
+  isKitchenStaff,
+  onSessionExpired,
+  onSignOut,
+}: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -456,9 +474,13 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           <button className="account-button" onClick={onOpenProfile} type="button">
             Profil și preferințe
           </button>
-          <button className="account-button" onClick={onOpenAccount} type="button">
-            Contul meu
-          </button>
+          {isKitchenStaff && (
+            <>
+              <button className="account-button" onClick={onOpenKitchen} type="button">Bucătărie</button>
+              <button className="account-button" onClick={onOpenForecast} type="button">Forecast</button>
+              <button className="account-button" onClick={onOpenDailyReport} type="button">Raport zilnic</button>
+            </>
+          )}
         </nav>
         <a className="cart-summary-link" href="#comanda">
           <span aria-hidden="true">▢</span>

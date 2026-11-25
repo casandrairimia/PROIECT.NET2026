@@ -5,6 +5,36 @@ From the repository root, run `dotnet run --project CampusCanteen\CampusCanteen.
 In Postman, import `CampusCanteen\Postman\CampusCanteen.postman_collection.json` and run the collection against the running API.
 The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices; data is in-memory and resets when the API restarts.
 
+## Local email and OTP testing
+
+In Development, when `Email__Host` is not configured, OTP messages are written to the API console instead of being sent. To inspect them in a local inbox, use Mailpit; its default SMTP port is `1025` and its web inbox is at `http://localhost:8025`.
+
+With Docker Desktop running, start Mailpit:
+
+```powershell
+docker run --rm -d --name mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
+```
+
+Create the git-ignored file `CampusCanteen\CampusCanteen.Api\.env` with these local SMTP settings:
+
+```dotenv
+Email__Host=localhost
+Email__Port=1025
+Email__EnableSsl=false
+Email__From=no-reply@campuscanteen.local
+```
+
+Start the API with its project folder as the working directory so `DotNetEnv` loads that `.env` file:
+
+```powershell
+Set-Location CampusCanteen\CampusCanteen.Api
+dotnet run --launch-profile http
+```
+
+Register or log in, then open `http://localhost:8025` to read the OTP. Mailpit captures local messages; it does not deliver them to the recipient's real mailbox. If the API is configured for Mailpit while Mailpit is stopped, SMTP sending fails.
+
+Seeded admin and kitchen-staff accounts are optional. Configure both email and password settings for each account, or leave both unset. Seeded passwords must be 12–128 characters and contain an uppercase letter and a special character. For kitchen staff, use `Kitchen__Accounts__0__Email` and `Kitchen__Accounts__0__Password`; further entries use indexes `1`, `2`, and so on. For the canteen admin, use `Admin__Email` and `Admin__Password`. Store these local credentials in the ignored API `.env` file; do not commit them.
+
 ## Run the web frontend
 Install Node.js (npm is included), then run these commands from the repository root:
 
@@ -14,7 +44,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. The frontend is currently a starter scaffold; features and API integration will be added separately.
+Open the local URL printed by Vite. The frontend is a React/Vite client that calls the API through the `/api` development proxy.
 
 ## Run unit tests and generate coverage
 1. From the repository root, run all tests: `dotnet test CampusCanteen\CampusCanteen.Api.Tests\CampusCanteen.Api.Tests.csproj`.
