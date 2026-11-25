@@ -3,10 +3,36 @@ import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
 import NotificationsPage from "./NotificationsPage";
+import KitchenPage from "./KitchenPage";
+import ForecastPage from "./ForecastPage";
+import DailyReportPage from "./DailyReportPage";
 import { ApiError } from "./api/client";
 import { login, register, resendOtp, verifyEmail, verifyLogin } from "./api/auth";
 
-type AppPage = "menu" | "login" | "register" | "verify-email" | "verify-login" | "history" | "profile" | "notifications";
+type AppPage =
+  | "menu"
+  | "login"
+  | "register"
+  | "verify-email"
+  | "verify-login"
+  | "history"
+  | "profile"
+  | "notifications"
+  | "kitchen"
+  | "forecast"
+  | "daily-report";
+
+function tokenHasKitchenStaffRole(token: string): boolean {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return false;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as { role?: unknown };
+    return payload.role === "KitchenStaff";
+  } catch {
+    return false;
+  }
+}
 
 function BrandMark() {
   return (
@@ -52,6 +78,7 @@ export default function App() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [pendingChallengeId, setPendingChallengeId] = useState("");
   const [notificationOrderId, setNotificationOrderId] = useState<string | null>(null);
+  const isKitchenStaff = tokenHasKitchenStaffRole(accessToken);
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
@@ -185,6 +212,21 @@ export default function App() {
       setIsSubmitting(false);
     }
   }
+  if (page === "kitchen") {
+    return isKitchenStaff
+      ? <KitchenPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
+      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
+  }
+  if (page === "forecast") {
+    return isKitchenStaff
+      ? <ForecastPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
+      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
+  }
+  if (page === "daily-report") {
+    return isKitchenStaff
+      ? <DailyReportPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
+      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
+  }
 
   return (
     <>
@@ -198,6 +240,10 @@ export default function App() {
         onOpenNotifications={() => changePage("notifications")}
         onOpenProfile={() => changePage("profile")}
         onSessionExpired={handleSessionExpired}
+        onOpenKitchen={() => changePage("kitchen")}
+        onOpenForecast={() => changePage("forecast")}
+        onOpenDailyReport={() => changePage("daily-report")}
+        isKitchenStaff={isKitchenStaff}
         onSignOut={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
@@ -312,7 +358,7 @@ export default function App() {
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {(page === "verify-email" || page === "verify-login") ? (
+            {page === "verify-email" || page === "verify-login" ? (
               <div className="form-field">
                 <label htmlFor="otp-code">Cod de verificare</label>
                 <div className="input-wrap">
@@ -332,65 +378,70 @@ export default function App() {
                 <button className="secondary-button" disabled={isSubmitting} onClick={() => void handleResendCode()} type="button">
                   Retrimite codul
                 </button>
+                <button className="text-button" onClick={() => changePage("login")} type="button">
+                  Înapoi la autentificare
+                </button>
               </div>
             ) : (
               <>
-            <div className="form-field">
-              <label htmlFor="email">Email instituțional</label>
-              <div className="input-wrap">
-                <MailIcon />
-                <input
-                  autoComplete="email"
-                  id="email"
-                  name="email"
-                  placeholder="nume@student.uaic.ro"
-                  required
-                  type="email"
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="password">Parolă</label>
-              <div className="input-wrap">
-                <LockIcon />
-                <input
-                  autoComplete={page === "login" ? "current-password" : "new-password"}
-                  id="password"
-                  name="password"
-                  placeholder="Introdu parola"
-                  required
-                  maxLength={128}
-                  minLength={page === "register" ? 12 : undefined}
-                  type={passwordVisible ? "text" : "password"}
-                />
-                <button
-                  aria-label={passwordVisible ? "Ascunde parola" : "Afișează parola"}
-                  aria-pressed={passwordVisible}
-                  className="password-toggle"
-                  onClick={() => setPasswordVisible((visible) => !visible)}
-                  type="button"
-                >
-                  {passwordVisible ? "Ascunde" : "Arată"}
-                </button>
-              </div>
-            </div>
-
-            {page === "register" && (
-              <div className="form-field">
-                <label htmlFor="confirmPassword">Confirmă parola</label>
-                <div className="input-wrap">
-                  <LockIcon />
-                  <input
-                    autoComplete="new-password"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    placeholder="Introdu parola din nou"
-                    required
-                    type={passwordVisible ? "text" : "password"}
-                  />
+                <div className="form-field">
+                  <label htmlFor="email">Email instituțional</label>
+                  <div className="input-wrap">
+                    <MailIcon />
+                    <input
+                      autoComplete="email"
+                      id="email"
+                      name="email"
+                      placeholder="nume@student.uaic.ro"
+                      required
+                      type="email"
+                    />
+                  </div>
                 </div>
-              </div>
+
+                <div className="form-field">
+                  <label htmlFor="password">Parolă</label>
+                  <div className="input-wrap">
+                    <LockIcon />
+                    <input
+                      autoComplete={page === "login" ? "current-password" : "new-password"}
+                      id="password"
+                      name="password"
+                      placeholder="Introdu parola"
+                      required
+                      maxLength={128}
+                      minLength={page === "register" ? 12 : undefined}
+                      type={passwordVisible ? "text" : "password"}
+                    />
+                    <button
+                      aria-label={passwordVisible ? "Ascunde parola" : "Afișează parola"}
+                      aria-pressed={passwordVisible}
+                      className="password-toggle"
+                      onClick={() => setPasswordVisible((visible) => !visible)}
+                      type="button"
+                    >
+                      {passwordVisible ? "Ascunde" : "Arată"}
+                    </button>
+                  </div>
+                </div>
+
+                {page === "register" && (
+                  <div className="form-field">
+                    <label htmlFor="confirmPassword">Confirmă parola</label>
+                    <div className="input-wrap">
+                      <LockIcon />
+                      <input
+                        autoComplete="new-password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        placeholder="Introdu parola din nou"
+                        required
+                        type={passwordVisible ? "text" : "password"}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {page === "register" && (
@@ -401,8 +452,6 @@ export default function App() {
                 <p className="otp-note">
                   Folosește o adresă @student.uaic.ro. După înregistrare, confirmă adresa cu codul OTP primit pe email.
                 </p>
-              </>
-            )}
               </>
             )}
 
@@ -424,15 +473,17 @@ export default function App() {
 
           <p aria-live="polite" className="form-message">{message}</p>
 
-          <p className="switch-page">
-            {page === "login" ? "Nu ai încă un cont?" : "Ai deja un cont?"}
-            <button
-              onClick={() => changePage(page === "login" ? "register" : "login")}
-              type="button"
-            >
-              {page === "login" ? "Creează cont" : "Intră în cont"}
-            </button>
-          </p>
+          {(page === "login" || page === "register") && (
+            <p className="switch-page">
+              {page === "login" ? "Nu ai încă un cont?" : "Ai deja un cont?"}
+              <button
+                onClick={() => changePage(page === "login" ? "register" : "login")}
+                type="button"
+              >
+                {page === "login" ? "Creează cont" : "Intră în cont"}
+              </button>
+            </p>
+          )}
         </section>
 
         <footer className="page-footer">
