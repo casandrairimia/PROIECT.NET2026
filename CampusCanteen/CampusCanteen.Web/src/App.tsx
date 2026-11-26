@@ -2,11 +2,10 @@ import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
-import NotificationsPage from "./NotificationsPage";
 import { ApiError } from "./api/client";
-import { login, register, resendOtp, verifyEmail, verifyLogin } from "./api/auth";
+import { login, register } from "./api/auth";
 
-type AppPage = "menu" | "login" | "register" | "verify-email" | "verify-login" | "history" | "profile" | "notifications";
+type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
 function BrandMark() {
   return (
@@ -41,6 +40,7 @@ export default function App() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loginChallenge, setLoginChallenge] = useState<{ challengeId: string; email: string } | null>(null);
   const [accessToken, setAccessToken] = useState(
     () => sessionStorage.getItem("campusCanteenAccessToken") ?? "",
   );
@@ -49,13 +49,11 @@ export default function App() {
     return token ? { accessToken: token, email: "" } : null;
   });
   const [reorderOrderId, setReorderOrderId] = useState<string | null>(null);
-  const [pendingEmail, setPendingEmail] = useState("");
-  const [pendingChallengeId, setPendingChallengeId] = useState("");
-  const [notificationOrderId, setNotificationOrderId] = useState<string | null>(null);
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
     setPasswordVisible(false);
+    setLoginChallenge(null);
     setMessage("");
   }
 
@@ -78,43 +76,6 @@ export default function App() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-
-    if (page === "verify-email" || page === "verify-login") {
-      const code = String(formData.get("otpCode") ?? "").trim();
-      if (!pendingChallengeId) {
-        setMessage("Lipsește codul de verificare. Reia procesul de autentificare.");
-        return;
-      }
-
-      setIsSubmitting(true);
-      setMessage("");
-      try {
-        if (page === "verify-email") {
-          await verifyEmail(pendingChallengeId, code);
-          setPage("login");
-          setMessage("Email confirmat. Acum te poți autentifica.");
-        } else {
-          const response = await verifyLogin(pendingChallengeId, code);
-          sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
-          setAccessToken(response.accessToken);
-          setSession({ accessToken: response.accessToken, email: pendingEmail });
-          changePage("menu");
-        }
-      } catch (error) {
-        setMessage(
-          error instanceof TypeError
-            ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
-            : error instanceof ApiError
-              ? error.message
-              : error instanceof Error
-                ? error.message
-                : "A apărut o eroare neașteptată.",
-        );
-      } finally {
-        setIsSubmitting(false);
-      }
-      return;
-    }
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
@@ -131,22 +92,15 @@ export default function App() {
     setMessage("");
     try {
       if (page === "register") {
-        const response = await register(email, password);
-        setPendingEmail(email);
-        if (response.emailVerified) {
-          setPage("login");
-          setMessage("Contul este verificat. Autentifică-te pentru a continua.");
-        } else {
-          setPendingChallengeId(response.verificationChallengeId);
-          setPage("verify-email");
-          setMessage("Cont creat. Introdu codul OTP trimis pe email.");
-        }
+        await register(email, password);
+        setPage("login");
+        setMessage("Contul a fost creat. Autentifică-te pentru a continua.");
       } else {
         const response = await login(email, password);
-        setPendingEmail(email);
-        setPendingChallengeId(response.challengeId);
-        setPage("verify-login");
-        setMessage("Introdu codul de autentificare trimis pe email.");
+        sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
+        setAccessToken(response.accessToken);
+        setSession({ accessToken: response.accessToken, email });
+        changePage("menu");
       }
     } catch (error) {
       setMessage(
@@ -163,41 +117,44 @@ export default function App() {
     }
   }
 
-  async function handleResendCode() {
-    if (!pendingChallengeId) return;
-    setIsSubmitting(true);
-    setMessage("");
-    try {
-      const response = await resendOtp(pendingChallengeId);
-      setPendingChallengeId(response.challengeId);
-      setMessage("Am trimis un cod nou pe email.");
-    } catch (error) {
-      setMessage(
-        error instanceof TypeError
-          ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
-          : error instanceof ApiError
-            ? error.message
-            : error instanceof Error
-              ? error.message
-              : "Codul nu a putut fi retrimis.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+  if (page === "history") {
+    return (
+      <OrderHistoryPage
+        accessToken={accessToken}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenProfile={() => changePage("profile")}
+        onReorder={handleReorder}
+      />
+    );
+  }
+  if (page === "profile") {
+    return (
+      <ProfilePage
+        session={session}
+        onBackToMenu={() => changePage("menu")}
+        onOpenAccount={() => changePage("login")}
+        onOpenHistory={() => changePage("history")}
+      />
+    );
   }
 
-  return (
-    <>
-      <div hidden={page !== "menu"}>
+  if (page === "menu") {
+    return (
       <MenuPage
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
         onReorderHandled={clearReorder}
         onOpenAccount={() => changePage("login")}
         onOpenHistory={() => changePage("history")}
-        onOpenNotifications={() => changePage("notifications")}
         onOpenProfile={() => changePage("profile")}
-        onSessionExpired={handleSessionExpired}
+        onSessionExpired={() => {
+          sessionStorage.removeItem("campusCanteenAccessToken");
+          setAccessToken("");
+          setSession(null);
+          setMessage("Sesiunea a expirat. Autentifică-te din nou.");
+          setPage("login");
+        }}
         onSignOut={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
@@ -205,42 +162,8 @@ export default function App() {
           changePage("menu");
         }}
       />
-      </div>
-
-      {page === "history" && (
-        <OrderHistoryPage
-          accessToken={accessToken}
-          focusOrderId={notificationOrderId}
-          onBackToMenu={() => changePage("menu")}
-          onOpenAccount={() => changePage("login")}
-          onOpenNotifications={() => changePage("notifications")}
-          onOpenProfile={() => changePage("profile")}
-          onReorder={handleReorder}
-        />
-      )}
-      {page === "profile" && (
-        <ProfilePage
-          session={session}
-          onBackToMenu={() => changePage("menu")}
-          onOpenAccount={() => changePage("login")}
-          onOpenHistory={() => changePage("history")}
-          onOpenNotifications={() => changePage("notifications")}
-        />
-      )}
-      {page === "notifications" && (
-        <NotificationsPage
-          accessToken={accessToken}
-          onBackToMenu={() => changePage("menu")}
-          onOpenAccount={() => changePage("login")}
-          onOpenHistory={() => changePage("history")}
-          onOpenOrder={(orderId) => {
-            setNotificationOrderId(orderId);
-            changePage("history");
-          }}
-          onOpenProfile={() => changePage("profile")}
-          onSessionExpired={handleSessionExpired}
-        />
-      )}
+    );
+  }
 
       {(page === "login" || page === "register" || page === "verify-email" || page === "verify-login") && (
 
@@ -293,48 +216,17 @@ export default function App() {
 
           <div className="form-heading">
             <h2 id="form-title">
-              {page === "verify-email"
-                ? "Verifică adresa de email"
-                : page === "verify-login"
-                  ? "Confirmă autentificarea"
-                  : page === "login"
-                    ? "Bine ai revenit"
-                    : "Creează-ți cont"}
+              {page === "login" ? "Bine ai revenit" : "Creează-ți cont"}
               <span>.</span>
             </h2>
             <p>
-              {page === "verify-email" || page === "verify-login"
-                ? `Cod trimis la ${pendingEmail}.`
-                : page === "login"
-                  ? "Intră în contul tău de student."
-                  : "Folosește datele contului tău instituțional."}
+              {page === "login"
+                ? "Intră în contul tău de student."
+                : "Folosește datele contului tău instituțional."}
             </p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {(page === "verify-email" || page === "verify-login") ? (
-              <div className="form-field">
-                <label htmlFor="otp-code">Cod de verificare</label>
-                <div className="input-wrap">
-                  <input
-                    autoComplete="one-time-code"
-                    id="otp-code"
-                    inputMode="numeric"
-                    maxLength={6}
-                    name="otpCode"
-                    pattern="[0-9]{6}"
-                    placeholder="Introdu codul din 6 cifre"
-                    required
-                    type="text"
-                  />
-                </div>
-                <p className="otp-note">Codul este valabil pentru perioada afișată în email. Dacă a expirat, poți solicita altul.</p>
-                <button className="secondary-button" disabled={isSubmitting} onClick={() => void handleResendCode()} type="button">
-                  Retrimite codul
-                </button>
-              </div>
-            ) : (
-              <>
             <div className="form-field">
               <label htmlFor="email">Email instituțional</label>
               <div className="input-wrap">
@@ -392,6 +284,7 @@ export default function App() {
                 </div>
               </div>
             )}
+            </>}
 
             {page === "register" && (
               <>
@@ -407,17 +300,7 @@ export default function App() {
             )}
 
             <button className="submit-button" disabled={isSubmitting} type="submit">
-              <span>
-                {isSubmitting
-                  ? "Se procesează..."
-                  : page === "verify-email"
-                    ? "Verifică emailul"
-                    : page === "verify-login"
-                      ? "Confirmă autentificarea"
-                      : page === "login"
-                        ? "Intră în cont"
-                        : "Creează cont"}
-              </span>
+              <span>{isSubmitting ? "Se procesează..." : page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
