@@ -50,10 +50,11 @@ public sealed class StudentProfile
                 $"Full name must contain between 1 and {FullNameMaxLength} characters."));
 
         var phone = data.Phone?.Trim();
-        if (phone?.Length > PhoneMaxLength)
+        if (!string.IsNullOrEmpty(phone) &&
+            (phone.Length != 10 || phone.Any(character => character is < '0' or > '9')))
             return Result<bool>.Failure(Error.Validation(
                 "StudentProfile.InvalidPhone",
-                $"Phone must contain at most {PhoneMaxLength} characters."));
+                "Numărul de telefon trebuie să conțină exact 10 cifre."));
 
         if (data.Allergens is { } allergens)
         {

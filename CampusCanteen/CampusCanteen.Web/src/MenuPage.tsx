@@ -17,11 +17,12 @@ interface MenuPageProps {
   onReorderHandled: () => void;
   onOpenAccount: () => void;
   onOpenHistory: () => void;
-  onOpenProfile: () => void;
+  onOpenNotifications: () => void;
   onOpenKitchen: () => void;
   onOpenForecast: () => void;
   onOpenDailyReport: () => void;
   isKitchenStaff: boolean;
+  onOpenProfile: () => void;
   onSessionExpired: () => void;
   onSignOut: () => void;
 }
@@ -135,7 +136,7 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled, onOpenAccount, onOpenHistory, onOpenProfile, onOpenKitchen, onOpenForecast, onOpenDailyReport, isKitchenStaff, onSessionExpired, onSignOut, }: MenuPageProps) {
+export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled, onOpenAccount, onOpenHistory, onOpenNotifications, onOpenProfile, onOpenKitchen, onOpenForecast, onOpenDailyReport, isKitchenStaff, onSessionExpired, onSignOut, }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -368,7 +369,6 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
     }
     if (!accessToken) {
       setOrderMessage("Autentifică-te pentru a plasa comanda.");
-      onOpenAccount();
       return;
     }
 
@@ -454,6 +454,9 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           <button className="account-button" onClick={onOpenHistory} type="button">
             Istoricul comenzilor
           </button>
+          <button className="account-button" onClick={onOpenNotifications} type="button">
+            Notificări
+          </button>
           <button className="account-button" onClick={onOpenProfile} type="button">
             Profil și preferințe
           </button>
@@ -464,6 +467,9 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
               <button className="account-button" onClick={onOpenDailyReport} type="button">Raport zilnic</button>
             </>
           )}
+          <button className="account-button" onClick={onOpenAccount} type="button">
+            Contul meu
+          </button>
         </nav>
         <a className="cart-summary-link" href="#comanda">
           <span aria-hidden="true">▢</span>

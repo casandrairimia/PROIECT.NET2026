@@ -2,25 +2,10 @@ import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
-import KitchenPage from "./KitchenPage";
-import ForecastPage from "./ForecastPage";
-import DailyReportPage from "./DailyReportPage";
 import { ApiError } from "./api/client";
-import { login, register, verifyLogin } from "./api/auth";
+import { login, register } from "./api/auth";
 
-type AppPage = "menu" | "login" | "register" | "history" | "profile" | "kitchen" | "forecast" | "daily-report";
-
-function tokenHasKitchenStaffRole(token: string): boolean {
-  try {
-    const payloadPart = token.split(".")[1];
-    if (!payloadPart) return false;
-    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-    const payload = JSON.parse(window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as { role?: unknown };
-    return payload.role === "KitchenStaff";
-  } catch {
-    return false;
-  }
-}
+type AppPage = "menu" | "login" | "register" | "history" | "profile";
 
 function BrandMark() {
   return (
@@ -64,7 +49,6 @@ export default function App() {
     return token ? { accessToken: token, email: "" } : null;
   });
   const [reorderOrderId, setReorderOrderId] = useState<string | null>(null);
-  const isKitchenStaff = tokenHasKitchenStaffRole(accessToken);
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
@@ -81,11 +65,18 @@ export default function App() {
   }, []);
 
   const clearReorder = useCallback(() => setReorderOrderId(null), []);
+  const handleSessionExpired = useCallback(() => {
+    sessionStorage.removeItem("campusCanteenAccessToken");
+    setAccessToken("");
+    setSession(null);
+    setMessage("Sesiunea a expirat. Autentifică-te din nou.");
+    setPage("login");
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const email = loginChallenge?.email ?? String(formData.get("email") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
    
@@ -104,18 +95,12 @@ export default function App() {
         await register(email, password);
         setPage("login");
         setMessage("Contul a fost creat. Autentifică-te pentru a continua.");
-      } else if (loginChallenge) {
-        const code = String(formData.get("code") ?? "").trim();
-        const response = await verifyLogin(loginChallenge.challengeId, code);
+      } else {
+        const response = await login(email, password);
         sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
         setAccessToken(response.accessToken);
         setSession({ accessToken: response.accessToken, email });
-        setLoginChallenge(null);
         changePage("menu");
-      } else {
-        const response = await login(email, password);
-        setLoginChallenge({ challengeId: response.challengeId, email });
-        setMessage(`Am trimis un cod de autentificare la ${email}.`);
       }
     } catch (error) {
       setMessage(
@@ -153,21 +138,6 @@ export default function App() {
       />
     );
   }
-  if (page === "kitchen") {
-    return isKitchenStaff
-      ? <KitchenPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
-  }
-  if (page === "forecast") {
-    return isKitchenStaff
-      ? <ForecastPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
-  }
-  if (page === "daily-report") {
-    return isKitchenStaff
-      ? <DailyReportPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
-  }
 
   if (page === "menu") {
     return (
@@ -178,10 +148,6 @@ export default function App() {
         onOpenAccount={() => changePage("login")}
         onOpenHistory={() => changePage("history")}
         onOpenProfile={() => changePage("profile")}
-        onOpenKitchen={() => changePage("kitchen")}
-        onOpenForecast={() => changePage("forecast")}
-        onOpenDailyReport={() => changePage("daily-report")}
-        isKitchenStaff={isKitchenStaff}
         onSessionExpired={() => {
           sessionStorage.removeItem("campusCanteenAccessToken");
           setAccessToken("");
@@ -199,7 +165,8 @@ export default function App() {
     );
   }
 
-  return (
+      {(page === "login" || page === "register" || page === "verify-email" || page === "verify-login") && (
+
     <main className="auth-page">
       <header className="site-header">
         <a
@@ -249,26 +216,17 @@ export default function App() {
 
           <div className="form-heading">
             <h2 id="form-title">
-              {loginChallenge ? "Verifică-ți emailul" : page === "login" ? "Bine ai revenit" : "Creează-ți cont"}
+              {page === "login" ? "Bine ai revenit" : "Creează-ți cont"}
               <span>.</span>
             </h2>
             <p>
-              {loginChallenge
-                ? `Introdu codul primit la ${loginChallenge.email}.`
-                : page === "login"
+              {page === "login"
                 ? "Intră în contul tău de student."
                 : "Folosește datele contului tău instituțional."}
             </p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {loginChallenge ? <div className="form-field">
-              <label htmlFor="loginCode">Cod de autentificare</label>
-              <div className="input-wrap">
-                <input autoComplete="one-time-code" autoFocus id="loginCode" inputMode="numeric" maxLength={6} name="code" pattern="[0-9]{6}" placeholder="Introdu codul din email" required />
-              </div>
-              <button className="text-button" onClick={() => { setLoginChallenge(null); setMessage(""); }} type="button">Schimbă datele de autentificare</button>
-            </div> : <>
             <div className="form-field">
               <label htmlFor="email">Email instituțional</label>
               <div className="input-wrap">
@@ -334,14 +292,15 @@ export default function App() {
                   Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
                 </p>
                 <p className="otp-note">
-                  Folosește o adresă @student.uaic.ro. Verificarea emailului și
-                  trimiterea unui cod OTP nu sunt disponibile încă.
+                  Folosește o adresă @student.uaic.ro. După înregistrare, confirmă adresa cu codul OTP primit pe email.
                 </p>
+              </>
+            )}
               </>
             )}
 
             <button className="submit-button" disabled={isSubmitting} type="submit">
-              <span>{isSubmitting ? "Se procesează..." : loginChallenge ? "Verifică codul" : page === "login" ? "Intră în cont" : "Creează cont"}</span>
+              <span>{isSubmitting ? "Se procesează..." : page === "login" ? "Intră în cont" : "Creează cont"}</span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </button>
           </form>
@@ -364,5 +323,7 @@ export default function App() {
         </footer>
       </section>
     </main>
+      )}
+    </>
   );
 }
