@@ -83,6 +83,7 @@ public sealed class NotificationEndpointTests
     }
 
     [Theory]
+    [InlineData("ready", OrderStatus.Ready)]
     [InlineData("picked-up", OrderStatus.PickedUp)]
     [InlineData("no-show", OrderStatus.NoShow)]
     public async Task Given_ActiveOrder_When_StaffChangesStatus_Then_AddsOneNotificationAndRefusesDuplicate(string action, OrderStatus status)
@@ -92,6 +93,7 @@ public sealed class NotificationEndpointTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
+        IntegrationTestData.AuthenticateAs(factory, client, CampusCanteen.Api.Domain.Auth.UserRole.KitchenStaff);
         clock.SetUtcNow(seed.Pickup.AddMinutes(15));
 
         using var changed = await client.PatchAsync($"/api/v1/kitchen/orders/{order.Id}/{action}", null);
