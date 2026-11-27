@@ -1,3 +1,4 @@
+import { displayDishName } from "./displayDishName";
 import { useEffect, useMemo, useState } from "react";
 import {
   getKitchenData,
@@ -10,7 +11,6 @@ import {
 
 interface KitchenPageProps {
   accessToken: string;
-  onBackToMenu: () => void;
 }
 
 function campusToday(): string {
@@ -30,17 +30,17 @@ function formatDate(value: string): string {
 }
 
 function statusName(status: number | string): string {
-  if (typeof status === "number") return ["Plasată", "Anulată", "Ridicată", "Neprezentat"][status] ?? "Necunoscut";
-  const labels: Record<string, string> = { Placed: "Plasată", Cancelled: "Anulată", PickedUp: "Ridicată", NoShow: "Neprezentat" };
+  if (typeof status === "number") return ["Plasată", "Anulată", "Ridicată", "Neprezentat", "Gata de ridicare"][status] ?? "Necunoscut";
+  const labels: Record<string, string> = { Placed: "Plasată", Cancelled: "Anulată", PickedUp: "Ridicată", NoShow: "Neprezentat", Ready: "Gata de ridicare" };
   return labels[status] ?? status;
 }
 
 function statusKey(status: number | string): string {
-  if (typeof status === "number") return ["placed", "cancelled", "picked-up", "no-show"][status] ?? "unknown";
-  return ({ Placed: "placed", Cancelled: "cancelled", PickedUp: "picked-up", NoShow: "no-show" } as Record<string, string>)[status] ?? "unknown";
+  if (typeof status === "number") return ["placed", "cancelled", "picked-up", "no-show", "ready"][status] ?? "unknown";
+  return ({ Placed: "placed", Cancelled: "cancelled", PickedUp: "picked-up", NoShow: "no-show", Ready: "ready" } as Record<string, string>)[status] ?? "unknown";
 }
 
-export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPageProps) {
+export default function KitchenPage({ accessToken }: KitchenPageProps) {
   const [date, setDate] = useState(campusToday);
   const [windows, setWindows] = useState<PickupWindow[]>([]);
   const [selectedStart, setSelectedStart] = useState("");
@@ -87,7 +87,7 @@ export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPagePr
   const pickedUpCount = orders.filter((order) => statusKey(order.status) === "picked-up").length;
   const selectedWindow = windows.find((window) => window.startsAt === selectedStart);
 
-  async function updateStatus(order: KitchenOrder, action: "picked-up" | "no-show") {
+  async function updateStatus(order: KitchenOrder, action: "ready" | "picked-up" | "no-show") {
     setBusyOrder(order.id);
     setError("");
     try {
@@ -101,15 +101,7 @@ export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPagePr
   }
 
   return (
-    <main className="kitchen-page">
-      <header className="kitchen-header">
-        <a className="brand" href="#meniu" onClick={(event) => { event.preventDefault(); onBackToMenu(); }}>
-          <span aria-hidden="true" className="brand-mark">🍽</span><span>Cantina Campus</span>
-        </a>
-        <button className="account-button" onClick={onBackToMenu} type="button">← Înapoi la meniu</button>
-      </header>
-
-      <section className="kitchen-content" aria-labelledby="kitchen-title">
+    <section className="kitchen-content" aria-labelledby="kitchen-title">
         <div className="kitchen-eyebrow">SPAȚIU PERSONAL · BUCĂTĂRIE</div>
         <div className="kitchen-title-row">
           <div><h1 id="kitchen-title">Panoul bucătăriei</h1><p className="kitchen-subtitle">Comenzile organizate după intervalul de ridicare.</p></div>
@@ -136,7 +128,7 @@ export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPagePr
 
         {data && data.summary.items.length > 0 && <section className="kitchen-portions-card" aria-label="Sumar porții pe preparat">
           <h2>Porții pe preparat</h2>
-          <div>{data.summary.items.map((item) => <span key={item.menuItemId}><strong>{item.name}</strong><b>{item.portions}</b></span>)}</div>
+          <div>{data.summary.items.map((item) => <span key={item.menuItemId}><strong>{displayDishName(item.name)}</strong><b>{item.portions}</b></span>)}</div>
         </section>}
 
         <section className="kitchen-orders-card" aria-labelledby="orders-heading">
@@ -150,18 +142,19 @@ export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPagePr
             <div className="kitchen-order-list">
               {orders.map((order) => {
                 const key = statusKey(order.status);
-                const canUpdate = key === "placed";
+                const canUpdate = key === "placed" || key === "ready";
                 return <article className="kitchen-order" key={order.id}>
                   <div className="kitchen-order-top">
                     <div><span className="kitchen-order-id">Comanda {order.id.slice(0, 8).toUpperCase()}</span><small>plasată la {formatTime(order.placedAt)}</small></div>
                     <span className={`kitchen-status kitchen-status-${key}`}>{statusName(order.status)}</span>
                   </div>
                   <ul className="kitchen-line-list">{order.lines.map((line) => <li key={line.dailyMenuEntryId}>
-                    <div><strong>{line.name}</strong><span>{line.quantity} porț. {line.ingredients.length > 0 ? `· ${line.ingredients.join(", ")}` : ""}</span>
+                    <div><strong>{displayDishName(line.name)}</strong><span>{line.quantity} porț. {line.ingredients.length > 0 ? `· ${line.ingredients.join(", ")}` : ""}</span>
                     {line.allergens.length > 0 && <small className="kitchen-allergens">Alergeni: {line.allergens.join(", ")}</small>}</div>
                     <b>× {line.quantity}</b>
                   </li>)}</ul>
                   {canUpdate && <div className="kitchen-order-actions">
+                    {key === "placed" && <button className="kitchen-action-button kitchen-action-picked" disabled={busyOrder === order.id} onClick={() => void updateStatus(order, "ready")} type="button">Comandă gata</button>}
                     <button className="kitchen-action-button kitchen-action-picked" disabled={busyOrder === order.id} onClick={() => void updateStatus(order, "picked-up")} type="button">{busyOrder === order.id ? "Se salvează…" : "Marchează ridicată"}</button>
                     <button className="kitchen-action-button kitchen-action-noshow" disabled={busyOrder === order.id} onClick={() => void updateStatus(order, "no-show")} type="button">Marchează neprezentat</button>
                   </div>}
@@ -171,6 +164,5 @@ export default function KitchenPage({ accessToken, onBackToMenu }: KitchenPagePr
           )}
         </section>
       </section>
-    </main>
   );
 }

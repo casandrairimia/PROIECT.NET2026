@@ -12,6 +12,8 @@ public interface IOrderRepository
         PickupWindow pickupWindow,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+        Guid[] entryIds, CancellationToken cancellationToken);
     Task<Result<Order?>> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default);
     Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
         Guid studentId, OrderStatus? status, int page, int pageSize,

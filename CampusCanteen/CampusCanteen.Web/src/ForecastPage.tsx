@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { getFourWeekForecast, type DemandForecast } from "./api/forecast";
 
 interface ForecastPageProps {
-  onBackToMenu: () => void;
   accessToken: string;
 }
 
@@ -14,7 +13,7 @@ function formatDay(value: string): { weekday: string; date: string } {
   };
 }
 
-export default function ForecastPage({ onBackToMenu, accessToken }: ForecastPageProps) {
+export default function ForecastPage({ accessToken }: ForecastPageProps) {
   const [forecast, setForecast] = useState<DemandForecast | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -33,18 +32,10 @@ export default function ForecastPage({ onBackToMenu, accessToken }: ForecastPage
   const maxPortions = Math.max(1, ...(forecast?.selectedPredictions.map((day) => day.predictedPortions) ?? []));
 
   return (
-    <main className="forecast-page">
-      <header className="kitchen-header">
-        <a className="brand" href="#meniu" onClick={(event) => { event.preventDefault(); onBackToMenu(); }}>
-          <span aria-hidden="true" className="brand-mark">🍽</span><span>Cantina Campus</span>
-        </a>
-        <button className="account-button" onClick={onBackToMenu} type="button">← Înapoi la meniu</button>
-      </header>
-      <section className="forecast-content" aria-labelledby="forecast-title">
+    <section className="forecast-content" aria-labelledby="forecast-title">
         <div className="kitchen-eyebrow">PLANIFICARE · CERERE ESTIMATĂ</div>
         <div className="forecast-heading">
           <div><h1 id="forecast-title">Forecast pentru bucătărie</h1><p>Estimarea porțiilor pentru următoarele 5 zile lucrătoare.</p></div>
-          <span className="forecast-model">Baseline · media ultimelor 4 săptămâni</span>
         </div>
 
         {loading && <div className="forecast-message" role="status">Se încarcă estimările…</div>}
@@ -56,7 +47,7 @@ export default function ForecastPage({ onBackToMenu, accessToken }: ForecastPage
         )}
         {!loading && forecast && (
           <>
-            {forecast.warning && <p className="forecast-warning">{forecast.warning}</p>}
+            {forecast.source === "real" && forecast.warning && <p className="forecast-warning">{forecast.warning}</p>}
             <div className="forecast-chart" aria-label="Grafic estimări porții">
               {forecast.selectedPredictions.map((day) => {
                 const labels = formatDay(day.date);
@@ -73,7 +64,7 @@ export default function ForecastPage({ onBackToMenu, accessToken }: ForecastPage
                 <thead><tr><th>Ziua</th><th>Data</th><th>Porții estimate</th><th>Observații</th></tr></thead>
                 <tbody>{forecast.selectedPredictions.map((day) => {
                   const labels = formatDay(day.date);
-                  return <tr key={day.date}><th scope="row">{labels.weekday}</th><td>{labels.date}</td><td><strong>{Math.round(day.predictedPortions)}</strong></td><td>{day.lowerBound == null ? "Estimare baseline" : `${Math.round(day.lowerBound)}–${Math.round(day.upperBound ?? day.lowerBound)} porții`}</td></tr>;
+                  return <tr key={day.date}><th scope="row">{labels.weekday}</th><td>{labels.date}</td><td><strong>{Math.round(day.predictedPortions)}</strong></td><td>{day.lowerBound == null ? "—" : `${Math.round(day.lowerBound)}–${Math.round(day.upperBound ?? day.lowerBound)} porții`}</td></tr>;
                 })}</tbody>
               </table>
             </div>
@@ -81,6 +72,5 @@ export default function ForecastPage({ onBackToMenu, accessToken }: ForecastPage
           </>
         )}
       </section>
-    </main>
   );
 }

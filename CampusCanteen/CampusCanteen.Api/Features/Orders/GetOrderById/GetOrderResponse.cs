@@ -17,4 +17,5 @@ public record GetOrderResponse (
 public sealed record GetOrderLineResponse(
     Guid DailyMenuEntryId,
     int Quantity,
-    decimal UnitPrice);
+    decimal UnitPrice,
+    string? MenuItemName = null);

@@ -142,9 +142,7 @@ foreach (var definition in definitions)
     }
     else
     {
-        string description =
-            "Demo canteen product for synthetic demand forecasting. " +
-            "Ingredients and allergens are illustrative.";
+        string description = $"Ingrediente: {string.Join(", ", definition.Ingredients)}.";
 
         var created = MenuItem.Create(
             title,

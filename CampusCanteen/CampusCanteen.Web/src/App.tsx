@@ -6,6 +6,10 @@ import NotificationsPage from "./NotificationsPage";
 import KitchenPage from "./KitchenPage";
 import ForecastPage from "./ForecastPage";
 import DailyReportPage from "./DailyReportPage";
+import CampusNavigation, {
+  type CampusNavigationContext,
+  type MainNavigationPage,
+} from "./CampusNavigation";
 import { ApiError } from "./api/client";
 import { login, register, resendOtp, verifyEmail, verifyLogin } from "./api/auth";
 
@@ -101,6 +105,20 @@ export default function App() {
     setMessage("Sesiunea a expirat. Autentifică-te din nou.");
     setPage("login");
   }, []);
+  function handleSignOut() {
+    sessionStorage.removeItem("campusCanteenAccessToken");
+    setAccessToken("");
+    setSession(null);
+    changePage("menu");
+  }
+  const navigation: CampusNavigationContext = {
+    accessToken,
+    isKitchenStaff,
+    onNavigate: (nextPage: MainNavigationPage) => {
+      changePage(nextPage === "account" ? "login" : nextPage);
+    },
+    onSignOut: handleSignOut,
+  };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -212,20 +230,21 @@ export default function App() {
       setIsSubmitting(false);
     }
   }
-  if (page === "kitchen") {
-    return isKitchenStaff
-      ? <KitchenPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
-  }
-  if (page === "forecast") {
-    return isKitchenStaff
-      ? <ForecastPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
-  }
-  if (page === "daily-report") {
-    return isKitchenStaff
-      ? <DailyReportPage accessToken={accessToken} onBackToMenu={() => changePage("menu")} />
-      : <main className="auth-page"><section className="forecast-message"><strong>Acces rezervat personalului bucătăriei.</strong><p>Autentifică-te cu un cont KitchenStaff.</p><button className="account-button" onClick={() => changePage("menu")} type="button">Înapoi la meniu</button></section></main>;
+  if (isKitchenStaff) {
+    const staffPage = page === "forecast" || page === "daily-report" ? page : "kitchen";
+    return (
+      <main className={`${staffPage}-page`}>
+        <header className="kitchen-header">
+          <a className="brand" href="#bucatarie" onClick={(event) => { event.preventDefault(); changePage("kitchen"); }}>
+            <BrandMark /><span>Cantina Campus</span>
+          </a>
+          <CampusNavigation activePage={staffPage} {...navigation} />
+        </header>
+        {staffPage === "kitchen" && <KitchenPage accessToken={accessToken} />}
+        {staffPage === "forecast" && <ForecastPage accessToken={accessToken} />}
+        {staffPage === "daily-report" && <DailyReportPage accessToken={accessToken} />}
+      </main>
+    );
   }
 
   return (
@@ -235,21 +254,8 @@ export default function App() {
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
         onReorderHandled={clearReorder}
-        onOpenAccount={() => changePage("login")}
-        onOpenHistory={() => changePage("history")}
-        onOpenNotifications={() => changePage("notifications")}
-        onOpenProfile={() => changePage("profile")}
+        navigation={navigation}
         onSessionExpired={handleSessionExpired}
-        onOpenKitchen={() => changePage("kitchen")}
-        onOpenForecast={() => changePage("forecast")}
-        onOpenDailyReport={() => changePage("daily-report")}
-        isKitchenStaff={isKitchenStaff}
-        onSignOut={() => {
-          sessionStorage.removeItem("campusCanteenAccessToken");
-          setAccessToken("");
-          setSession(null);
-          changePage("menu");
-        }}
       />
       </div>
 
@@ -257,33 +263,25 @@ export default function App() {
         <OrderHistoryPage
           accessToken={accessToken}
           focusOrderId={notificationOrderId}
-          onBackToMenu={() => changePage("menu")}
-          onOpenAccount={() => changePage("login")}
-          onOpenNotifications={() => changePage("notifications")}
-          onOpenProfile={() => changePage("profile")}
+          navigation={navigation}
           onReorder={handleReorder}
         />
       )}
       {page === "profile" && (
         <ProfilePage
           session={session}
-          onBackToMenu={() => changePage("menu")}
-          onOpenAccount={() => changePage("login")}
-          onOpenHistory={() => changePage("history")}
-          onOpenNotifications={() => changePage("notifications")}
+          navigation={navigation}
         />
       )}
       {page === "notifications" && (
         <NotificationsPage
           accessToken={accessToken}
-          onBackToMenu={() => changePage("menu")}
+          navigation={navigation}
           onOpenAccount={() => changePage("login")}
-          onOpenHistory={() => changePage("history")}
           onOpenOrder={(orderId) => {
             setNotificationOrderId(orderId);
             changePage("history");
           }}
-          onOpenProfile={() => changePage("profile")}
           onSessionExpired={handleSessionExpired}
         />
       )}
@@ -304,20 +302,7 @@ export default function App() {
           <BrandMark />
           <span>Cantina Campus</span>
         </a>
-        <nav aria-label="Navigare principală" className="menu-nav">
-          <button className="account-button" onClick={() => changePage("menu")} type="button">
-            Meniu
-          </button>
-          <button className="account-button" onClick={() => changePage("history")} type="button">
-            Istoricul comenzilor
-          </button>
-          <button className="account-button" onClick={() => changePage("profile")} type="button">
-            Profil și preferințe
-          </button>
-          <a aria-current="page" className="menu-nav-active" href="#account" onClick={(event) => event.preventDefault()}>
-            Contul meu
-          </a>
-        </nav>
+        <CampusNavigation activePage="account" {...navigation} />
       </header>
 
       <section aria-labelledby="page-title" className="auth-content">
