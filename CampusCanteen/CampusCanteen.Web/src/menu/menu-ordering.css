@@ -1,0 +1,613 @@
+.ordering-page {
+  background:
+    radial-gradient(ellipse at 15% 0%, #f9e8cf 0, transparent 42%), #fcf8f2;
+}
+.ordering-page button,
+.ordering-page input,
+.ordering-page summary {
+  touch-action: manipulation;
+}
+.ordering-page :focus-visible {
+  outline: 3px solid #306b61;
+  outline-offset: 4px;
+}
+.ordering-page .menu-header {
+  z-index: 10;
+}
+.ordering-page .cart-summary-link {
+  border: 1px solid #e7d9c8;
+  cursor: pointer;
+  font: inherit;
+}
+.ordering-page .menu-content {
+  max-width: 1360px;
+  padding-top: 32px;
+  gap: 28px;
+}
+.ordering-page .menu-heading {
+  position: relative;
+  isolation: isolate;
+  padding: 26px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  border: 1px solid #ecdcc6;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #fffaf1, #f5e7d1);
+  box-shadow: 0 12px 30px #6142230b;
+}
+.ordering-page .menu-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  right: -65px;
+  top: -80px;
+  border: 28px solid #fff8e9;
+  border-radius: 50%;
+  box-shadow: 0 12px 22px #71451e12;
+}
+.ordering-page .menu-heading h1 {
+  margin: 18px 0 10px;
+  max-width: 520px;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.12;
+}
+.catalog-intro {
+  color: #786650;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.catalog-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  position: relative;
+}
+.catalog-search {
+  flex: 1 1 220px;
+  display: grid;
+  gap: 6px;
+  color: #66523e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.catalog-search input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #dacbb6;
+  border-radius: 12px;
+  background: #fffdf9;
+  padding: 10px 14px;
+  color: #342b24;
+  font: inherit;
+  font-size: 14px;
+}
+.catalog-availability {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.ordering-page input[type="checkbox"] {
+  accent-color: #b94325;
+  width: 18px;
+  height: 18px;
+}
+.catalog-allergen-filter {
+  font-size: 13px;
+}
+.catalog-allergen-filter summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.catalog-allergen-filter fieldset {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  width: min(100%, 330px);
+  margin: 4px 0;
+  padding: 16px;
+  border: 1px solid #dacbb6;
+  border-radius: 14px;
+  background: #fffdf9;
+  box-shadow: 0 14px 40px #45322226;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.catalog-allergen-filter legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+.catalog-allergen-filter label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.catalog-allergen-filter p {
+  color: #786650;
+  font-size: 12px;
+  line-height: 1.5;
+  clear: both;
+}
+.catalog-reset {
+  border: 0;
+  background: none;
+  color: #9d3c24;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 13px;
+}
+.ordering-page .menu-toolbar {
+  margin: 20px 0 14px;
+}
+.ordering-page .dish-list-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+.ordering-page .dish-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: 16px;
+  box-shadow: 0 5px 14px #68472808;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.ordering-page .dish-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px #68472819;
+}
+.ordering-page .dish-card.dish-in-cart {
+  border-color: #bd684a;
+}
+.dish-image-button {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.catalog-image {
+  height: 110px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f3e9d7, #ead9bd);
+}
+.catalog-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.catalog-image-placeholder {
+  height: 100%;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  color: #87704f;
+}
+.catalog-image-placeholder svg {
+  width: 72px;
+  height: 72px;
+  stroke: #faf6ec;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 5px 3px #62421f30);
+}
+.catalog-image-placeholder span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  max-width: 70px;
+  line-height: 1.8;
+}
+.dish-selected-badge {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: #fffdf5f0;
+  color: #843b24;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ordering-page .dish-copy {
+  min-height: 0;
+  padding: 12px 14px 4px;
+  flex: 1;
+}
+.ordering-page .dish-stock {
+  margin-bottom: 6px;
+}
+.ordering-page .dish-card h2 {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.dish-title-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+.dish-title-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ordering-page .dish-description {
+  margin-top: 6px;
+}
+.ordering-page .dish-allergens {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.ordering-page .dish-purchase {
+  min-height: 55px;
+  padding: 8px 14px 12px;
+  gap: 8px;
+}
+.ordering-page .dish-purchase button {
+  min-width: 36px;
+  min-height: 36px;
+}
+.ordering-page .dish-list-list {
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.ordering-page .dish-list-list .dish-card {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  padding: 10px;
+  border: 1px solid #f0dfc9;
+  border-radius: 16px;
+  gap: 12px;
+}
+.ordering-page .dish-list-list .catalog-image {
+  height: 90px;
+  border-radius: 10px;
+}
+.ordering-page .dish-list-list .dish-copy {
+  padding: 0;
+}
+.ordering-page .dish-list-list .dish-purchase {
+  padding: 0;
+  flex-wrap: wrap;
+  max-width: 110px;
+  justify-content: flex-end;
+}
+.catalog-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 24px 0;
+  font-size: 13px;
+}
+.catalog-pagination button {
+  border: 1px solid #dacbb6;
+  border-radius: 9px;
+  background: #fffcf7;
+  padding: 10px 14px;
+  color: #503b29;
+  cursor: pointer;
+}
+.catalog-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ordering-page .order-card {
+  top: 95px;
+  border-radius: 20px;
+  box-shadow: 0 14px 38px #61422312;
+}
+.ordering-page .order-line {
+  gap: 10px;
+}
+.ordering-page .order-line > div:first-child {
+  min-width: 0;
+}
+.ordering-page .order-line strong {
+  overflow-wrap: anywhere;
+}
+.ordering-page .order-line-actions button {
+  min-width: 34px;
+  min-height: 34px;
+}
+.menu-dialog {
+  position: fixed;
+  width: min(540px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #eadbc6;
+  border-radius: 22px;
+  background: #fffdf9;
+  color: #342d27;
+  box-shadow: 0 30px 100px #24170d55;
+  overscroll-behavior: contain;
+}
+.menu-dialog[open] {
+  animation: menu-panel-enter 180ms ease-out;
+}
+.menu-dialog::backdrop {
+  background: #21190f80;
+  backdrop-filter: blur(4px);
+}
+.menu-dialog-content {
+  position: relative;
+  padding: 28px;
+}
+.menu-dialog-close {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  top: 12px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e1d4c2;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: #5a4332;
+  font-size: 26px;
+  cursor: pointer;
+}
+.menu-dialog .order-heading {
+  padding-right: 28px;
+}
+.dish-details .catalog-image {
+  margin: -28px -28px 24px;
+  height: 190px;
+}
+.dish-details h2 {
+  font-size: 28px;
+  margin: 10px 0;
+  padding-right: 20px;
+  overflow-wrap: anywhere;
+}
+.dish-details h3 {
+  margin: 22px 0 6px;
+  font-size: 14px;
+}
+.dish-details p {
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.dish-details .dish-allergens {
+  white-space: normal;
+  overflow: visible;
+}
+.dish-detail-purchase {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+}
+.dish-detail-purchase > strong {
+  white-space: nowrap;
+}
+.dish-detail-purchase .place-order-button {
+  margin: 0;
+}
+.mobile-cart-bar {
+  display: none;
+}
+.cart-feedback {
+  position: fixed;
+  bottom: 22px;
+  left: 24px;
+  z-index: 11;
+  pointer-events: none;
+  max-width: min(440px, calc(100% - 48px));
+  margin: 0;
+}
+.cart-feedback span {
+  display: block;
+  padding: 12px 18px;
+  background: #304e3f;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px #233a2c30;
+  animation: menu-feedback 3.5s both;
+}
+@keyframes menu-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes menu-feedback {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-width: 1100px) {
+  .ordering-page .menu-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 20px;
+  }
+  .ordering-page .menu-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+  .ordering-page .cart-summary-link {
+    margin-left: auto;
+  }
+}
+@media (max-width: 900px) {
+  .ordering-page .menu-content {
+    display: block;
+    width: calc(100% - 32px);
+    padding-bottom: 110px;
+  }
+  .ordering-page .menu-nav {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .ordering-page .menu-heading {
+    padding: 22px;
+  }
+  .mobile-cart-bar {
+    position: fixed;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 12px 18px;
+    border: 1px solid #9d3b25;
+    border-radius: 16px;
+    background: #a93f26;
+    color: #fff;
+    box-shadow: 0 10px 30px #63301840;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+  }
+  .mobile-cart-bar strong {
+    margin-left: auto;
+  }
+  .mobile-cart-bar .cart-count {
+    background: #fff2;
+    color: #fff;
+  }
+  .cart-feedback {
+    bottom: 92px;
+    left: 16px;
+    max-width: calc(100% - 32px);
+  }
+}
+@media (max-width: 540px) {
+  .ordering-page .menu-heading h1 {
+    font-size: 34px;
+  }
+  .ordering-page .menu-heading-topline {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ordering-page .dish-list-grid {
+    grid-template-columns: 1fr;
+  }
+  .ordering-page .dish-list-grid .dish-card,
+  .ordering-page .dish-list-list .dish-card {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    padding: 10px;
+    gap: 8px 12px;
+  }
+  .ordering-page .dish-image-button {
+    grid-row: span 2;
+    align-self: start;
+  }
+  .ordering-page .catalog-image {
+    height: 95px;
+    border-radius: 10px;
+  }
+  .ordering-page .catalog-image-placeholder {
+    padding: 8px;
+  }
+  .ordering-page .catalog-image-placeholder span {
+    display: none;
+  }
+  .ordering-page .dish-copy {
+    padding: 0;
+  }
+  .ordering-page .dish-purchase,
+  .ordering-page .dish-list-list .dish-purchase {
+    grid-column: 2;
+    padding: 0;
+    max-width: none;
+    min-height: 36px;
+    justify-content: space-between;
+  }
+  .ordering-page .dish-selected-badge {
+    right: 3px;
+    top: 4px;
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .catalog-search {
+    flex-basis: 100%;
+  }
+  .catalog-pagination {
+    gap: 12px;
+  }
+  .menu-dialog-content {
+    padding: 22px;
+  }
+  .dish-details .catalog-image {
+    margin: -22px -22px 22px;
+    height: 160px;
+  }
+  .menu-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+  .ordering-page .menu-header {
+    position: static;
+  }
+  .ordering-page .menu-nav .account-button,
+  .ordering-page .menu-nav a {
+    font-size: 12px;
+    padding: 5px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ordering-page *,
+  .ordering-page *::before,
+  .ordering-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.ordering-page .dish-card h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dish-detail-purchase {
+  flex-wrap: wrap;
+}
