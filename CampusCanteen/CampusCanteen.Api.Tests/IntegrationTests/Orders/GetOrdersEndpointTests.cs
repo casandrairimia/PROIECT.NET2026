@@ -24,9 +24,9 @@ public sealed class GetOrdersEndpointTests
         var middle = await IntegrationTestData.SeedOrderAsync(factory, seed, IntegrationTestData.OrderNow.AddTicks(1));
         var latest = await IntegrationTestData.SeedOrderAsync(factory, seed, IntegrationTestData.OrderNow.AddTicks(2));
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00+00:00"} WHERE Id = {oldest.Id}");
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00.0000001+00:00"} WHERE Id = {middle.Id}");
         IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);

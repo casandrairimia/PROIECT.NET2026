@@ -1,9 +1,11 @@
 # PROIECT.NET2026 - CampusCanteen
 
+The API, backend tests and synthetic demand generator require the .NET 11 SDK selected by `global.json`. See the [migration comparison and compatibility checks](CampusCanteen/docs/dotnet-11.md).
+
 ## Run the API and import Postman tests
 From the repository root, run `dotnet run --project CampusCanteen\CampusCanteen.Api\CampusCanteen.Api.csproj --launch-profile http` (API base URL: `http://localhost:5045`).
 In Postman, import `CampusCanteen\Postman\CampusCanteen.postman_collection.json` and run the collection against the running API.
-The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices; data is in-memory and resets when the API restarts.
+The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices. The API stores data in SQLite and applies pending EF Core migrations at startup.
 
 ## Local email and OTP testing
 
@@ -123,7 +125,7 @@ A user story will be considered complete only when it satisfies the team's Defin
 
 | Component | Technology |
 |---|---|
-| Backend | .NET 10 Minimal APIs |
+| Backend | .NET 11 Minimal APIs |
 | Language | C# |
 | Architecture | Vertical Slices, CQRS |
 | Data Access | Entity Framework Core |

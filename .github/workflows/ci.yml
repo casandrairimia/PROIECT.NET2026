@@ -1,0 +1,43 @@
+name: CampusCanteen CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet --info
+      - name: Install OpenMP for ML.NET on Ubuntu x64
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libomp-18-dev
+      - run: dotnet restore CampusCanteen/CampusCanteen.sln
+      - run: dotnet build CampusCanteen/CampusCanteen.sln -c Release --no-restore
+      - run: dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: CampusCanteen/CampusCanteen.Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: CampusCanteen/CampusCanteen.Web/package-lock.json
+      - run: npm ci
+      - run: npm run build

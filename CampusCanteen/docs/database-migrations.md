@@ -6,10 +6,11 @@ not use `EnsureCreated`, which does not update an existing schema.
 
 ## New database
 
-On first startup, EF Core applies `InitialSchema` followed by
-`AddOrderPersistence`. Tables for menus, menu items, pickup windows, and orders
-are created. Subsequent startups apply only pending migrations and do not reset
-the database.
+On first startup, EF Core applies the entire migration chain, from
+`InitialSchema` through `AddOrderNotifications`. Subsequent startups read
+`__EFMigrationsHistory` and apply any pending migrations. The .NET 11
+upgrade preserves the existing schema and its migration history.
+See the [validation on populated SQLite databases](dotnet-11.md#verificarea-bazei-populate).
 
 ## Existing database created with `EnsureCreated`
 

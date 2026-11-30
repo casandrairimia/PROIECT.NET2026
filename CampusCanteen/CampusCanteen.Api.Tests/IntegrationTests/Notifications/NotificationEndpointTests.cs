@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Features.Notifications.GetNotifications;
@@ -187,6 +188,7 @@ public sealed class NotificationEndpointTests
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         clock.SetUtcNow(seed.Pickup.AddMinutes(15));
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
         using var changed = await client.PatchAsync($"/api/v1/kitchen/orders/{order.Id}/picked-up", null);
         changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
         IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);

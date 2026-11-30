@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Features.Reports.GetDailyReport;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Tests.Infrastructure;
@@ -18,6 +19,7 @@ public sealed class GetSyntheticDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var itemId = Guid.NewGuid();
 
@@ -67,6 +69,7 @@ public sealed class GetSyntheticDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var pastaId = Guid.NewGuid();
         var soupId = Guid.NewGuid();
@@ -117,6 +120,7 @@ public sealed class GetSyntheticDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var db = factory
             .CreateScopedService<CampusCanteenDbContext>();
@@ -153,6 +157,7 @@ public sealed class GetSyntheticDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var db = factory
             .CreateScopedService<CampusCanteenDbContext>();
@@ -193,6 +198,7 @@ public sealed class GetSyntheticDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         using var response = await client.GetAsync(
             BaseUrl + queryString);

@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.Reports.GetDailyReport;
@@ -26,6 +27,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var seed = await IntegrationTestData
             .SeedOrderingDataAsync(
@@ -89,6 +91,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var seed = await IntegrationTestData
             .SeedOrderingDataAsync(
@@ -129,6 +132,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         await IntegrationTestData.SeedOrderingDataAsync(
             factory,
@@ -159,6 +163,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         await IntegrationTestData.SeedOrderingDataAsync(
             factory,
@@ -186,6 +191,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         var soup = await IntegrationTestData
             .SeedMenuItemAsync(factory, "Soup");
@@ -243,6 +249,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         using var response = await client.GetAsync(
             "/api/v1/reports/daily" +
@@ -266,6 +273,7 @@ public sealed class GetDailyReportEndpointTests
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
 
         using var response = await client.GetAsync(DayUrl);
 
