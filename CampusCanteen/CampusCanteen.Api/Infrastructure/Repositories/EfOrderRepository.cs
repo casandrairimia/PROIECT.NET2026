@@ -104,6 +104,17 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         return Result<(IReadOnlyList<Order> Orders, int TotalCount)>.Success((orders, totalCount));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+        Guid[] entryIds, CancellationToken cancellationToken)
+    {
+        var names = from entry in db.Set<DailyMenuEntry>()
+                    join item in db.MenuItems on entry.MenuItemId equals item.Id
+                    where entryIds.Contains(entry.Id)
+                    select new { entry.Id, item.Title };
+
+        return await names.ToDictionaryAsync(entry => entry.Id, entry => entry.Title, cancellationToken);
+    }
+
     public void DiscardChanges() => db.ChangeTracker.Clear();
 
     public async Task<Result<Order?>> GetByIdForUpdateAsync(

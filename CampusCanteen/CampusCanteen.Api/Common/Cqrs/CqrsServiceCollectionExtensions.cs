@@ -33,6 +33,7 @@ using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
+using CampusCanteen.Api.Features.KitchenOrders.MarkOrderReady;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
 using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
@@ -115,6 +116,7 @@ public static class CqrsServiceCollectionExtensions
         if (services.Any(service => service.ServiceType == typeof(IOrderRepository)))
         {
             services.AddScoped<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>, MarkOrderPickedUpHandler>();
+            services.AddScoped<ICommandHandler<MarkOrderReadyCommand, Result<bool>>, MarkOrderReadyHandler>();
             services.AddScoped<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>, MarkOrderNoShowHandler>();
         }
 
