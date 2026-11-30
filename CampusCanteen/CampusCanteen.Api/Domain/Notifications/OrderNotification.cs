@@ -26,6 +26,7 @@ public sealed class OrderNotification
         Message = order.Status switch
         {
             OrderStatus.Placed => "Comanda ta a fost plasata.",
+            OrderStatus.Ready => "Comanda ta este gata de ridicare.",
             OrderStatus.Cancelled => "Comanda ta a fost anulata.",
             OrderStatus.PickedUp => "Comanda ta a fost ridicata.",
             OrderStatus.NoShow => "Comanda ta a fost marcata ca neprezentata.",

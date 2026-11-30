@@ -1,10 +1,12 @@
+import { displayDishName } from "./displayDishName";
 import { useEffect, useState } from "react";
+import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 
 interface OrderLine {
     dailyMenuEntryId: string;
     quantity: number;
     unitPrice: number;
-    menuItemName?: string;
+    menuItemName?: string | null;
 }
 
 interface ApiOrder {
@@ -22,10 +24,7 @@ interface OrdersResponse {
 interface OrderHistoryPageProps {
     accessToken?: string;
     focusOrderId?: string | null;
-    onBackToMenu: () => void;
-    onOpenAccount: () => void;
-    onOpenNotifications: () => void;
-    onOpenProfile: () => void;
+    navigation: CampusNavigationContext;
     onReorder: (orderId: string) => void;
 }
 
@@ -33,6 +32,7 @@ const statusLabels: Record<string, string> = {
     Placed: "În pregătire",
     Cancelled: "Anulată",
     PickedUp: "Ridicată",
+    Ready: "Gata de ridicare",
     NoShow: "Neprezentare",
 };
 
@@ -54,10 +54,7 @@ function formatPrice(value: number) {
 export default function OrderHistoryPage({
     accessToken,
     focusOrderId,
-    onBackToMenu,
-    onOpenAccount,
-    onOpenNotifications,
-    onOpenProfile,
+    navigation,
     onReorder,
 }: OrderHistoryPageProps) {
     const [orders, setOrders] = useState<ApiOrder[]>([]);
@@ -151,27 +148,7 @@ export default function OrderHistoryPage({
                     <span>Cantina Campus</span>
                 </a>
 
-                <nav aria-label="Navigare principală" className="menu-nav">
-                    <button className="account-button" onClick={onBackToMenu} type="button">
-                        Meniu
-                    </button>
-
-                    <a aria-current="page" className="menu-nav-active" href="#istoric">
-                        Istoricul comenzilor
-                    </a>
-
-                    <button className="account-button" onClick={onOpenNotifications} type="button">
-                        Notificări
-                    </button>
-
-                    <button className="account-button" onClick={onOpenProfile} type="button">
-                        Profil și preferințe
-                    </button>
-
-                    <button className="account-button" onClick={onOpenAccount} type="button">
-                        Contul meu
-                    </button>
-                </nav>
+                <CampusNavigation activePage="history" {...navigation} />
             </header>
 
             <section
@@ -220,7 +197,7 @@ export default function OrderHistoryPage({
                                 <ul className="history-items">
                                     {order.lines.map((line) => (
                                         <li key={line.dailyMenuEntryId}>
-                                            {line.menuItemName ?? `Preparat ${line.dailyMenuEntryId}`}
+                                            {displayDishName(line.menuItemName ?? "Preparat indisponibil")}
                                             {` × ${line.quantity}`}
                                         </li>
                                     ))}

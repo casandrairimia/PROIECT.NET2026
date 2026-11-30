@@ -1,3 +1,4 @@
+import { displayDishName } from "./displayDishName";
 import { useEffect, useMemo, useState } from "react";
 import {
   getDailyMenus,
@@ -10,21 +11,14 @@ import {
 } from "./api/menu";
 import { ApiError } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
+import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 
 interface MenuPageProps {
-  accessToken?: string;
+  accessToken: string;
   reorderOrderId: string | null;
   onReorderHandled: () => void;
-  onOpenAccount: () => void;
-  onOpenHistory: () => void;
-  onOpenNotifications: () => void;
-  onOpenKitchen: () => void;
-  onOpenForecast: () => void;
-  onOpenDailyReport: () => void;
-  isKitchenStaff: boolean;
-  onOpenProfile: () => void;
+  navigation: CampusNavigationContext;
   onSessionExpired: () => void;
-  onSignOut: () => void;
 }
 
 interface CartLine {
@@ -136,7 +130,13 @@ function PlateIllustration() {
   );
 }
 
-export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled, onOpenAccount, onOpenHistory, onOpenNotifications, onOpenProfile, onOpenKitchen, onOpenForecast, onOpenDailyReport, isKitchenStaff, onSessionExpired, onSignOut, }: MenuPageProps) {
+export default function MenuPage({
+  accessToken,
+  reorderOrderId,
+  onReorderHandled,
+  navigation,
+  onSessionExpired,
+}: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -230,7 +230,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           }
           return {
             entryId: entry.id,
-            item,
+            item: { ...item, title: displayDishName(item.title) },
             availableStock: entry.availableStock,
           };
         });
@@ -306,7 +306,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
         setCart(nextCart);
 
         const unavailable = preview.unavailableItems
-          .map((item) => `${item.menuItemName}: ${item.reason}`)
+          .map((item) => `${displayDishName(item.menuItemName)}: ${item.reason}`)
           .join(" ");
         if (nextCart.length === 0) {
           setOrderMessage(unavailable || "Niciun preparat din comanda inițială nu este disponibil în meniul selectat.");
@@ -412,9 +412,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           });
           setOrderMessage("Comanda conține alergeni salvați în profilul tău.");
         } else {
-          setOrderMessage(
-            "Stocul sau intervalul s-a schimbat. Meniul va fi actualizat; verifică selecția și încearcă din nou.",
-          );
+          setOrderMessage(error.message);
           setReloadKey((key) => key + 1);
         }
       } else {
@@ -440,37 +438,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
           </span>
           <span>Cantina Campus</span>
         </a>
-        <nav aria-label="Navigare principală" className="menu-nav">
-          <a aria-current="page" className="menu-nav-active" href="#meniu">
-            Meniu
-          </a>
-          <button
-            className="account-button"
-            onClick={accessToken ? onSignOut : onOpenAccount}
-            type="button"
-          >
-            {accessToken ? "Deconectare" : "Contul meu"}
-          </button>
-          <button className="account-button" onClick={onOpenHistory} type="button">
-            Istoricul comenzilor
-          </button>
-          <button className="account-button" onClick={onOpenNotifications} type="button">
-            Notificări
-          </button>
-          <button className="account-button" onClick={onOpenProfile} type="button">
-            Profil și preferințe
-          </button>
-          {isKitchenStaff && (
-            <>
-              <button className="account-button" onClick={onOpenKitchen} type="button">Bucătărie</button>
-              <button className="account-button" onClick={onOpenForecast} type="button">Forecast</button>
-              <button className="account-button" onClick={onOpenDailyReport} type="button">Raport zilnic</button>
-            </>
-          )}
-          <button className="account-button" onClick={onOpenAccount} type="button">
-            Contul meu
-          </button>
-        </nav>
+        <CampusNavigation activePage="menu" {...navigation} />
         <a className="cart-summary-link" href="#comanda">
           <span aria-hidden="true">▢</span>
           <span>Comanda</span>
@@ -748,7 +716,7 @@ export default function MenuPage({ accessToken, reorderOrderId, onReorderHandled
               <ul>
                 {Object.entries(allergenWarning.matches).map(([dish, allergens]) => (
                   <li key={dish}>
-                    <strong>{dish}:</strong> {allergens.join(", ")}
+                    <strong>{displayDishName(dish)}:</strong> {allergens.join(", ")}
                   </li>
                 ))}
               </ul>

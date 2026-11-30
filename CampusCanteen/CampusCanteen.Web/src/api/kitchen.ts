@@ -81,7 +81,7 @@ export async function getKitchenData(accessToken: string, startsAt: string): Pro
   return { orders, summary };
 }
 
-export async function markKitchenOrder(accessToken: string, orderId: string, action: "picked-up" | "no-show"): Promise<void> {
+export async function markKitchenOrder(accessToken: string, orderId: string, action: "ready" | "picked-up" | "no-show"): Promise<void> {
   const response = await fetch(`/api/v1/kitchen/orders/${encodeURIComponent(orderId)}/${action}`, {
     method: "PATCH",
     headers: authHeaders(accessToken),

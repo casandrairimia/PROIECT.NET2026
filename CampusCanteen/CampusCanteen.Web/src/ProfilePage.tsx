@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { readApiError } from "./api/menu";
+import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 
 const profilePath = "/api/v1/student/profile";
 
@@ -25,12 +26,9 @@ const initialProfile: Profile = {
     orderNotifications: true,
 };
 
-export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOpenHistory, onOpenNotifications }: {
+export default function ProfilePage({ session, navigation }: {
     session: { accessToken: string; email: string } | null;
-    onBackToMenu: () => void;
-    onOpenAccount: () => void;
-    onOpenHistory: () => void;
-    onOpenNotifications: () => void;
+    navigation: CampusNavigationContext;
 }) {
     const [profile, setProfile] = useState({ ...initialProfile, email: session?.email ?? "" });
     const [allergensInput, setAllergensInput] = useState("");
@@ -125,27 +123,7 @@ export default function ProfilePage({ session, onBackToMenu, onOpenAccount, onOp
                     <span>Cantina Campus</span>
                 </a>
 
-                <nav aria-label="Navigare principală" className="menu-nav">
-                    <button className="account-button" onClick={onBackToMenu} type="button">
-                        Meniu
-                    </button>
-
-                    <button className="account-button" onClick={onOpenHistory} type="button">
-                        Istoricul comenzilor
-                    </button>
-
-                    <button className="account-button" onClick={onOpenNotifications} type="button">
-                        Notificări
-                    </button>
-
-                    <a aria-current="page" className="menu-nav-active" href="#profil">
-                        Profil și preferințe
-                    </a>
-
-                    <button className="account-button" onClick={onOpenAccount} type="button">
-                        Contul meu
-                    </button>
-                </nav>
+                <CampusNavigation activePage="profile" {...navigation} />
             </header>
 
             <section

@@ -1,9 +1,9 @@
+import { displayDishName } from "./displayDishName";
 import { useEffect, useMemo, useState } from "react";
 import { getDailyReport, type DailyReport } from "./api/reports";
 
 interface DailyReportPageProps {
   accessToken: string;
-  onBackToMenu: () => void;
 }
 
 function campusToday(): string {
@@ -16,7 +16,7 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("ro-RO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" }).format(new Date(`${value}T12:00:00`));
 }
 
-export default function DailyReportPage({ accessToken, onBackToMenu }: DailyReportPageProps) {
+export default function DailyReportPage({ accessToken }: DailyReportPageProps) {
   const [date, setDate] = useState(campusToday);
   const [report, setReport] = useState<DailyReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,7 +36,7 @@ export default function DailyReportPage({ accessToken, onBackToMenu }: DailyRepo
   const items = useMemo(() => {
     const totals = new Map<string, { name: string; portions: number }>();
     for (const row of report?.items ?? []) {
-      const existing = totals.get(row.menuItemId) ?? { name: row.menuItemName, portions: 0 };
+      const existing = totals.get(row.menuItemId) ?? { name: displayDishName(row.menuItemName), portions: 0 };
       existing.portions += row.portionsSold;
       totals.set(row.menuItemId, existing);
     }
@@ -45,14 +45,7 @@ export default function DailyReportPage({ accessToken, onBackToMenu }: DailyRepo
   const portionsTotal = items.reduce((total, item) => total + item.portions, 0);
 
   return (
-    <main className="daily-report-page">
-      <header className="kitchen-header">
-        <a className="brand" href="#meniu" onClick={(event) => { event.preventDefault(); onBackToMenu(); }}>
-          <span aria-hidden="true" className="brand-mark">🍽</span><span>Cantina Campus</span>
-        </a>
-        <button className="account-button" onClick={onBackToMenu} type="button">← Înapoi la meniu</button>
-      </header>
-      <section className="daily-report-content" aria-labelledby="daily-report-title">
+    <section className="daily-report-content" aria-labelledby="daily-report-title">
         <div className="kitchen-eyebrow">RAPORTARE · DATE REALE</div>
         <div className="daily-report-heading">
           <div><h1 id="daily-report-title">Raport zilnic</h1><p>Porții vândute pentru fiecare preparat.</p></div>
@@ -73,6 +66,5 @@ export default function DailyReportPage({ accessToken, onBackToMenu }: DailyRepo
           ) : <div className="forecast-table-wrap"><table className="forecast-table"><thead><tr><th>Preparat</th><th>Porții vândute</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><th scope="row">{item.name}</th><td><strong>{item.portions}</strong></td></tr>)}</tbody></table></div>}
         </section>
       </section>
-    </main>
   );
 }

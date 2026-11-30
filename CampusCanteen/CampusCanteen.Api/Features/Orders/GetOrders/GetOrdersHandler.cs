@@ -31,6 +31,9 @@ public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOr
         }
 
         var orders = result.Value.Orders;
+        var entryIds = orders.SelectMany(order => order.Lines)
+            .Select(line => line.DailyMenuEntryId).Distinct().ToArray();
+        var names = await repository.GetMenuItemNamesAsync(entryIds, cancellationToken);
         
         var items = orders.Select(order => new GetOrderResponse(
             order.Id,
@@ -45,7 +48,8 @@ public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOr
             order.Lines.Select(line => new GetOrderLineResponse(
                 line.DailyMenuEntryId,
                 line.Quantity,
-                line.UnitPrice)).ToList()
+                line.UnitPrice,
+                names.GetValueOrDefault(line.DailyMenuEntryId))).ToList()
         )).ToList();
         
         var response = new GetOrdersResponse(
