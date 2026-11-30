@@ -1,46 +1,46 @@
-# CampusCanteen pe .NET 11
+# CampusCanteen on .NET 11
 
-API-ul, proiectul xUnit și generatorul DemandSeed folosesc `net11.0`. Verificările din 27 noiembrie 2026 au folosit SDK 11.0.100 și runtime 11.0.0. Din rădăcina proiectului, `dotnet --version` trebuie să indice SDK-ul ales de `global.json`, care acceptă patch-uri stabile din seria 11.0.1xx. [SDK pentru Windows, Linux și macOS](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
+The API, xUnit test project, and DemandSeed utility target `net11.0`. Verification on November 27, 2026 used SDK 11.0.100 and runtime 11.0.0. From the repository root, `dotnet --version` reports the SDK selected by `global.json`, which accepts stable patches from the 11.0.1xx feature band. [Download .NET 11 for Windows, Linux, and macOS](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
 
-## Ce se schimbă pentru proiect
+## Project-specific changes
 
-| Componentă | Configurația pe .NET 10 | Configurația pe .NET 11 și efectul în proiect |
+| Area | .NET 10 configuration | .NET 11 configuration and project impact |
 | --- | --- | --- |
-| Build și suport | `net10.0`, SDK ales de stație, .NET 10 LTS | `net11.0`, SDK comun în dezvoltare și CI, .NET 11 STS. Ambele versiuni ajung la sfârșitul suportului pe 14 noiembrie 2028. [Politica Microsoft](https://dotnet.microsoft.com/en-us/platform/support/policy) |
-| API HTTP | JWT Bearer și OpenAPI 10.0.12. `AddOpenApi()` genera implicit OpenAPI 3.1. | Pachete 11.0.0. În Development, `GET /openapi/v1.json` a returnat versiunea 3.2.0 și 51 de căi. Rutele de comenzi își descriu operațiile cu `WithName` și `WithSummary`. [Schimbarea versiunii OpenAPI](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/11/openapi-version-default-3-2) |
-| Persistență | EF Core SQLite și Design 10.0.12. Lista de alergeni a profilului era configurată cu `Property`. | EF Core 11.0.0 folosește explicit `PrimitiveCollection(p => p.Allergens)`. Coloana JSON și valoarea implicită SQL `'[]'` corespund modelului existent. Testul verifică și `HasPendingModelChanges()`. [Modificări EF Core 11](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes) |
-| Teste | MVC Testing 10.0.12, Test SDK 17.14.1, adaptor xUnit 3.1.4, Coverlet 6.0.4 | MVC Testing 11.0.0, Test SDK 18.12.0, adaptor 4.0.1 și Coverlet 10.1.1. Testul pentru ordinea comenzilor folosește `ExecuteSqlAsync` cu parametri pentru a citi și vechiul format al datei. |
-| Forecast | ML.NET TimeSeries și MKL Redist 6.0.0. Algoritmul depinde de arhitectura procesului. | Aceleași pachete 6.0.0 rulează în aplicația migrată. Pe x64, SSA antrenează modelul ML.NET cu MKL. Pe ARM64, codul existent estimează media ultimelor 35 de observații și intervalul asociat. Contractul HTTP folosește `model=ssa` pe ambele arhitecturi. [ML.NET TimeSeries](https://www.nuget.org/packages/Microsoft.ML.TimeSeries/6.0.0) |
+| Build and support | `net10.0`, SDK selected by each workstation, .NET 10 LTS | `net11.0`, a shared SDK for development and CI, and .NET 11 STS. Both releases reach end of support on November 14, 2028. [Microsoft support policy](https://dotnet.microsoft.com/en-us/platform/support/policy) |
+| HTTP API | JWT Bearer and OpenAPI 10.0.12. `AddOpenApi()` generated OpenAPI 3.1 by default. | Package versions 11.0.0. In Development, `GET /openapi/v1.json` returned version 3.2.0 and 51 paths. Order routes describe operations with `WithName` and `WithSummary`. [OpenAPI version change](https://learn.microsoft.com/en-us/aspnet/core/breaking-changes/11/openapi-version-default-3-2) |
+| Persistence | EF Core SQLite and Design 10.0.12. The profile allergen list was configured with `Property`. | EF Core 11.0.0 explicitly uses `PrimitiveCollection(p => p.Allergens)`. The JSON column and SQL default `'[]'` match the existing model. The migration test also checks `HasPendingModelChanges()`. [EF Core 11 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes) |
+| Tests | MVC Testing 10.0.12, Test SDK 17.14.1, xUnit adapter 3.1.4, and Coverlet 6.0.4 | MVC Testing 11.0.0, Test SDK 18.12.0, adapter 4.0.1, and Coverlet 10.1.1. The order-history test uses parameterized `ExecuteSqlAsync` to cover the legacy date format. |
+| Forecasting | ML.NET TimeSeries and MKL Redist 6.0.0. The algorithm depends on process architecture. | The same 6.0.0 packages run in the migrated application. On x64, SSA trains the ML.NET model with MKL. On ARM64, existing code calculates the mean of the last 35 observations and its associated interval. The HTTP contract uses `model=ssa` on both architectures. [ML.NET TimeSeries](https://www.nuget.org/packages/Microsoft.ML.TimeSeries/6.0.0) |
 
-## Verificarea bazei populate
+## Existing database verification
 
-Am creat o copie consistentă a bazei de dezvoltare prin API-ul SQLite de backup, cu sursa deschisă doar pentru citire. Copia avea zece migrări EF Core 10.0.12, 80 de produse, patru comenzi și 10.890 de observații sintetice. După pornirea API-ului cu EF Core 11, exportul SQL complet a avut același SHA-256. `PRAGMA integrity_check` a returnat `ok`, iar `PRAGMA foreign_key_check` a returnat zero rânduri.
+I created a consistent copy of the development database with the SQLite backup API and opened the source read-only. The copy contained ten EF Core 10.0.12 migrations, 80 menu items, four orders, and 10,890 synthetic observations. After starting the API with EF Core 11, the complete SQL dump had the same SHA-256 hash. `PRAGMA integrity_check` returned `ok`, and `PRAGMA foreign_key_check` returned no rows.
 
-Pe aceeași copie, DemandSeed a generat 2.715 observații pentru fiecare dintre scenariile `realistic`, `noise`, `trend` și `shock`, acoperind 181 de zile de funcționare. Numărul de rânduri din tabelele operaționale a rămas identic după generare.
+DemandSeed then generated 2,715 observations per scenario for `realistic`, `noise`, `trend`, and `shock`, covering 181 operating days on that copy. Row counts in the operational tables remained unchanged after generation.
 
-Pentru cazul cu migrări restante, `PersistenceMigrationTests` pornește de la un meniu cu stoc inițial 7 și stoc disponibil 4, pe schema primei migrări. Apelează inițializarea de două ori, verifică identificatorii meniului și poziției, stocurile și întregul istoric de migrări. Pentru baze mai vechi create cu `EnsureCreated`, proiectul are o procedură distinctă. [Procedura SQLite](database-migrations.md)
+For databases with pending migrations, `PersistenceMigrationTests` starts from the initial migration schema with a menu whose initial stock is 7 and available stock is 4. It initializes the database twice and checks the menu and entry identifiers, stock values, and complete migration history. The project also documents a separate procedure for older databases created with `EnsureCreated`. [SQLite migration procedure](database-migrations.md)
 
-## Forecast pe mediile verificate
+## Forecasting on verified environments
 
-| Mediu | Verificare executată | Rezultat |
+| Environment | Verification performed | Result |
 | --- | --- | --- |
-| Windows ARM64 nativ | Build Release al soluției și întreaga suită backend, inclusiv migrarea, JWT și forecastul | 714 teste trecute, zero omise. Build cu zero avertismente. |
-| Windows x64 emulat pe ARM64 | Host de test x64, filtrul `FullyQualifiedName~Forecast`, inclusiv antrenare SSA și cererea HTTP cu rolul bucătăriei | 22 de teste trecute, zero omise. Bibliotecile native MKL au fost exercitate. |
-| Ubuntu 24.04 ARM64, WSL 2 | DemandSeed pe o bază temporară, pornirea API-ului Linux și cererea autentificată de mai jos | HTTP 200, cinci predicții finite, fiecare în intervalul returnat. |
-| Ubuntu 24.04 x64 | Suita backend în matricea GitHub Actions. Pachetul Ubuntu `libomp-18-dev` furnizează `libiomp5.so`, cerut de MKL. | Rezultatul pe runner se obține la prima rulare CI. [Fișierele pachetului Ubuntu](https://packages.ubuntu.com/noble/amd64/libomp-18-dev/filelist) |
+| Native Windows ARM64 | Release solution build and full backend test suite, including migrations, JWT, and forecasting | 714 tests passed, none skipped. Build completed without warnings. |
+| Windows x64 emulated on ARM64 | x64 test host with `FullyQualifiedName~Forecast`, including SSA training and an authenticated HTTP request as kitchen staff | 22 tests passed, none skipped. Native MKL libraries were exercised. |
+| Ubuntu 24.04 ARM64 under WSL 2 | DemandSeed against a temporary database, Linux API startup, and the authenticated request below | HTTP 200 and five finite predictions, each within its returned interval. |
+| Ubuntu 24.04 x64 | Backend test suite in the GitHub Actions matrix. Ubuntu package `libomp-18-dev` provides the `libiomp5.so` library required by MKL. | The runner result will be available after the first CI run. [Ubuntu package file list](https://packages.ubuntu.com/noble/amd64/libomp-18-dev/filelist) |
 
-Cu un token `KitchenStaff` și minimum 60 de zile de istoric pentru scenariul ales, cererea care exercită explicit modelul este
+With a `KitchenStaff` token and at least 60 days of history for the selected scenario, the request explicitly exercises the SSA model:
 
 ```http
 GET /api/v1/menu/forecast?source=synthetic&scenario=realistic&model=ssa&days=5
 Authorization: Bearer <token>
 ```
 
-Testul de integrare fixează data și verifică `selectedModel`, numărul de predicții, valorile finite și limitele intervalelor. Valorile numerice pot diferi între implementarea gestionată pe ARM64 și SSA pe x64.
+The integration test fixes the date and checks `selectedModel`, the prediction count, finite values, and interval bounds. Numeric predictions may differ between the managed ARM64 implementation and SSA on x64.
 
-## Reproducere și CI
+## Reproduction and CI
 
-Din rădăcina depozitului, comenzile pentru backend sunt
+Run these backend commands from the repository root:
 
 ```sh
 dotnet restore CampusCanteen/CampusCanteen.sln
@@ -49,6 +49,6 @@ dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build
 dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Forecast|FullyQualifiedName~PersistenceMigrationTests"
 ```
 
-Workflow-ul compilează toate cele trei proiecte și execută suita backend pe Windows și Ubuntu, fiecare pe x64 și ARM64. Jobul frontend folosește Node.js 24 pe Ubuntu, instalează dependențele cu `npm ci` din `CampusCanteen/CampusCanteen.Web` și execută `npm run build` pentru TypeScript și Vite. Workflow-ul rulează la push, la pull request și la declanșare manuală. [Configurația GitHub Actions](../../.github/workflows/ci.yml)
+The workflow builds all three .NET projects and runs the backend suite on Windows and Ubuntu, each on x64 and ARM64. The frontend job uses Node.js 24 on Ubuntu, installs dependencies with `npm ci` from `CampusCanteen/CampusCanteen.Web`, and runs `npm run build` for TypeScript and Vite. The workflow runs on pushes, pull requests, and manual dispatches. [GitHub Actions workflow](../../.github/workflows/ci.yml)
 
-Local, instalarea curată din lockfile și buildul de producție au trecut pe Windows cu Node.js 26.13.0 și Vite 6.4.6. Colectorul Coverlet a generat un raport Cobertura pentru cele două teste din `ResultValidationTests`.
+A clean dependency install from the lockfile and a production build also passed locally on Windows with Node.js 26.13.0 and Vite 6.4.6. Coverlet generated a Cobertura report for the two tests in `ResultValidationTests`.
