@@ -1,0 +1,373 @@
+{
+  "info": {
+    "name": "CampusCanteen API",
+    "description": "Toate endpointurile CampusCanteen.Api. Rulează API-ul cu `dotnet run` (http://localhost:5045). Scripturile din tab-ul Tests salvează automat challengeId, tokenuri și id-uri în variabilele colecției.\n\nFlux student: Register -> Verify email (cod din log) -> Login -> Login verify (cod din log) => studentToken.\n\nLogin verify salvează tokenul după rolul din JWT: studentToken, adminToken sau kitchenToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5045" },
+    { "key": "email", "value": "test.student@student.uaic.ro" },
+    { "key": "password", "value": "ParolaSigura123!" },
+    { "key": "otpCode", "value": "" },
+    { "key": "challengeId", "value": "" },
+    { "key": "studentToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "kitchenToken", "value": "" },
+    { "key": "menuItemId", "value": "" },
+    { "key": "dailyMenuId", "value": "" },
+    { "key": "dailyMenuEntryId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "menuDate", "value": "2026-11-26" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('challengeId', pm.response.json().verificationChallengeId);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "description": "Email @student.uaic.ro; parola 12-128 caractere, cu o majusculă și un caracter special. Codul OTP apare în log-ul API-ului (LoggingEmailSender)."
+          }
+        },
+        {
+          "name": "Verify email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"code\": \"{{otpCode}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/verify-email",
+            "description": "Pune în variabila otpCode codul din log. Valabil 15 minute, maximum 5 încercări."
+          }
+        },
+        {
+          "name": "Login (pasul 1: parola)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) {",
+            "  pm.collectionVariables.set('challengeId', pm.response.json().challengeId);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Nu întoarce token, ci challengeId. 403 dacă emailul nu e verificat."
+          }
+        },
+        {
+          "name": "Login verify (pasul 2: cod OTP)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) {",
+            "  var token = pm.response.json().accessToken;",
+            "  var payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+            "  var variable = { CanteenAdmin: 'adminToken', KitchenStaff: 'kitchenToken' }[payload.role] || 'studentToken';",
+            "  pm.collectionVariables.set(variable, token);",
+            "  console.log('Token salvat in ' + variable + ' (rol ' + payload.role + ')');",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"code\": \"{{otpCode}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login/verify",
+            "description": "Pune în otpCode noul cod primit pe email (valabil 5 minute). Tokenul este salvat după rol în studentToken, adminToken sau kitchenToken."
+          }
+        },
+        {
+          "name": "Resend code",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200 && pm.response.json().challengeId) {",
+            "  pm.collectionVariables.set('challengeId', pm.response.json().challengeId);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"challengeId\": \"{{challengeId}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/resend-code",
+            "description": "Disponibil după 1 minut de la codul anterior; codul vechi este revocat."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Student profile (Student)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Get profile",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/student/profile" }
+        },
+        {
+          "name": "Create profile",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Ion Popescu\",\n  \"phone\": \"0712345678\",\n  \"vegetarian\": false,\n  \"glutenFree\": false,\n  \"lactoseFree\": false,\n  \"orderNotifications\": true,\n  \"allergens\": [\"nuts\"]\n}" },
+            "url": "{{baseUrl}}/api/v1/student/profile"
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Ion Popescu\",\n  \"phone\": \"0712345678\",\n  \"vegetarian\": true,\n  \"glutenFree\": false,\n  \"lactoseFree\": false,\n  \"orderNotifications\": true,\n  \"allergens\": []\n}" },
+            "url": "{{baseUrl}}/api/v1/student/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu items",
+      "item": [
+        {
+          "name": "Get menu items (public)",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/menu-items" }
+        },
+        {
+          "name": "Get menu item by id (public)",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/menu-items/{{menuItemId}}" }
+        },
+        {
+          "name": "Create menu item (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201 || pm.response.code === 200) {",
+            "  pm.collectionVariables.set('menuItemId', pm.response.json().id);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Ciorbă de legume\",\n  \"description\": \"Ciorbă de casă\",\n  \"price\": 12.50,\n  \"ingredients\": [\"morcov\", \"cartof\", \"ceapă\"],\n  \"allergens\": [\"celery\"]\n}" },
+            "url": "{{baseUrl}}/api/v1/menu-items"
+          }
+        },
+        {
+          "name": "Update menu item (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ciorbă de legume\",\n  \"description\": \"Ciorbă de casă, porție mare\",\n  \"price\": 14.00\n}" },
+            "url": "{{baseUrl}}/api/v1/menu-items/{{menuItemId}}"
+          }
+        },
+        {
+          "name": "Delete menu item (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "request": { "method": "DELETE", "header": [], "url": "{{baseUrl}}/api/v1/menu-items/{{menuItemId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Daily menus",
+      "item": [
+        {
+          "name": "Get daily menus (public)",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/daily-menus" }
+        },
+        {
+          "name": "Get daily menu by id (public)",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}" }
+        },
+        {
+          "name": "Create daily menu (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201 || pm.response.code === 200) {",
+            "  pm.collectionVariables.set('dailyMenuId', pm.response.json().id);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{menuDate}}\",\n  \"orderCutoff\": \"10:00:00\"\n}" },
+            "url": "{{baseUrl}}/api/v1/daily-menus"
+          }
+        },
+        {
+          "name": "Update daily menu (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) {",
+            "  var entries = pm.response.json().entries || [];",
+            "  if (entries.length) pm.collectionVariables.set('dailyMenuEntryId', entries[0].id);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{menuDate}}\",\n  \"orderCutoff\": \"10:00:00\",\n  \"entries\": [\n    { \"menuItemId\": \"{{menuItemId}}\", \"initialStock\": 50 }\n  ]\n}" },
+            "url": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}"
+          }
+        },
+        {
+          "name": "Publish daily menu (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}/publish" }
+        },
+        {
+          "name": "Delete daily menu (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "request": { "method": "DELETE", "header": [], "url": "{{baseUrl}}/api/v1/daily-menus/{{dailyMenuId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Pickup windows",
+      "item": [
+        {
+          "name": "Get available pickup windows (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pickup-windows?date={{menuDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "pickup-windows"],
+              "query": [{ "key": "date", "value": "{{menuDate}}" }]
+            }
+          }
+        },
+        {
+          "name": "Set pickup window capacity (CanteenAdmin)",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"startsAt\": \"{{menuDate}}T12:00:00+02:00\",\n  \"endsAt\": \"{{menuDate}}T12:15:00+02:00\",\n  \"capacity\": 20\n}" },
+            "url": "{{baseUrl}}/api/pickup-windows/capacity"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders (Student)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{studentToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Place order",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201 || pm.response.code === 200) {",
+            "  pm.collectionVariables.set('orderId', pm.response.json().orderId);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\",\n  \"pickupStartsAt\": \"{{menuDate}}T12:00:00+02:00\",\n  \"pickupEndsAt\": \"{{menuDate}}T12:15:00+02:00\",\n  \"lines\": [\n    { \"dailyMenuEntryId\": \"{{dailyMenuEntryId}}\", \"quantity\": 1 }\n  ],\n  \"allergenConfirmation\": null\n}" },
+            "url": "{{baseUrl}}/api/v1/orders",
+            "description": "Termenul limită este ora 10:00 în ziua meniului. Dacă profilul are alergeni comuni cu produsele, răspunsul cere confirmare: retrimite cererea cu allergenConfirmation primit în răspuns."
+          }
+        },
+        {
+          "name": "Get my orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/mine?page=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "mine"],
+              "query": [
+                { "key": "status", "value": "Placed", "disabled": true, "description": "Placed | Cancelled | PickedUp | NoShow" },
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get order by id",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/orders/{{orderId}}" }
+        },
+        {
+          "name": "Cancel order",
+          "request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel" }
+        },
+        {
+          "name": "Reorder preview",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"dailyMenuId\": \"{{dailyMenuId}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/orders/{{orderId}}/reorder-preview"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kitchen orders (KitchenStaff)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{kitchenToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Get kitchen orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders?startsAt={{menuDate}}T12:00:00%2B02:00",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kitchen", "orders"],
+              "query": [{ "key": "startsAt", "value": "{{menuDate}}T12:00:00%2B02:00" }]
+            }
+          }
+        },
+        {
+          "name": "Get portions summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/kitchen/orders/summary?startsAt={{menuDate}}T12:00:00%2B02:00",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "kitchen", "orders", "summary"],
+              "query": [{ "key": "startsAt", "value": "{{menuDate}}T12:00:00%2B02:00" }]
+            }
+          }
+        },
+        {
+          "name": "Mark order picked up",
+          "request": { "method": "PATCH", "header": [], "url": "{{baseUrl}}/api/v1/kitchen/orders/{{orderId}}/picked-up" }
+        },
+        {
+          "name": "Mark order no-show",
+          "request": { "method": "PATCH", "header": [], "url": "{{baseUrl}}/api/v1/kitchen/orders/{{orderId}}/no-show" }
+        }
+      ]
+    },
+    {
+      "name": "Reports (CanteenAdmin)",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Get order report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/orders?from=2026-11-01&to=2026-11-30",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "orders"],
+              "query": [
+                { "key": "from", "value": "2026-11-01" },
+                { "key": "to", "value": "2026-11-30" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
