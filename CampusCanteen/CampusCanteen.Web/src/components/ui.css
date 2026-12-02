@@ -1,0 +1,148 @@
+/* Shared visual primitives and motion used by student pages. */
+.ui-button {
+  cursor: pointer;
+  transition: color var(--motion-fast), background var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast), opacity var(--motion-fast);
+}
+
+.ui-button:disabled { cursor: not-allowed; opacity: 0.62; }
+.ui-feedback, .ui-state { animation: ui-state-enter 220ms ease both; }
+.ui-feedback--error { color: var(--color-error); }
+.ui-feedback--success { color: var(--color-success); }
+
+.ui-state { margin: 18px 0; color: var(--color-muted); }
+.ui-state--loading::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  content: "";
+  animation: loading-pulse 1.1s ease-in-out infinite;
+}
+.ui-state--empty { padding: 18px 0; }
+.ui-state-title {
+  margin: 0 0 5px;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 750;
+}
+.ui-state--empty > p:not(.ui-state-title) { margin: 0; }
+.ui-content-panel { min-width: 0; }
+.profile-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-controls:disabled { opacity: 0.72; }
+
+.page-transition {
+  min-width: 0;
+  animation: page-enter var(--motion-smooth) both;
+}
+.page-transition[hidden] { display: none; }
+.menu-view:not(.is-active) { display: none; }
+.menu-view.is-active { animation: page-enter var(--motion-smooth) both; }
+.auth-content, .history-content { animation: page-enter var(--motion-smooth) both; }
+
+.ui-disclosure-panel { min-width: 0; }
+.ui-disclosure-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.ui-disclosure-summary::-webkit-details-marker { display: none; }
+.ui-disclosure-summary:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+.ui-disclosure-chevron {
+  flex: 0 0 auto;
+  color: var(--color-accent);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform var(--motion-fast);
+}
+.ui-disclosure-panel[open] .ui-disclosure-chevron { transform: rotate(180deg); }
+.ui-disclosure-content { padding-top: 12px; }
+.ui-disclosure-panel[open] .ui-disclosure-content { animation: content-enter 240ms ease both; }
+
+.history-card, .ui-content-panel {
+  transition: transform var(--motion-fast), background var(--motion-fast), box-shadow var(--motion-fast);
+}
+.history-card:focus-within, .ui-content-panel:focus-within { transform: translateX(3px); }
+.history-card, .history-list > .ui-state { animation: content-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.history-list > :nth-child(2) { animation-delay: 35ms; }
+.history-list > :nth-child(3) { animation-delay: 70ms; }
+.history-list > :nth-child(4) { animation-delay: 105ms; }
+
+/* Product rows remain open menu entries rather than boxed cards. */
+.dish-list .dish-card,
+.dish-list-grid .dish-card,
+.dish-list-list .dish-card,
+.dish-list-list .dish-card:hover {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dish-card:hover, .dish-list-list .dish-card:hover { background: transparent; }
+.dish-card:hover .dish-illustration {
+  filter: saturate(1.12) drop-shadow(0 14px 18px rgb(119 76 41 / 14%));
+}
+.menu-heading::after { opacity: 0.34; filter: blur(24px); transform: scale(0.82); }
+.order-card { transform: translateY(-50px); }
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes content-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-state-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes loading-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@media (max-width: 760px) { .order-card { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Authentication uses the same full-width navigation and warm page canvas. */
+.auth-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 0;
+  background:
+    radial-gradient(ellipse at 82% 12%, rgb(223 157 105 / 11%), transparent 34rem),
+    linear-gradient(145deg, #fff8eb 0%, #fff1df 50%, #f6e8d7 100%);
+  background-attachment: fixed;
+}
+
+.auth-page > .site-header.menu-header {
+  width: 100%;
+  margin: 0;
+}
+
+.auth-content {
+  width: min(1180px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+.hero-copy::before { display: none; }
+
+@media (max-width: 760px) {
+  .auth-content { width: calc(100% - 32px); }
+}

@@ -19,6 +19,7 @@ export interface MenuItem {
   price: number;
   ingredients: string[];
   allergens: string[];
+  imageUrl?: string | null;
 }
 
 export interface PickupWindow {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { readApiError } from "./api/menu";
+import { ActionButton, EmptyState, FeedbackMessage, FormField, LoadingState } from "./components/Ui";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 
 const profilePath = "/api/v1/student/profile";
@@ -35,10 +36,20 @@ export default function ProfilePage({ session, navigation }: {
     const [message, setMessage] = useState("");
     const [profileExists, setProfileExists] = useState<boolean | null>(null);
     const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(Boolean(session));
+    const [loadError, setLoadError] = useState(false);
+    const [reloadProfile, setReloadProfile] = useState(0);
 
     useEffect(() => {
-        if (!session) return;
+        if (!session) {
+            setLoading(false);
+            return;
+        }
         const controller = new AbortController();
+        setLoading(true);
+        setLoadError(false);
+        setProfileExists(null);
+        setMessage("");
 
         async function loadProfile(accessToken: string) {
             try {
@@ -57,14 +68,18 @@ export default function ProfilePage({ session, navigation }: {
                 setAllergensInput(saved.allergens.join(", "));
                 setProfileExists(true);
             } catch (error) {
-                if (!controller.signal.aborted)
+                if (!controller.signal.aborted) {
+                    setLoadError(true);
                     setMessage(error instanceof Error ? error.message : "Profilul nu a putut fi încărcat.");
+                }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
             }
         }
 
         void loadProfile(session.accessToken);
         return () => controller.abort();
-    }, [session]);
+    }, [session, reloadProfile]);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -137,11 +152,18 @@ export default function ProfilePage({ session, navigation }: {
                     <p>Actualizează datele și preferințele folosite pentru comenzile tale.</p>
                 </div>
 
-                <form className="auth-card profile-card" onSubmit={handleSubmit}>
-                    <div className="card-accent" />
+                {loading && <LoadingState>Se încarcă profilul...</LoadingState>}
+                {!loading && !loadError && profileExists === false && (
+                    <EmptyState title="Profilul tău este aproape gata.">
+                        Completează datele și preferințele, apoi salvează-le.
+                    </EmptyState>
+                )}
 
-                    <div className="form-field">
-                        <label htmlFor="profile-name">Nume complet</label>
+                <form aria-busy={loading || saving} className="auth-card profile-card" onSubmit={handleSubmit}>
+                    <div className="card-accent" />
+                    <fieldset className="profile-controls" disabled={loading || saving}>
+
+                    <FormField id="profile-name" label="Nume complet">
                         <div className="input-wrap">
                             <input
                                 autoComplete="name"
@@ -157,10 +179,9 @@ export default function ProfilePage({ session, navigation }: {
                                 value={profile.fullName}
                             />
                         </div>
-                    </div>
+                    </FormField>
 
-                    <div className="form-field">
-                        <label htmlFor="profile-email">Email instituțional</label>
+                    <FormField id="profile-email" label="Email instituțional" hint="Emailul este asociat contului de student.">
                         <div className="input-wrap">
                             <input
                                 autoComplete="email"
@@ -170,11 +191,9 @@ export default function ProfilePage({ session, navigation }: {
                                 value={profile.email}
                             />
                         </div>
-                        <p className="field-hint">Emailul este asociat contului de student.</p>
-                    </div>
+                    </FormField>
 
-                    <div className="form-field">
-                        <label htmlFor="profile-phone">Număr de telefon</label>
+                    <FormField id="profile-phone" label="Număr de telefon">
                         <div className="input-wrap">
                             <input
                                 autoComplete="tel"
@@ -196,7 +215,7 @@ export default function ProfilePage({ session, navigation }: {
                                 value={profile.phone ?? ""}
                             />
                         </div>
-                    </div>
+                    </FormField>
 
                     <fieldset className="profile-preferences">
                         <legend>Preferințe alimentare</legend>
@@ -235,8 +254,7 @@ export default function ProfilePage({ session, navigation }: {
                         </label>
                     </fieldset>
 
-                    <div className="form-field">
-                        <label htmlFor="profile-allergens">Alergeni personali</label>
+                    <FormField id="profile-allergens" label="Alergeni personali" hint="Separă alergenii prin virgulă și folosește denumirile afișate în meniu." hintId="allergens-hint">
                         <div className="input-wrap">
                             <input
                                 aria-describedby="allergens-hint"
@@ -246,10 +264,7 @@ export default function ProfilePage({ session, navigation }: {
                                 value={allergensInput}
                             />
                         </div>
-                        <p className="field-hint" id="allergens-hint">
-                            Separă alergenii prin virgulă și folosește denumirile afișate în meniu.
-                        </p>
-                    </div>
+                    </FormField>
 
                     <fieldset className="profile-preferences">
                         <legend>Notificări</legend>
@@ -265,14 +280,20 @@ export default function ProfilePage({ session, navigation }: {
                         </label>
                     </fieldset>
 
-                    <button className="submit-button profile-save-button" disabled={!session || profileExists === null || saving} type="submit">
-                        <span>Salvează modificările</span>
+                    <ActionButton appearance="primary" className="submit-button profile-save-button" disabled={!session || profileExists === null || saving || loading} type="submit">
+                        <span>{saving ? "Se salvează..." : "Salvează modificările"}</span>
                         <span aria-hidden="true" className="button-arrow">⟶</span>
-                    </button>
+                    </ActionButton>
+                    </fieldset>
 
-                    <p aria-live="polite" className="form-message">
+                    <FeedbackMessage className="form-message" kind={message === "Profilul a fost salvat." ? "success" : "error"}>
                         {session ? message : "Autentifică-te pentru a salva profilul."}
-                    </p>
+                    </FeedbackMessage>
+                    {loadError && session && (
+                        <ActionButton appearance="secondary" onClick={() => setReloadProfile((value) => value + 1)} type="button">
+                            Încearcă din nou
+                        </ActionButton>
+                    )}
                 </form>
             </section>
         </main>

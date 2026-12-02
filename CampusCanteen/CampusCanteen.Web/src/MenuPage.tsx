@@ -49,8 +49,6 @@ interface AllergenWarning {
   orderFingerprint: string;
 }
 
-type LayoutMode = "grid" | "list";
-
 function isAllergenWarning(
   value: unknown,
 ): value is Pick<AllergenWarning, "matches" | "confirmation"> {
@@ -130,6 +128,38 @@ function PlateIllustration() {
   );
 }
 
+const dishPhotos: Record<string, string> = {
+  "salata caesar": "/images/dishes/salata-caesar.webp",
+  "paste carbonara": "/images/dishes/paste-carbonara.jpg",
+  "ciorba de legume": "/images/dishes/ciorba.jpg",
+  "pui cu orez": "/images/dishes/pui-cu-orez.jpg",
+  "clatite cu gem": "/images/dishes/clatite-cu-gem.jpg",
+  "sarmale cu mamaliga": "/images/dishes/sarmale.jpg",
+};
+
+function normalizedDishTitle(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function DishImage({ dish }: { dish: MenuDish }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrl = dish.item.imageUrl?.trim() || dishPhotos[normalizedDishTitle(dish.item.title)];
+
+  if (!imageUrl || imageFailed) return <PlateIllustration />;
+
+  return (
+    <div aria-hidden="true" className="dish-illustration">
+      <img
+        alt=""
+        className="dish-plate dish-photo-plate"
+        loading="lazy"
+        onError={() => setImageFailed(true)}
+        src={imageUrl}
+      />
+    </div>
+  );
+}
+
 export default function MenuPage({
   accessToken,
   reorderOrderId,
@@ -144,7 +174,6 @@ export default function MenuPage({
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>("grid");
   const [loadingMenus, setLoadingMenus] = useState(true);
   const [loadingDishes, setLoadingDishes] = useState(false);
   const [loadingWindows, setLoadingWindows] = useState(false);
@@ -492,26 +521,6 @@ export default function MenuPage({
             <p>
               {dishes.length} {dishes.length === 1 ? "preparat" : "preparate"}
             </p>
-            <div aria-label="Mod afișare preparate" className="layout-switch">
-              <button
-                aria-label="Afișare în grilă"
-                aria-pressed={layoutMode === "grid"}
-                className={layoutMode === "grid" ? "selected" : ""}
-                onClick={() => setLayoutMode("grid")}
-                type="button"
-              >
-                ▦
-              </button>
-              <button
-                aria-label="Afișare listă"
-                aria-pressed={layoutMode === "list"}
-                className={layoutMode === "list" ? "selected" : ""}
-                onClick={() => setLayoutMode("list")}
-                type="button"
-              >
-                ☷
-              </button>
-            </div>
           </div>
 
           {menuError && (
@@ -543,14 +552,14 @@ export default function MenuPage({
               <h2>Meniul nu conține preparate.</h2>
             </div>
           ) : (
-            <div className={`dish-list dish-list-${layoutMode}`}>
+            <div className="dish-list dish-list-grid">
               {dishes.map((dish) => {
                 const quantity =
                   cart.find((line) => line.dish.entryId === dish.entryId)?.quantity ??
                   0;
                 return (
                   <article className="dish-card" key={dish.entryId}>
-                    <PlateIllustration />
+                    <DishImage dish={dish} />
                     <div className="dish-copy">
                       <p className="dish-stock">
                         {dish.availableStock > 0
