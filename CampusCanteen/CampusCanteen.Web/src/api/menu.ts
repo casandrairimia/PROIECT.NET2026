@@ -97,6 +97,7 @@ export function getPickupWindows(
 
 export interface MenuCatalogItem {
   id: string;
+  entryId: string;
   name: string;
   description: string;
   price: number;
@@ -141,22 +142,30 @@ export function getDailyMenuItems(
   );
 }
 
-// Catalog IDs identify dishes; placing an order requires the daily menu entry ID.
-export function catalogDishes(
-  menu: DailyMenu,
-  items: MenuCatalogItem[],
-): MenuDish[] {
-  const entries = new Map(
-    menu.entries.map((entry) => [entry.menuItemId, entry.id]),
-  );
+export function catalogDishes(items: MenuCatalogItem[]): MenuDish[] {
   return items.map(
-    ({ name, availableStock, initialStock: _initialStock, ...item }) => {
-      const entryId = entries.get(item.id);
-      if (!entryId)
-        throw new Error(
-          "Meniul s-a modificat. Reincarca pagina pentru a continua.",
-        );
-      return { entryId, item: { ...item, title: name }, availableStock };
-    },
+    ({
+      id,
+      entryId,
+      name,
+      description,
+      price,
+      ingredients,
+      allergens,
+      imageUrl,
+      availableStock,
+    }) => ({
+      entryId,
+      item: {
+        id,
+        title: name,
+        description,
+        price,
+        ingredients,
+        allergens,
+        imageUrl,
+      },
+      availableStock,
+    }),
   );
 }

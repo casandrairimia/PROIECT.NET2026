@@ -286,7 +286,7 @@ export default function MenuPage({
           setPage(result.totalPages);
           return;
         }
-        const nextDishes = catalogDishes(selectedMenu, result.items);
+        const nextDishes = catalogDishes(result.items);
         setDishes(nextDishes);
         setKnownAllergens((current) => [
           ...new Set([
@@ -785,7 +785,10 @@ export default function MenuPage({
               <h2>Nu există meniuri publicate momentan.</h2>
               <p>Revino mai târziu pentru a vedea meniurile disponibile.</p>
             </div>
-          ) : selectedMenu.entries.length === 0 ? (
+          ) : totalCount === 0 &&
+            !querySearch &&
+            !availableOnly &&
+            excludedAllergens.length === 0 ? (
             <div className="menu-state">
               <h2>Meniul nu conține preparate.</h2>
             </div>

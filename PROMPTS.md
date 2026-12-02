@@ -1794,3 +1794,13 @@ pr-ul 54 a fost merge-uit in main. adu ultima versiune de main pe branch-ul meu 
 - normalizarea textului elimina acum spatiile marginale de pe valorile salvate si filtre. doua cazuri noi de integrare verifica alergeni cu spatii, taburi, linii noi, diferente de litere mari si diacritice, impreuna cu un preparat fara alergenul exclus.
 - am folosit sdk-ul .net 11.0.100 instalat temporar pentru verificare, fara schimbarea versiunilor proiectului. toate cele 728 de teste backend au trecut, fara teste esuate sau ignorate. cele 28 de verificari browser au trecut pe desktop si mobil, cu raspunsuri api controlate. acestea includ parametrii de paginare si filtrare, lipsa cererilor individuale la afisarea catalogului, raspunsuri intarziate, reordonare, imagini, cos si confirmarea alergenilor.
 - modificarile raman locale. merge-ul este pregatit pentru commit, fara commit sau push executat de codex.
+
+## 2026-12-02 - identificatorul intrarii direct in catalog
+
+ocupa-te de observatia din code review: catalogul trebuie sa trimita direct identificatorul intrarii din meniul zilnic, astfel incat frontendul sa il poata folosi la plasarea comenzii fara sa il mai caute in lista de intrari a meniului. pastreaza si identificatorul preparatului, actualizeaza maparea, documentatia si testele. fara commit sau push.
+
+- backendul proiecteaza acum identificatorul intrarii din aceeasi interogare sql si il include in fiecare element al catalogului, alaturi de identificatorul preparatului.
+- adaptorul frontend foloseste direct datele catalogului. afisarea unui catalog gol este stabilita din raspunsul catalogului, nu din lista de intrari a meniului.
+- testul backend existent verifica identificatorul intrarii corespunzatoare preparatului. un scenariu nou de browser verifica afisarea si plasarea comenzii chiar daca metadatele meniului nu contin intrarile, pe desktop si mobil.
+- compilarea frontendului a reusit. toate cele 10 teste backend pentru catalog si cele 30 de verificari browser au trecut. testele backend au folosit .net 11 si sqlite, iar verificarile browser au folosit raspunsuri api controlate. nu am rerulat intreaga suita backend pentru aceasta schimbare.
+- am actualizat documentatia contractului. modificarile sunt locale, fara commit sau push.
