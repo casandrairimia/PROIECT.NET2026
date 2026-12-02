@@ -125,6 +125,8 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [refreshError, setRefreshError] = useState("");
   const loadedStart = useRef("");
+  // True while an orders request is running; the automatic refresh waits for it instead of replacing it.
+  const requestInFlight = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -145,8 +147,9 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
   }, [accessToken, date]);
 
   useEffect(() => {
-    if (!selectedStart) { setData(null); setLastUpdated(null); setRefreshError(""); loadedStart.current = ""; return; }
+    if (!selectedStart) { setData(null); setLastUpdated(null); setRefreshError(""); loadedStart.current = ""; requestInFlight.current = false; return; }
     let active = true;
+    requestInFlight.current = true;
     // Same window already on screen: refresh in the background so the table, filters,
     // expanded rows and scroll position stay as they are.
     const background = loadedStart.current === selectedStart;
@@ -172,13 +175,18 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
           setError(message);
         }
       })
-      .finally(() => { if (active) { setLoadingOrders(false); setRefreshing(false); } });
+      // Only the current request clears the flag; a superseded one finishing late must not.
+      .finally(() => { if (active) { requestInFlight.current = false; setLoadingOrders(false); setRefreshing(false); } });
     return () => { active = false; };
   }, [accessToken, selectedStart, reload]);
 
   useEffect(() => {
     if (!selectedStart) return;
-    const refresh = () => { if (document.visibilityState === "visible") setReload((current) => current + 1); };
+    // Skip a tick while the previous request is still running, so a slow server does not
+    // get a new request every 20 s and the pending answer is not thrown away.
+    const refresh = () => {
+      if (document.visibilityState === "visible" && !requestInFlight.current) setReload((current) => current + 1);
+    };
     const timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
     // A hidden tab skips refreshes; catch up as soon as it is visible again.
     document.addEventListener("visibilitychange", refresh);
