@@ -19,7 +19,8 @@ public sealed class CreateMenuItemHandler(IMenuItemRepository repository)
             command.Description,
             command.Price,
             command.Ingredients?.ToArray(),
-            command.Allergens?.ToArray());
+            command.Allergens?.ToArray(),
+            command.ImageUrl);
 
         if (created.IsFailure)
             return Result<CreateMenuItemResponse>.Failure(created.Error);

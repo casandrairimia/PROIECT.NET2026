@@ -7,6 +7,28 @@ From the repository root, run `dotnet run --project CampusCanteen\CampusCanteen.
 In Postman, import `CampusCanteen\Postman\CampusCanteen.postman_collection.json` and run the collection against the running API.
 The collection includes at least three tested requests for each of the 10 menu-item and daily-menu CRUD slices. The API stores data in SQLite and applies pending EF Core migrations at startup.
 
+## Daily menu catalog v2
+
+`GET /api/v2/daily-menus/{id}/items` returns a paginated catalog with dish details, image URL, allergens, ingredients, and the menu entry's initial and available stock.
+
+Query parameters:
+
+- `page`: page number, default `1`.
+- `pageSize`: items per page, default `20`, maximum `100`.
+- `search`: case- and diacritic-insensitive substring search in the dish name.
+- `availableOnly=true`: return only dishes with available stock greater than zero.
+- `excludeAllergen`: repeatable; exclude dishes containing any supplied allergen, ignoring case and diacritics.
+
+Example: `/api/v2/daily-menus/{id}/items?page=1&pageSize=20&search=supa&availableOnly=true&excludeAllergen=gluten&excludeAllergen=lapte`.
+
+Valid empty pages return `200` with an empty `items` list. An unknown menu returns `404`; invalid query values return `400`. The SQLite query joins menu entries and dishes, filters allergens from the existing JSON arrays, and reads the count and page with a fixed number of SQL statements, avoiding one request per dish.
+
+Search and allergen comparisons normalize Unicode text on both stored values and filters, so `snitel` matches `șnițel` and `TELINA` excludes `țelină`. Page offsets use 64-bit arithmetic, so large valid page numbers return an empty page instead of wrapping around.
+
+`imageUrl` is optional when creating or updating a dish. Non-empty values must be absolute HTTP or HTTPS URLs up to 2048 characters. The `AddMenuItemImageUrl` migration adds a nullable column, preserving existing dishes.
+
+In the local comparison test with 100 dishes, reading each dish separately took 101 HTTP requests and 966.2 ms; the catalog took one request and 85.2 ms. These are local test measurements, not a production performance guarantee. Run the comparison with `dotnet test CampusCanteen/CampusCanteen.Api.Tests/CampusCanteen.Api.Tests.csproj --filter "FullyQualifiedName~Given_LargeMenu_When_ComparingCatalogRequests" --logger "console;verbosity=detailed"`.
+
 ## Local email and OTP testing
 
 In Development, when `Email__Host` is not configured, OTP messages are written to the API console instead of being sent. To inspect them in a local inbox, use Mailpit; its default SMTP port is `1025` and its web inbox is at `http://localhost:8025`.

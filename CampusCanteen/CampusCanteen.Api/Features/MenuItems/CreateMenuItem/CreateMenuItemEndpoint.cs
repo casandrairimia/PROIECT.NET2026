@@ -25,7 +25,8 @@ public static class CreateMenuItemEndpoint
             request.Description,
             request.Price,
             request.Ingredients,
-            request.Allergens);
+            request.Allergens,
+            request.ImageUrl);
 
         var result = await handler.HandleAsync(command, cancellationToken);
         var path = httpRequest.Path.ToUriComponent().TrimEnd('/');

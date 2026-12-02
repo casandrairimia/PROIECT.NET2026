@@ -6,6 +6,7 @@ public sealed class MenuItem
 {
     public const int MaxNameLength = 100;
     public const int MaxDescriptionLength = 500;
+    public const int MaxImageUrlLength = 2048;
 
     public Guid Id { get; }
     public string Title { get; private set; }
@@ -14,6 +15,7 @@ public sealed class MenuItem
     public decimal Price { get; private set; }
     public IReadOnlyList<string> Ingredients { get; }
     public IReadOnlyList<string> Allergens { get; }
+    public string? ImageUrl { get; private set; }
 
     // Single constructor; EF Core also binds it to restore persisted state.
     private MenuItem(
@@ -22,7 +24,8 @@ public sealed class MenuItem
         string description,
         decimal price,
         IReadOnlyList<string> ingredients,
-        IReadOnlyList<string> allergens)
+        IReadOnlyList<string> allergens,
+        string? imageUrl)
     {
         Id = id;
         Title = title;
@@ -31,6 +34,7 @@ public sealed class MenuItem
 
         Ingredients = Array.AsReadOnly(ingredients.ToArray());
         Allergens = Array.AsReadOnly(allergens.ToArray());
+        ImageUrl = imageUrl;
     }
 
     public static Result<MenuItem> Create(
@@ -38,7 +42,8 @@ public sealed class MenuItem
         string? description,
         decimal price,
         string[]? ingredients,
-        string[]? allergens)
+        string[]? allergens,
+        string? imageUrl = null)
     {
         var details = ValidateDetails(title, description, price);
 
@@ -61,28 +66,52 @@ public sealed class MenuItem
             return Result<MenuItem>.Failure(allergensResult.Error);
         }
 
+        var imageResult = ValidateImageUrl(imageUrl);
+        if (imageResult.IsFailure)
+            return Result<MenuItem>.Failure(imageResult.Error);
+
         MenuItem item = new MenuItem(
             Guid.NewGuid(),
             details.Value.Title,
             details.Value.Description,
             details.Value.Price,
             ingredients!,
-            allergens!
+            allergens!,
+            imageResult.Value
         );
 
         return Result<MenuItem>.Success(item);
     }
-    public Result<bool> UpdateDetails(string name, string? description, decimal price)
+    public Result<bool> UpdateDetails(string name, string? description, decimal price, string? imageUrl = null)
     {
         var details = ValidateDetails(name, description, price);
         if (details.IsFailure)
         {
             return Result<bool>.Failure(details.Error);
         }
+        var imageResult = ValidateImageUrl(imageUrl);
+        if (imageResult.IsFailure)
+            return Result<bool>.Failure(imageResult.Error);
         Title = details.Value.Title;
         Description = details.Value.Description;
         Price = details.Value.Price;
+        ImageUrl = imageResult.Value;
         return Result<bool>.Success(true);
+    }
+
+    private static Result<string?> ValidateImageUrl(string? imageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl))
+            return Result<string?>.Success(null);
+
+        var normalized = imageUrl.Trim();
+        if (normalized.Length > MaxImageUrlLength ||
+            !Uri.TryCreate(normalized, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return Result<string?>.Failure(Error.Validation("MenuItem.InvalidImageUrl",
+                $"Image URL must be an absolute HTTP or HTTPS URL no longer than {MaxImageUrlLength} characters."));
+
+        return Result<string?>.Success(normalized);
     }
 
     private static Result<(string Title,string Description, decimal Price)> ValidateDetails(

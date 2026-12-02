@@ -5,4 +5,5 @@ public sealed record CreateMenuItemCommand(
     string? Description,
     decimal Price,
     IReadOnlyList<string>? Ingredients,
-    IReadOnlyList<string>? Allergens);
+    IReadOnlyList<string>? Allergens,
+    string? ImageUrl = null);

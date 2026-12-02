@@ -4,4 +4,5 @@ public sealed record UpdateMenuItemCommand(
     Guid Id,
     string Name,
     string? Description,
-    decimal Price);
+    decimal Price,
+    string? ImageUrl = null);
