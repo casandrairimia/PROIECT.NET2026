@@ -81,10 +81,32 @@ export async function getKitchenData(accessToken: string, startsAt: string): Pro
   return { orders, summary };
 }
 
-export async function markKitchenOrder(accessToken: string, orderId: string, action: "ready" | "picked-up" | "no-show"): Promise<void> {
-  const response = await fetch(`/api/v1/kitchen/orders/${encodeURIComponent(orderId)}/${action}`, {
-    method: "PATCH",
-    headers: authHeaders(accessToken),
-  });
-  await ensureOk(response);
+export type KitchenAction = "ready" | "picked-up" | "no-show";
+
+// Carries the HTTP status so the page can explain a refusal (404, 409, ...) in Romanian.
+// status 0 means the request never reached the server.
+export class KitchenActionError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = "KitchenActionError";
+  }
+}
+
+export async function markKitchenOrder(accessToken: string, orderId: string, action: KitchenAction): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/kitchen/orders/${encodeURIComponent(orderId)}/${action}`, {
+      method: "PATCH",
+      headers: authHeaders(accessToken),
+    });
+  } catch {
+    throw new KitchenActionError(0, "");
+  }
+  if (response.ok) return;
+  try {
+    await ensureOk(response);
+  } catch (reason) {
+    throw new KitchenActionError(response.status, reason instanceof Error ? reason.message : "");
+  }
+  throw new KitchenActionError(response.status, "");
 }
