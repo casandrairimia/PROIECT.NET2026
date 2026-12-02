@@ -1,6 +1,7 @@
 import { displayDishName } from "./displayDishName";
 import { useEffect, useState } from "react";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
+import { ActionButton, ContentPanel, DisclosurePanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
 
 interface OrderLine {
     dailyMenuEntryId: string;
@@ -61,9 +62,12 @@ export default function OrderHistoryPage({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
+        setLoading(true);
+        setError("");
 
         async function loadOrders() {
             if (!accessToken) {
@@ -120,7 +124,7 @@ export default function OrderHistoryPage({
         void loadOrders();
 
         return () => controller.abort();
-    }, [accessToken, focusOrderId]);
+    }, [accessToken, focusOrderId, retryCount]);
 
     useEffect(() => {
         if (!loading && focusOrderId) {
@@ -165,12 +169,23 @@ export default function OrderHistoryPage({
                 </div>
 
                 <div aria-label="Comenzile mele" className="history-list" aria-busy={loading}>
-                    {loading && <p role="status">Se încarcă comenzile...</p>}
+                    {loading && <LoadingState>Se încarcă comenzile...</LoadingState>}
 
-                    {!loading && error && <p role="alert">{error}</p>}
+                    {!loading && error && (
+                        <div>
+                            <FeedbackMessage kind="error">{error}</FeedbackMessage>
+                            {accessToken && (
+                                <ActionButton appearance="secondary" onClick={() => setRetryCount((count) => count + 1)} type="button">
+                                    Încearcă din nou
+                                </ActionButton>
+                            )}
+                        </div>
+                    )}
 
                     {!loading && !error && orders.length === 0 && (
-                        <p>Nu ai încă nicio comandă.</p>
+                        <EmptyState title="Nu ai încă nicio comandă.">
+                            Comenzile plasate vor apărea aici.
+                        </EmptyState>
                     )}
 
                     {!loading && !error && orders.map((order) => {
@@ -180,20 +195,25 @@ export default function OrderHistoryPage({
                             .replaceAll(" ", "-");
 
                         return (
-                            <article className="history-card" id={`order-${order.orderId}`} key={order.orderId}>
-                                <div className="history-card-heading">
-                                    <div>
-                                        <p className="history-order-id">
-                                            Comanda {order.orderId.slice(0, 8).toUpperCase()}
-                                        </p>
-                                        <p className="history-date">{formatDate(order.menuDate)}</p>
+                            <DisclosurePanel
+                                className="history-card"
+                                defaultOpen
+                                id={`order-${order.orderId}`}
+                                key={order.orderId}
+                                summary={(
+                                    <div className="history-card-heading">
+                                        <div>
+                                            <p className="history-order-id">
+                                                Comanda {order.orderId.slice(0, 8).toUpperCase()}
+                                            </p>
+                                            <p className="history-date">{formatDate(order.menuDate)}</p>
+                                        </div>
+                                        <span className={`history-status history-status-${statusClass}`}>
+                                            {statusLabel}
+                                        </span>
                                     </div>
-
-                                    <span className={`history-status history-status-${statusClass}`}>
-                                        {statusLabel}
-                                    </span>
-                                </div>
-
+                                )}
+                            >
                                 <ul className="history-items">
                                     {order.lines.map((line) => (
                                         <li key={line.dailyMenuEntryId}>
@@ -205,7 +225,7 @@ export default function OrderHistoryPage({
 
                                 <div className="history-card-footer">
                                     <strong>{formatPrice(order.totalPrice)}</strong>
-                                    <button
+                                    <ActionButton appearance="secondary"
                                         className="reorder-button"
                                         onClick={() => {
                                             setMessage("");
@@ -214,16 +234,16 @@ export default function OrderHistoryPage({
                                         type="button"
                                     >
                                         Comandă din nou
-                                    </button>
+                                    </ActionButton>
                                 </div>
-                            </article>
+                            </DisclosurePanel>
                         );
                     })}
                 </div>
 
-                <p aria-live="polite" className="history-message">
+                <FeedbackMessage className="history-message" kind="info">
                     {message}
-                </p>
+                </FeedbackMessage>
             </section>
         </main>
     );

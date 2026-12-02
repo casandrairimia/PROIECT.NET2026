@@ -11,6 +11,7 @@ import CampusNavigation, {
   type MainNavigationPage,
 } from "./CampusNavigation";
 import { ApiError } from "./api/client";
+import { ActionButton, FeedbackMessage, FormField, PageTransition } from "./components/Ui";
 import { login, register, resendOtp, verifyEmail, verifyLogin } from "./api/auth";
 
 type AppPage =
@@ -25,6 +26,13 @@ type AppPage =
   | "kitchen"
   | "forecast"
   | "daily-report";
+
+function getAuthMessageKind(message: string): "info" | "success" | "error" {
+  if (!message) return "info";
+  if (/^(Email confirmat|Contul este verificat|Cont creat|Am trimis un cod)/.test(message)) return "success";
+  if (message.startsWith("Introdu codul de autentificare")) return "info";
+  return "error";
+}
 
 function tokenHasKitchenStaffRole(token: string): boolean {
   try {
@@ -233,6 +241,7 @@ export default function App() {
   if (isKitchenStaff) {
     const staffPage = page === "forecast" || page === "daily-report" ? page : "kitchen";
     return (
+      <PageTransition key={staffPage}>
       <main className={`${staffPage}-page`}>
         <header className="kitchen-header">
           <a className="brand" href="#bucatarie" onClick={(event) => { event.preventDefault(); changePage("kitchen"); }}>
@@ -244,12 +253,14 @@ export default function App() {
         {staffPage === "forecast" && <ForecastPage accessToken={accessToken} />}
         {staffPage === "daily-report" && <DailyReportPage accessToken={accessToken} />}
       </main>
+      </PageTransition>
     );
   }
 
   return (
     <>
-      <div hidden={page !== "menu"}>
+      <PageTransition>
+      <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
       <MenuPage
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
@@ -288,8 +299,8 @@ export default function App() {
 
       {(page === "login" || page === "register" || page === "verify-email" || page === "verify-login") && (
 
-    <main className="auth-page">
-      <header className="site-header">
+    <main className="auth-page" key={page}>
+      <header className="site-header menu-header">
         <a
           aria-label="Cantina Campus"
           className="brand"
@@ -360,17 +371,16 @@ export default function App() {
                   />
                 </div>
                 <p className="otp-note">Codul este valabil pentru perioada afișată în email. Dacă a expirat, poți solicita altul.</p>
-                <button className="secondary-button" disabled={isSubmitting} onClick={() => void handleResendCode()} type="button">
+                <ActionButton appearance="secondary" className="secondary-button" disabled={isSubmitting} onClick={() => void handleResendCode()} type="button">
                   Retrimite codul
-                </button>
-                <button className="text-button" onClick={() => changePage("login")} type="button">
+                </ActionButton>
+                <ActionButton className="text-button" onClick={() => changePage("login")} type="button">
                   Înapoi la autentificare
-                </button>
+                </ActionButton>
               </div>
             ) : (
               <>
-                <div className="form-field">
-                  <label htmlFor="email">Email instituțional</label>
+                <FormField id="email" label="Email instituțional">
                   <div className="input-wrap">
                     <MailIcon />
                     <input
@@ -382,10 +392,9 @@ export default function App() {
                       type="email"
                     />
                   </div>
-                </div>
+                </FormField>
 
-                <div className="form-field">
-                  <label htmlFor="password">Parolă</label>
+                <FormField id="password" label="Parolă">
                   <div className="input-wrap">
                     <LockIcon />
                     <input
@@ -408,11 +417,10 @@ export default function App() {
                       {passwordVisible ? "Ascunde" : "Arată"}
                     </button>
                   </div>
-                </div>
+                </FormField>
 
                 {page === "register" && (
-                  <div className="form-field">
-                    <label htmlFor="confirmPassword">Confirmă parola</label>
+                  <FormField id="confirmPassword" label="Confirmă parola">
                     <div className="input-wrap">
                       <LockIcon />
                       <input
@@ -424,7 +432,7 @@ export default function App() {
                         type={passwordVisible ? "text" : "password"}
                       />
                     </div>
-                  </div>
+                  </FormField>
                 )}
               </>
             )}
@@ -440,7 +448,7 @@ export default function App() {
               </>
             )}
 
-            <button className="submit-button" disabled={isSubmitting} type="submit">
+            <ActionButton appearance="primary" className="submit-button" disabled={isSubmitting} type="submit">
               <span>
                 {isSubmitting
                   ? "Se procesează..."
@@ -453,20 +461,20 @@ export default function App() {
                         : "Creează cont"}
               </span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
-            </button>
+            </ActionButton>
           </form>
 
-          <p aria-live="polite" className="form-message">{message}</p>
+          <FeedbackMessage className="form-message" kind={getAuthMessageKind(message)}>{message}</FeedbackMessage>
 
           {(page === "login" || page === "register") && (
             <p className="switch-page">
               {page === "login" ? "Nu ai încă un cont?" : "Ai deja un cont?"}
-              <button
+              <ActionButton
                 onClick={() => changePage(page === "login" ? "register" : "login")}
                 type="button"
               >
                 {page === "login" ? "Creează cont" : "Intră în cont"}
-              </button>
+              </ActionButton>
             </p>
           )}
         </section>
@@ -477,6 +485,7 @@ export default function App() {
       </section>
     </main>
       )}
+      </PageTransition>
     </>
   );
 }
