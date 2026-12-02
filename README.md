@@ -9,7 +9,7 @@ The collection includes at least three tested requests for each of the 10 menu-i
 
 ## Daily menu catalog v2
 
-`GET /api/v2/daily-menus/{id}/items` returns a paginated catalog with dish details, image URL, allergens, ingredients, and the menu entry's initial and available stock.
+`GET /api/v2/daily-menus/{id}/items` returns a paginated catalog with dish details, image URL, allergens, ingredients, and the menu entry's initial and available stock. Each item includes `id` (the dish ID) and `entryId` (the daily menu entry ID used as `dailyMenuEntryId` when placing an order).
 
 Query parameters:
 

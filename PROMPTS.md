@@ -1746,6 +1746,26 @@ respecta structura cqrs si conventiile proiectului. Verifica prin teste preferin
   existente si creeaza o tabela de notificari goala.
 - Implementarea este locala, necomisa. Jurnalul descrie verificari rulate de Codex.
 
+## 2026-11-29 - task-ul 4: alegerea preparatelor si plasarea comenzii
+
+adu ultima versiune de main si creeaza un branch separat pentru refacerea paginii de meniu si a cosului. vreau carduri mai compacte, cu informatiile esentiale, imagini atunci cand sunt disponibile si un panou de detalii pentru descriere, ingrediente si alergeni. adauga cautare dupa nume, filtre pentru disponibilitate si alergeni si paginare, fara sa se piarda produsele sau cantitatile din cos atunci cand schimb pagina sau filtrele.
+
+pe desktop, cosul trebuie sa ramana vizibil lateral, iar pe mobil sa se deschida intr-un panou usor de folosit. adauga feedback vizual pentru adaugare, eliminare si plasarea comenzii, cu tranzitii discrete si suport pentru tastatura si animatii reduse. pastreaza autentificarea, recomanda din istoric si confirmarea alergenilor. foloseste cod simplu, lizibil si componente cu responsabilitati clare.
+
+colegul de la task-ul 2 nu are inca un branch sau un contract pentru noul catalog. continua pe api-ul existent, fara sa inventezi endpointuri si fara sa implementezi partea lui de backend. noteaza ce va trebui conectat ulterior. verifica meniuri mari, denumiri lungi, stoc epuizat, filtre combinate si comportamentul pe desktop si mobil. pastreaza totul local, fara commit sau push.
+
+### rezultat si verificari
+
+- branch-ul feature/compact-menu-ordering porneste din ultima versiune origin/main disponibila, 2a117d3. main local a fost actualizat prin fast-forward.
+- cardurile au afisare compacta in grila sau lista, detalii intr-un dialog, selectie evidentiata si limita de cantitate in functie de stoc. imaginile sunt incarcate doar daca exista o adresa furnizata de catalog; lipsa sau esecul incarcarii foloseste un desen de rezerva.
+- cautarea ignora diacriticele si diferentele dintre litere mari si mici. filtrele de disponibilitate si excludere a alergenilor se combina. paginarea afiseaza cate noua preparate, iar cosul este separat de rezultatele filtrate.
+- cosul este lateral pe desktop si intr-un dialog pe mobil. dialogurile accepta inchidere prin escape, pastreaza navigarea cu tab in interior si readuc focusul la butonul de deschidere. animatiile respecta preferinta pentru miscare redusa.
+- prima compilare a gasit o integrare incompleta deja existenta pe main in componenta principala: fragmente de sintaxa invalida, flux otp incomplet si pagini fara legaturi. am refolosit implementarea otp si notificari din istoricul existent si am reintegrat navigarea catre bucatarie, raport si forecast, pentru ca aplicatia sa poata fi compilata si folosita.
+- compilarea frontendului cu npm run build a reusit. cele 20 de verificari playwright au trecut: zece scenarii rulate in chromium pentru desktop si mobil. sunt acoperite filtrele, paginarea, cosul, stocul, imaginile, detaliile, focusul, confirmarea alergenilor, plasarea reusita sau refuzata, erorile de incarcare si revenirea din autentificarea otp. capturile pentru nume lungi si meniul cu 30 de preparate au fost inspectate vizual.
+- testele folosesc raspunsuri api controlate, nu o baza de date reala. se ruleaza din folderul frontendului cu npm ci, npx playwright install chromium si npm run test:e2e. nu am rulat testele backend, deoarece aceasta implementare nu modifica backendul.
+- ramane integrarea cu api-ul de catalog al colegului: filtrare si paginare pe server si adresele imaginilor. momentan meniul se incarca prin rutele existente, apoi filtrarea si paginarea se fac local; aceasta varianta nu reduce numarul de cereri pentru detaliile preparatelor.
+- modificarile sunt locale, fara commit, push sau pull request.
+
 ## 2026-12-02 - Task 2: catalog paginat pentru meniul zilnic
 
 - Prompt exact: „2 — Catalog de preparate si meniu pregatit pentru scalare. As extinde aici endpoint-ul propus initial: raspuns complet pentru preparatele unui meniu, paginare, cautare dupa nume si filtre pentru disponibilitate si alergeni; imagine asociata preparatului cu validare si migrare; interogari fara incarcare repetata; teste pentru filtre combinate, pagini goale, stoc epuizat si date invalide; comparatie a numarului de cereri si timpului de incarcare pentru meniuri mai mari. Uita-te prin fisierele proiectului si respecta structura.”
@@ -1759,3 +1779,28 @@ respecta structura cqrs si conventiile proiectului. Verifica prin teste preferin
 - Niciun commit sau push nu a fost facut.
 - Preferinta ulterioara: noul catalog a fost mutat pe `GET /api/v2/daily-menus/{id}/items`; endpointurile v1 si legacy existente raman nemodificate. Testele si documentatia folosesc acum ruta v2.
 - Review PR: cautarea `snitel` trebuia sa gaseasca `Șnițel`, excluderea `TELINA` trebuia sa elimine `țelină`, iar offsetul paginii putea depasi `int`. S-a adaugat normalizare Unicode comuna prin functia SQLite `normalize_text`, inregistrata pe fiecare conexiune, pastrand filtrarea in SQL; offsetul se calculeaza cu `long`. Testele verifica exemplele diacritice si `page=int.MaxValue`. Verificare dupa fix: build inclus in rularea testelor; 726 teste trecute, 0 esuate, 0 ignorate.
+
+## 2026-12-02 - task-ul 4: integrarea catalogului din pr-ul 54
+
+pr-ul 54 a fost merge-uit in main. adu ultima versiune de main pe branch-ul meu si continua modificarile pentru meniul studentului si cosul de comanda. conecteaza cautarea, filtrele, paginarea si imaginile la catalogul nou, pastrand produsele si cantitatile din cos cand navighez intre pagini sau filtre. rezolva si problema semnalata la review, in care un alergen salvat cu spatii nu era exclus corect. pastreaza codul lizibil si conventiile proiectului, rezolva conflictele de integrare si verifica fluxurile existente. nu face commit sau push.
+
+### rezultat si verificari
+
+- am adus origin/main d4d3760 pe feature/compact-menu-ordering printr-un merge local fara commit. am rezolvat conflictele din aplicatia principala, pagina meniului si jurnal, pastrand navigarea comuna, paginile personalului si istoricul ambelor branch-uri.
+- meniul foloseste catalogul v2 cu pagini de noua preparate. cautarea se trimite dupa o pauza scurta de tastare, filtrele se combina pe server, iar cererile vechi sunt anulate cand selectia se schimba. cosul are stare separata de pagina si filtre.
+- raspunsul catalogului contine id-ul preparatului. adaptorul frontend il asociaza cu id-ul intrarii din meniul zilnic, astfel incat plasarea comenzii sa trimita identificatorul corect. afisarea normala a catalogului foloseste o cerere pentru pagina, fara citirea separata a fiecarui preparat.
+- imaginile sunt preluate din catalog, cu afisare de rezerva la lipsa sau eroare. filtrul de alergeni permite si introducerea unei valori care nu apare pe pagina curenta. pe mobil, lista de filtre se deschide in fluxul paginii si nu acopera butoanele de dedesubt.
+- reordonarea incarca detaliile produselor selectate din istoric, inclusiv daca acestea nu sunt pe pagina curenta. cantitatile, avertizarea despre alergeni si selectarea intervalului sunt pastrate in fluxul comenzii.
+- normalizarea textului elimina acum spatiile marginale de pe valorile salvate si filtre. doua cazuri noi de integrare verifica alergeni cu spatii, taburi, linii noi, diferente de litere mari si diacritice, impreuna cu un preparat fara alergenul exclus.
+- am folosit sdk-ul .net 11.0.100 instalat temporar pentru verificare, fara schimbarea versiunilor proiectului. toate cele 728 de teste backend au trecut, fara teste esuate sau ignorate. cele 28 de verificari browser au trecut pe desktop si mobil, cu raspunsuri api controlate. acestea includ parametrii de paginare si filtrare, lipsa cererilor individuale la afisarea catalogului, raspunsuri intarziate, reordonare, imagini, cos si confirmarea alergenilor.
+- modificarile raman locale. merge-ul este pregatit pentru commit, fara commit sau push executat de codex.
+
+## 2026-12-02 - identificatorul intrarii direct in catalog
+
+ocupa-te de observatia din code review: catalogul trebuie sa trimita direct identificatorul intrarii din meniul zilnic, astfel incat frontendul sa il poata folosi la plasarea comenzii fara sa il mai caute in lista de intrari a meniului. pastreaza si identificatorul preparatului, actualizeaza maparea, documentatia si testele. fara commit sau push.
+
+- backendul proiecteaza acum identificatorul intrarii din aceeasi interogare sql si il include in fiecare element al catalogului, alaturi de identificatorul preparatului.
+- adaptorul frontend foloseste direct datele catalogului. afisarea unui catalog gol este stabilita din raspunsul catalogului, nu din lista de intrari a meniului.
+- testul backend existent verifica identificatorul intrarii corespunzatoare preparatului. un scenariu nou de browser verifica afisarea si plasarea comenzii chiar daca metadatele meniului nu contin intrarile, pe desktop si mobil.
+- compilarea frontendului a reusit. toate cele 10 teste backend pentru catalog si cele 30 de verificari browser au trecut. testele backend au folosit .net 11 si sqlite, iar verificarile browser au folosit raspunsuri api controlate. nu am rerulat intreaga suita backend pentru aceasta schimbare.
+- am actualizat documentatia contractului. modificarile sunt locale, fara commit sau push.

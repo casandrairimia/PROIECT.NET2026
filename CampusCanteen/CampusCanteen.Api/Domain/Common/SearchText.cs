@@ -21,6 +21,6 @@ public static class SearchText
                 normalized.Append(char.ToLowerInvariant(character));
         }
 
-        return normalized.ToString();
+        return normalized.ToString().Trim();
     }
 }

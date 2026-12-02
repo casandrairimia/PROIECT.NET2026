@@ -16,6 +16,7 @@ public sealed record MenuCatalogPage(IReadOnlyList<MenuCatalogEntry> Items, int 
 
 public sealed record MenuCatalogEntry(
     Guid Id,
+    Guid EntryId,
     string Name,
     string Description,
     decimal Price,
