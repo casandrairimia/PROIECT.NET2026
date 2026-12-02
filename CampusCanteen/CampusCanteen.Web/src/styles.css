@@ -1562,6 +1562,13 @@ input {
     white-space: nowrap;
   }
 
+  .auth-page > .site-header.menu-header > .menu-nav {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
   .menu-nav > * {
     flex: 0 0 auto;
   }

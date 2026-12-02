@@ -257,7 +257,7 @@ test("allergen confirmation is required and sends the confirmation token", async
   expect(attempts).toBe(2);
 });
 
-test("large menus and long names fit the viewport in grid and list views", async ({
+test("large menus and long names fit the viewport in the single grid layout", async ({
   page,
 }, testInfo) => {
   await page.route(
@@ -274,6 +274,10 @@ test("large menus and long names fit the viewport in grid and list views", async
   );
   await page.reload();
   await expect(page.locator(".dish-card")).toHaveCount(9);
+  await expect(page.locator(".dish-list-grid")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Afișare listă" }),
+  ).toHaveCount(0);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -283,12 +287,6 @@ test("large menus and long names fit the viewport in grid and list views", async
     path: testInfo.outputPath("menu-grid.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Afișare listă" }).click();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
 });
 
 test("a rejected order keeps quantities and displays the API error", async ({
@@ -344,6 +342,15 @@ test("login still requires OTP and returning to the menu preserves the cart", as
     .click();
   await page.getByRole("button", { name: "Deconectare" }).click();
   await page.getByRole("button", { name: "Contul meu", exact: true }).click();
+  const navigation = page.getByRole("navigation", {
+    name: "Navigare principală",
+  });
+  expect(
+    await navigation.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= window.innerWidth;
+    }),
+  ).toBe(true);
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({
       json: {
