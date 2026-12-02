@@ -1,7 +1,12 @@
 import { displayDishName } from "./displayDishName";
+import CampusNavigation, {
+  type CampusNavigationContext,
+} from "./CampusNavigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   getDailyMenus,
+  getDailyMenuItems,
+  catalogDishes,
   getMenuItem,
   getPickupWindows,
   readApiError,
@@ -11,7 +16,11 @@ import {
 } from "./api/menu";
 import { ApiError } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
-import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
+import { normalizeSearch } from "./menu/catalog";
+import { DishCard } from "./menu/DishCard";
+import { DishImage } from "./menu/DishImage";
+import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
+import "./menu/menu-ordering.css";
 
 interface MenuPageProps {
   accessToken: string;
@@ -117,17 +126,9 @@ function getErrorMessage(error: unknown): string {
   if (error instanceof TypeError) {
     return "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează.";
   }
-  return error instanceof Error ? error.message : "A apărut o eroare neașteptată.";
-}
-
-function PlateIllustration() {
-  return (
-    <div aria-hidden="true" className="dish-illustration">
-      <span className="dish-plate">
-        <span className="dish-center" />
-      </span>
-    </div>
-  );
+  return error instanceof Error
+    ? error.message
+    : "A apărut o eroare neașteptată.";
 }
 
 export default function MenuPage({
@@ -140,7 +141,12 @@ export default function MenuPage({
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
-  const [dishesMenuId, setDishesMenuId] = useState("");
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [querySearch, setQuerySearch] = useState("");
+  const [knownAllergens, setKnownAllergens] = useState<string[]>([]);
+  const [allergenInput, setAllergenInput] = useState("");
+  const [preparingReorder, setPreparingReorder] = useState(false);
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -155,6 +161,49 @@ export default function MenuPage({
   const [allergenWarning, setAllergenWarning] =
     useState<AllergenWarning | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [search, setSearch] = useState("");
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [detailsDish, setDetailsDish] = useState<MenuDish | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartFeedback, setCartFeedback] = useState("");
+
+  const allergens = [
+    ...new Set([...knownAllergens, ...excludedAllergens]),
+  ].sort((a, b) => a.localeCompare(b, "ro"));
+
+  function addAllergen() {
+    const value = allergenInput.trim();
+    if (!value || value.length > 100) return;
+    if (
+      !excludedAllergens.some(
+        (allergen) => normalizeSearch(allergen) === normalizeSearch(value),
+      )
+    ) {
+      setExcludedAllergens((current) => [...current, value]);
+      setPage(1);
+    }
+    setAllergenInput("");
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuerySearch(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  function resetFilters() {
+    setSearch("");
+    setQuerySearch("");
+    setAvailableOnly(false);
+    setExcludedAllergens([]);
+    setPage(1);
+  }
+
+  function openCart() {
+    if (window.matchMedia("(max-width: 900px)").matches) setCartOpen(true);
+    else document.getElementById("comanda")?.focus();
+  }
 
   const selectedMenu = menus.find((menu) => menu.id === selectedMenuId) ?? null;
   const selectedWindow =
@@ -188,8 +237,10 @@ export default function MenuPage({
         setSelectedMenuId((current) =>
           availableMenus.some((menu) => menu.id === current)
             ? current
-            : (availableMenus.find((menu) => menu.date === today) ??
-                availableMenus[0])?.id ?? "",
+            : ((
+                availableMenus.find((menu) => menu.date === today) ??
+                availableMenus[0]
+              )?.id ?? ""),
         );
       })
       .catch((error: unknown) => {
@@ -203,41 +254,63 @@ export default function MenuPage({
   }, [reloadKey]);
 
   useEffect(() => {
+    setCart([]);
+    setDetailsDish(null);
+    setKnownAllergens([]);
+    setPage(1);
+  }, [selectedMenuId]);
+
+  useEffect(() => {
     setAllergenWarning(null);
     if (!selectedMenu) {
       setDishes([]);
-      setPickupWindows([]);
-      setSelectedWindowId("");
-      setCart([]);
+      setTotalCount(0);
+      setTotalPages(1);
       return;
     }
-
     const controller = new AbortController();
-    const itemIds = [...new Set(selectedMenu.entries.map((entry) => entry.menuItemId))];
-
     setLoadingDishes(true);
     setMenuError("");
     setDishes([]);
-    setDishesMenuId("");
-    setCart([]);
-    Promise.all(itemIds.map((id) => getMenuItem(id, controller.signal)))
-      .then((items) => {
-        const itemsById = new Map(items.map((item) => [item.id, item]));
-        const menuDishes = selectedMenu.entries.map((entry) => {
-          const item = itemsById.get(entry.menuItemId);
-          if (!item) {
-            throw new Error(`Lipsește detaliul preparatului ${entry.menuItemId}.`);
-          }
-          return {
-            entryId: entry.id,
-            item: { ...item, title: displayDishName(item.title) },
-            availableStock: entry.availableStock,
-          };
-        });
-        if (!controller.signal.aborted) {
-          setDishes(menuDishes);
-          setDishesMenuId(selectedMenu.id);
+    setDetailsDish(null);
+    getDailyMenuItems(
+      selectedMenu.id,
+      { search: querySearch, availableOnly, excludedAllergens, page },
+      controller.signal,
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setTotalCount(result.totalCount);
+        setTotalPages(Math.max(1, result.totalPages));
+        if (result.totalPages > 0 && page > result.totalPages) {
+          setPage(result.totalPages);
+          return;
         }
+        const nextDishes = catalogDishes(result.items);
+        setDishes(nextDishes);
+        setKnownAllergens((current) => [
+          ...new Set([
+            ...current,
+            ...result.items
+              .flatMap((item) => item.allergens)
+              .map((value) => value.trim()),
+          ]),
+        ]);
+        setCart((current) =>
+          current
+            .map((line) => {
+              const updated = nextDishes.find(
+                (dish) => dish.entryId === line.dish.entryId,
+              );
+              return updated
+                ? {
+                    dish: updated,
+                    quantity: Math.min(line.quantity, updated.availableStock),
+                  }
+                : line;
+            })
+            .filter((line) => line.quantity > 0),
+        );
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMenuError(getErrorMessage(error));
@@ -245,11 +318,16 @@ export default function MenuPage({
       .finally(() => {
         if (!controller.signal.aborted) setLoadingDishes(false);
       });
+    return () => controller.abort();
+  }, [selectedMenu, querySearch, availableOnly, excludedAllergens, page]);
 
-    setLoadingWindows(true);
-    setWindowError("");
+  useEffect(() => {
     setPickupWindows([]);
     setSelectedWindowId("");
+    if (!selectedMenu) return;
+    const controller = new AbortController();
+    setLoadingWindows(true);
+    setWindowError("");
     getPickupWindows(selectedMenu.date, controller.signal)
       .then((windows) => {
         if (!controller.signal.aborted) setPickupWindows(windows);
@@ -265,21 +343,25 @@ export default function MenuPage({
   }, [selectedMenu]);
 
   useEffect(() => {
-    if (!reorderOrderId || !selectedMenu || dishesMenuId !== selectedMenu.id) return;
+    if (!reorderOrderId || !selectedMenu) return;
 
     const orderId = reorderOrderId;
     const currentMenu = selectedMenu;
-    const currentDishes = dishes;
     const controller = new AbortController();
 
     async function prepareReorder() {
       if (!accessToken) {
-        setOrderMessage("Autentifică-te pentru a pregăti o comandă din istoric.");
+        setOrderMessage(
+          "Autentifică-te pentru a pregăti o comandă din istoric.",
+        );
         onReorderHandled();
         return;
       }
 
-      setOrderMessage("Se verifică preparatele și stocul din meniul selectat...");
+      setPreparingReorder(true);
+      setOrderMessage(
+        "Se verifica preparatele si stocul din meniul selectat...",
+      );
 
       try {
         const response = await fetch(
@@ -297,37 +379,76 @@ export default function MenuPage({
 
         if (!response.ok) throw await readApiError(response);
 
-        const preview = await response.json() as ReorderPreviewResponse;
-        const dishesByEntryId = new Map(currentDishes.map((dish) => [dish.entryId, dish]));
-        const nextCart = preview.lines.flatMap((line) => {
-          const dish = dishesByEntryId.get(line.dailyMenuEntryId);
-          return dish ? [{ dish, quantity: line.quantity }] : [];
-        });
+        const preview = (await response.json()) as ReorderPreviewResponse;
+        const nextCart = await Promise.all(
+          preview.lines.map(async (line) => {
+            const entry = currentMenu.entries.find(
+              (value) => value.id === line.dailyMenuEntryId,
+            );
+            if (!entry)
+              throw new Error("Un preparat nu mai exista in meniul selectat.");
+            const item = await getMenuItem(line.menuItemId, controller.signal);
+            return {
+              dish: {
+                entryId: entry.id,
+                item,
+                availableStock: entry.availableStock,
+              },
+              quantity: line.quantity,
+            };
+          }),
+        );
+        if (controller.signal.aborted) return;
         setCart(nextCart);
 
         const unavailable = preview.unavailableItems
-          .map((item) => `${displayDishName(item.menuItemName)}: ${item.reason}`)
+          .map((item) => `${item.menuItemName}: ${item.reason}`)
           .join(" ");
         if (nextCart.length === 0) {
-          setOrderMessage(unavailable || "Niciun preparat din comanda inițială nu este disponibil în meniul selectat.");
+          setOrderMessage(
+            unavailable ||
+              "Niciun preparat din comanda inițială nu este disponibil în meniul selectat.",
+          );
         } else if (unavailable) {
-          setOrderMessage(`Am adăugat preparatele disponibile. Nu am inclus: ${unavailable}`);
+          setOrderMessage(
+            `Am adăugat preparatele disponibile. Nu am inclus: ${unavailable}`,
+          );
         } else {
-          setOrderMessage("Preparatele au fost adăugate în coș. Alege un interval și plasează comanda.");
+          setOrderMessage(
+            "Preparatele au fost adăugate în coș. Alege un interval și plasează comanda.",
+          );
         }
       } catch (error) {
         if (!controller.signal.aborted) setOrderMessage(getErrorMessage(error));
       } finally {
-        if (!controller.signal.aborted) onReorderHandled();
+        if (!controller.signal.aborted) {
+          setPreparingReorder(false);
+          onReorderHandled();
+        }
       }
     }
 
     void prepareReorder();
-    return () => controller.abort();
-  }, [accessToken, dishes, dishesMenuId, onReorderHandled, reorderOrderId, selectedMenu]);
+    return () => {
+      controller.abort();
+      setPreparingReorder(false);
+    };
+  }, [accessToken, onReorderHandled, reorderOrderId, selectedMenu]);
 
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
-    if (placingOrder) return;
+    if (placingOrder || preparingReorder) return;
+    const currentQuantity =
+      cart.find((line) => line.dish.entryId === dish.entryId)?.quantity ?? 0;
+    if (
+      (change > 0 && currentQuantity >= dish.availableStock) ||
+      (change < 0 && currentQuantity === 0)
+    )
+      return;
+    setCartFeedback(
+      change > 0
+        ? `Am adaugat o portie de ${dish.item.title}.`
+        : `Am eliminat o portie de ${dish.item.title}.`,
+    );
     setOrderMessage("");
     setAllergenWarning(null);
     setCart((current) => {
@@ -354,9 +475,11 @@ export default function MenuPage({
     allergenConfirmation?: string,
     expectedFingerprint?: string,
   ) {
-    if (placingOrder) return;
+    if (placingOrder || preparingReorder) return;
     if (!cart.length) {
-      setOrderMessage("Adaugă cel puțin un preparat înainte să plasezi comanda.");
+      setOrderMessage(
+        "Adaugă cel puțin un preparat înainte să plasezi comanda.",
+      );
       return;
     }
     if (!selectedMenu) {
@@ -364,7 +487,9 @@ export default function MenuPage({
       return;
     }
     if (!selectedWindow) {
-      setOrderMessage("Selectează un interval de ridicare înainte să plasezi comanda.");
+      setOrderMessage(
+        "Selectează un interval de ridicare înainte să plasezi comanda.",
+      );
       return;
     }
     if (!accessToken) {
@@ -386,7 +511,9 @@ export default function MenuPage({
     };
     const orderFingerprint = JSON.stringify(request);
     if (expectedFingerprint && expectedFingerprint !== orderFingerprint) {
-      setOrderMessage("Comanda s-a modificat. Verifică din nou avertizarea înainte de confirmare.");
+      setOrderMessage(
+        "Comanda s-a modificat. Verifică din nou avertizarea înainte de confirmare.",
+      );
       setPlacingOrder(false);
       return;
     }
@@ -398,11 +525,15 @@ export default function MenuPage({
       });
       setCart([]);
       setSelectedWindowId("");
-      setOrderMessage(`Comanda a fost plasată cu succes. Număr comandă: ${response.orderId}`);
+      setCartFeedback("Comanda a fost plasata cu succes.");
+      setOrderMessage(
+        `Comanda a fost plasată cu succes. Număr comandă: ${response.orderId}`,
+      );
       setReloadKey((key) => key + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
+        setCartOpen(false);
         onSessionExpired();
       } else if (error instanceof ApiError && error.status === 409) {
         if (isAllergenWarning(error.responseBody)) {
@@ -412,7 +543,9 @@ export default function MenuPage({
           });
           setOrderMessage("Comanda conține alergeni salvați în profilul tău.");
         } else {
-          setOrderMessage(error.message);
+          setOrderMessage(
+            "Stocul sau intervalul s-a schimbat. Meniul va fi actualizat; verifică selecția și încearcă din nou.",
+          );
           setReloadKey((key) => key + 1);
         }
       } else {
@@ -428,7 +561,7 @@ export default function MenuPage({
   );
 
   return (
-    <main className="menu-page">
+    <main className="menu-page ordering-page">
       <header className="menu-header">
         <a aria-label="Cantina Campus" className="brand" href="#meniu">
           <span aria-hidden="true" className="brand-mark">
@@ -439,11 +572,16 @@ export default function MenuPage({
           <span>Cantina Campus</span>
         </a>
         <CampusNavigation activePage="menu" {...navigation} />
-        <a className="cart-summary-link" href="#comanda">
+        <button
+          className="cart-summary-link"
+          type="button"
+          onClick={openCart}
+          aria-label={`Deschide comanda, ${cartCount} produse`}
+        >
           <span aria-hidden="true">▢</span>
           <span>Comanda</span>
           <span className="cart-count">{cartCount}</span>
-        </a>
+        </button>
       </header>
 
       <div className="menu-content" id="meniu">
@@ -458,19 +596,29 @@ export default function MenuPage({
                 </span>
               )}
             </div>
-            <h1>Meniul zilei<span>.</span></h1>
+            <h1>
+              Pauza buna incepe aici<span>.</span>
+            </h1>
+            <p className="catalog-intro">
+              Alege ceva pe gustul tau. Noi pregatim, tu te bucuri de pauza.
+            </p>
             <div className="menu-date-row">
               {selectedMenu && <span>{formatMenuDate(selectedMenu.date)}</span>}
               {selectedMenu && (
                 <>
-                  <span aria-hidden="true" className="date-separator">·</span>
-                  <span>Comenzile până la {selectedMenu.orderCutoff.slice(0, 5)}</span>
+                  <span aria-hidden="true" className="date-separator">
+                    ·
+                  </span>
+                  <span>
+                    Comenzile până la {selectedMenu.orderCutoff.slice(0, 5)}
+                  </span>
                 </>
               )}
               {menus.length > 1 && (
                 <label className="menu-date-select">
                   <span className="visually-hidden">Alege data meniului</span>
                   <select
+                    disabled={placingOrder || preparingReorder}
                     onChange={(event) => {
                       setSelectedMenuId(event.target.value);
                       setOrderMessage("");
@@ -488,9 +636,108 @@ export default function MenuPage({
             </div>
           </div>
 
+          <section
+            className="catalog-filters"
+            aria-label="Cauta si filtreaza preparatele"
+          >
+            <label className="catalog-search">
+              <span>Cauta un preparat</span>
+              <input
+                type="search"
+                maxLength={100}
+                placeholder="De ce ti-e pofta?"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="catalog-availability">
+              <input
+                type="checkbox"
+                checked={availableOnly}
+                onChange={(event) => {
+                  setAvailableOnly(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Doar disponibile
+            </label>
+            <details className="catalog-allergen-filter">
+              <summary>
+                Exclude alergeni{" "}
+                {excludedAllergens.length > 0 &&
+                  `(${excludedAllergens.length})`}
+              </summary>
+              <fieldset>
+                <legend>Ascunde preparatele care contin:</legend>
+                {allergens.length === 0 && (
+                  <p>Poti introduce alergenul pe care doresti sa il excluzi.</p>
+                )}
+                <label htmlFor="excluded-allergen-input">
+                  Adauga un alergen de exclus
+                </label>
+                <div className="catalog-allergen-input">
+                  <input
+                    id="excluded-allergen-input"
+                    type="text"
+                    maxLength={100}
+                    value={allergenInput}
+                    placeholder="De exemplu: gluten"
+                    onChange={(event) => setAllergenInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addAllergen();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={!allergenInput.trim()}
+                    onClick={addAllergen}
+                  >
+                    Exclude
+                  </button>
+                </div>
+                {allergens.map((allergen) => (
+                  <label key={allergen}>
+                    <input
+                      type="checkbox"
+                      checked={excludedAllergens.includes(allergen)}
+                      onChange={(event) => {
+                        setExcludedAllergens((current) =>
+                          event.target.checked
+                            ? [...current, allergen]
+                            : current.filter((value) => value !== allergen),
+                        );
+                        setPage(1);
+                      }}
+                    />
+                    {allergen}
+                  </label>
+                ))}
+                <p>
+                  Filtrul foloseste alergenii declarati. Verifica detaliile
+                  inainte de a comanda.
+                </p>
+              </fieldset>
+            </details>
+            {(search || availableOnly || excludedAllergens.length > 0) && (
+              <button
+                type="button"
+                className="catalog-reset"
+                onClick={resetFilters}
+              >
+                Reseteaza filtrele
+              </button>
+            )}
+          </section>
+
           <div className="menu-toolbar">
             <p>
-              {dishes.length} {dishes.length === 1 ? "preparat" : "preparate"}
+              {totalCount} {totalCount === 1 ? "preparat" : "preparate"}
             </p>
             <div aria-label="Mod afișare preparate" className="layout-switch">
               <button
@@ -538,75 +785,70 @@ export default function MenuPage({
               <h2>Nu există meniuri publicate momentan.</h2>
               <p>Revino mai târziu pentru a vedea meniurile disponibile.</p>
             </div>
-          ) : dishes.length === 0 ? (
+          ) : totalCount === 0 &&
+            !querySearch &&
+            !availableOnly &&
+            excludedAllergens.length === 0 ? (
             <div className="menu-state">
               <h2>Meniul nu conține preparate.</h2>
             </div>
           ) : (
-            <div className={`dish-list dish-list-${layoutMode}`}>
-              {dishes.map((dish) => {
-                const quantity =
-                  cart.find((line) => line.dish.entryId === dish.entryId)?.quantity ??
-                  0;
-                return (
-                  <article className="dish-card" key={dish.entryId}>
-                    <PlateIllustration />
-                    <div className="dish-copy">
-                      <p className="dish-stock">
-                        {dish.availableStock > 0
-                          ? `${dish.availableStock} disponibile`
-                          : "Stoc epuizat"}
-                      </p>
-                      <h2>{dish.item.title}</h2>
-                      {dish.item.description && (
-                        <p className="dish-description">{dish.item.description}</p>
-                      )}
-                      {dish.item.allergens.length > 0 && (
-                        <p className="dish-allergens">
-                          Alergeni: {dish.item.allergens.join(", ")}
-                        </p>
-                      )}
-                    </div>
-                    <div className="dish-purchase">
-                      <strong>{formatPrice(dish.item.price)}</strong>
-                      {quantity === 0 ? (
-                        <button
-                          aria-label={`Adaugă ${dish.item.title} în comandă`}
-                          className="add-dish-button"
-                          disabled={dish.availableStock <= 0}
-                          onClick={() => updateQuantity(dish, 1)}
-                          type="button"
-                        >
-                          +
-                        </button>
-                      ) : (
-                        <div
-                          aria-label={`${quantity} porții: ${dish.item.title}`}
-                          className="quantity-control"
-                        >
-                          <button
-                            aria-label={`Elimină o porție de ${dish.item.title}`}
-                            onClick={() => updateQuantity(dish, -1)}
-                            type="button"
-                          >
-                            −
-                          </button>
-                          <span>{quantity}</span>
-                          <button
-                            aria-label={`Adaugă o porție de ${dish.item.title}`}
-                            disabled={quantity >= dish.availableStock}
-                            onClick={() => updateQuantity(dish, 1)}
-                            type="button"
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <>
+              {totalCount === 0 ? (
+                <div className="menu-state">
+                  <h2>Niciun preparat nu corespunde filtrelor.</h2>
+                  <p>Cosul tau este pastrat. Poti incerca alta cautare.</p>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={resetFilters}
+                  >
+                    Arata toate preparatele
+                  </button>
+                </div>
+              ) : (
+                <div className={`dish-list dish-list-${layoutMode}`}>
+                  {dishes.map((dish) => (
+                    <DishCard
+                      key={dish.entryId}
+                      dish={dish}
+                      quantity={
+                        cart.find((line) => line.dish.entryId === dish.entryId)
+                          ?.quantity ?? 0
+                      }
+                      price={formatPrice(dish.item.price)}
+                      placingOrder={placingOrder || preparingReorder}
+                      onDetails={setDetailsDish}
+                      onQuantityChange={updateQuantity}
+                    />
+                  ))}
+                </div>
+              )}
+              {totalCount > 0 && (
+                <nav
+                  className="catalog-pagination"
+                  aria-label="Paginare preparate"
+                >
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    Inapoi
+                  </button>
+                  <span aria-live="polite">
+                    Pagina {page} din {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Inainte
+                  </button>
+                </nav>
+              )}
+            </>
           )}
 
           <p className="menu-disclaimer">
@@ -615,11 +857,13 @@ export default function MenuPage({
           </p>
         </section>
 
-        <aside aria-labelledby="order-title" className="order-card" id="comanda">
+        <ResponsiveCart open={cartOpen} onClose={() => setCartOpen(false)}>
           <div className="order-heading">
             <div>
               <p className="menu-eyebrow">Comanda ta</p>
-              <h2 id="order-title">Comanda ta<span>.</span></h2>
+              <h2 id="order-title">
+                Comanda ta<span>.</span>
+              </h2>
             </div>
             <span className="order-count">
               {cartCount} {cartCount === 1 ? "produs" : "produse"}
@@ -629,7 +873,9 @@ export default function MenuPage({
           <div className="order-lines">
             {cart.length === 0 ? (
               <div className="empty-cart">
-                <span aria-hidden="true" className="empty-cart-icon">▢</span>
+                <span aria-hidden="true" className="empty-cart-icon">
+                  ▢
+                </span>
                 <strong>Comanda ta este goală</strong>
                 <p>Adaugă preparate din meniul zilei.</p>
               </div>
@@ -637,7 +883,7 @@ export default function MenuPage({
               cart.map(({ dish, quantity }) => (
                 <div className="order-line" key={dish.entryId}>
                   <div>
-                    <strong>{dish.item.title}</strong>
+                    <strong>{displayDishName(dish.item.title)}</strong>
                     <span>
                       {quantity} × {formatPrice(dish.item.price)}
                     </span>
@@ -646,6 +892,7 @@ export default function MenuPage({
                     <strong>{formatPrice(quantity * dish.item.price)}</strong>
                     <button
                       aria-label={`Elimină o porție de ${dish.item.title}`}
+                      disabled={placingOrder || preparingReorder}
                       onClick={() => updateQuantity(dish, -1)}
                       type="button"
                     >
@@ -653,7 +900,7 @@ export default function MenuPage({
                     </button>
                     <button
                       aria-label={`Adaugă o porție de ${dish.item.title}`}
-                      disabled={quantity >= dish.availableStock}
+                      disabled={placingOrder || quantity >= dish.availableStock}
                       onClick={() => updateQuantity(dish, 1)}
                       type="button"
                     >
@@ -673,7 +920,9 @@ export default function MenuPage({
           <div className="pickup-field">
             <label htmlFor="pickup-window">Ora ridicării</label>
             <select
-              disabled={placingOrder || loadingWindows || availableWindows.length === 0}
+              disabled={
+                placingOrder || loadingWindows || availableWindows.length === 0
+              }
               id="pickup-window"
               onChange={(event) => {
                 setSelectedWindowId(event.target.value);
@@ -697,32 +946,41 @@ export default function MenuPage({
               ))}
             </select>
             {windowError && (
-              <p className="pickup-error" role="alert">{windowError}</p>
+              <p className="pickup-error" role="alert">
+                {windowError}
+              </p>
             )}
             {selectedWindow && (
               <p className="pickup-hint">
-                {selectedWindow.availableSeats} locuri disponibile în acest interval.
+                {selectedWindow.availableSeats} locuri disponibile în acest
+                interval.
               </p>
             )}
           </div>
 
           {allergenWarning && (
-            <section aria-label="Avertizare alergeni" className="allergen-warning" role="alert">
+            <section
+              aria-label="Avertizare alergeni"
+              className="allergen-warning"
+              role="alert"
+            >
               <strong>Verifică avertizarea despre alergeni</strong>
               <p>
                 Comanda conține alergeni salvați în profilul tău. Confirmă doar
                 dacă dorești să continui.
               </p>
               <ul>
-                {Object.entries(allergenWarning.matches).map(([dish, allergens]) => (
-                  <li key={dish}>
-                    <strong>{displayDishName(dish)}:</strong> {allergens.join(", ")}
-                  </li>
-                ))}
+                {Object.entries(allergenWarning.matches).map(
+                  ([dish, allergens]) => (
+                    <li key={dish}>
+                      <strong>{dish}:</strong> {allergens.join(", ")}
+                    </li>
+                  ),
+                )}
               </ul>
               <button
                 className="secondary-button"
-                disabled={placingOrder}
+                disabled={placingOrder || preparingReorder}
                 onClick={() =>
                   handlePlaceOrder(
                     allergenWarning.confirmation,
@@ -738,7 +996,7 @@ export default function MenuPage({
 
           <button
             className="place-order-button"
-            disabled={placingOrder}
+            disabled={placingOrder || preparingReorder}
             onClick={() => void handlePlaceOrder()}
             type="button"
           >
@@ -749,8 +1007,82 @@ export default function MenuPage({
             {orderMessage ||
               "Selectează un interval de ridicare pentru a continua cu plasarea comenzii."}
           </p>
-        </aside>
+        </ResponsiveCart>
       </div>
+
+      <button type="button" className="mobile-cart-bar" onClick={openCart}>
+        <span className="cart-count">{cartCount}</span>
+        <span>Vezi comanda</span>
+        <strong>{formatPrice(cartTotal)}</strong>
+      </button>
+      <p
+        className="cart-feedback"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {cartFeedback && (
+          <span key={`${cartFeedback}-${cartCount}`}>
+            {cartFeedback} · {cartCount} in cos
+          </span>
+        )}
+      </p>
+
+      <MenuDialog
+        open={detailsDish !== null}
+        onClose={() => setDetailsDish(null)}
+        labelledBy="dish-detail-title"
+      >
+        {detailsDish && (
+          <article className="dish-details">
+            <DishImage item={detailsDish.item} />
+            <p className="menu-eyebrow">Din meniul cantinei</p>
+            <h2 id="dish-detail-title">
+              {displayDishName(detailsDish.item.title)}
+            </h2>
+            <p>
+              {detailsDish.item.description ||
+                "Nu exista o descriere pentru acest preparat."}
+            </p>
+            <h3>Ingrediente</h3>
+            <p>
+              {detailsDish.item.ingredients.join(", ") ||
+                "Nu sunt ingrediente declarate."}
+            </p>
+            <h3>Alergeni declarati</h3>
+            <p className="dish-allergens">
+              {detailsDish.item.allergens.join(", ") ||
+                "Nu sunt alergeni declarati. Acest lucru nu garanteaza absenta lor."}
+            </p>
+            <p>
+              {detailsDish.availableStock > 0
+                ? `${detailsDish.availableStock} portii disponibile`
+                : "Stoc epuizat"}
+            </p>
+            <div className="dish-detail-purchase">
+              <strong>{formatPrice(detailsDish.item.price)}</strong>
+              <span aria-live="polite">
+                {cart.find((line) => line.dish.entryId === detailsDish.entryId)
+                  ?.quantity ?? 0}{" "}
+                in cos
+              </span>
+              <button
+                className="place-order-button"
+                type="button"
+                disabled={
+                  placingOrder ||
+                  (cart.find(
+                    (line) => line.dish.entryId === detailsDish.entryId,
+                  )?.quantity ?? 0) >= detailsDish.availableStock
+                }
+                onClick={() => updateQuantity(detailsDish, 1)}
+              >
+                Adauga in cos
+              </button>
+            </div>
+          </article>
+        )}
+      </MenuDialog>
     </main>
   );
 }
