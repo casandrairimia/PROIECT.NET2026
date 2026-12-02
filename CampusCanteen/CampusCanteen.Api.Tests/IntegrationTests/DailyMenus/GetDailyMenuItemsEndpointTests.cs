@@ -49,6 +49,8 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         using var exhausted = await client.GetAsync($"/api/v2/daily-menus/{menu.Id}/items?availableOnly=true");
         using var allItems = await client.GetAsync($"/api/v2/daily-menus/{menu.Id}/items");
         using var emptyPage = await client.GetAsync($"/api/v2/daily-menus/{menu.Id}/items?page=8&pageSize=1");
+        using var maxPage = await client.GetAsync(
+            $"/api/v2/daily-menus/{menu.Id}/items?page={int.MaxValue}&pageSize=20");
 
         exhausted.StatusCode.Should().Be(HttpStatusCode.OK);
         var exhaustedBody = (await exhausted.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
@@ -62,6 +64,11 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         emptyPageBody.TotalCount.Should().Be(1);
         emptyPageBody.Items.Should().BeEmpty();
         emptyPageBody.Page.Should().Be(8);
+        maxPage.StatusCode.Should().Be(HttpStatusCode.OK);
+        var maxPageBody = (await maxPage.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
+        maxPageBody.TotalCount.Should().Be(1);
+        maxPageBody.Items.Should().BeEmpty();
+        maxPageBody.Page.Should().Be(int.MaxValue);
     }
 
     [Theory]
@@ -88,6 +95,28 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         using var response = await client.GetAsync($"/api/v2/daily-menus/{Guid.NewGuid()}/items");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Given_RomanianDiacritics_When_SearchingAndFiltering_Then_MatchesWithoutDiacritics()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var dish = await CreateItemAsync(factory, "Șnițel cu țelină", ["Carne", "Țelină"], ["Țelină"], 18m);
+        var menu = await CreateMenuAsync(factory, (dish, 2));
+
+        using var searchResponse = await client.GetAsync(
+            $"/api/v2/daily-menus/{menu.Id}/items?search=snitel");
+        using var allergenResponse = await client.GetAsync(
+            $"/api/v2/daily-menus/{menu.Id}/items?excludeAllergen=TELINA");
+
+        searchResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var searchBody = (await searchResponse.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
+        searchBody.Items.Should().ContainSingle(item => item.Id == dish.Id);
+        allergenResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var allergenBody = (await allergenResponse.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
+        allergenBody.TotalCount.Should().Be(0);
+        allergenBody.Items.Should().BeEmpty();
     }
 
     [Fact]

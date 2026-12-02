@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -12,13 +13,13 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
         FROM DailyMenuEntries AS e
         INNER JOIN MenuItems AS i ON i.Id = e.MenuItemId
         WHERE e.DailyMenuId = $menuId
-          AND ($search IS NULL OR instr(lower(i.Title), lower($search)) > 0)
+          AND ($search IS NULL OR instr(normalize_text(i.Title), $search) > 0)
           AND ($availableOnly = 0 OR e.AvailableStock > 0)
           AND NOT EXISTS (
               SELECT 1
               FROM json_each(i.Allergens) AS itemAllergen
               INNER JOIN json_each($allergens) AS excludedAllergen
-                  ON lower(itemAllergen.value) = lower(excludedAllergen.value))
+                  ON normalize_text(itemAllergen.value) = excludedAllergen.value)
         """;
 
     public async Task<MenuCatalogPage?> GetDailyMenuItemsAsync(
@@ -44,14 +45,14 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
         var pageParameters = CreateParameters(dailyMenuId, search, availableOnly, excludedAllergens)
             .Concat([
                 new SqliteParameter("$limit", pageSize),
-                new SqliteParameter("$offset", (page - 1) * pageSize)
+                new SqliteParameter("$offset", ((long)page - 1) * pageSize)
             ]).ToArray();
         var itemsSql = $"""
             SELECT i.Id, i.Title AS Name, i.Description, i.Price,
                    i.Ingredients, i.Allergens, i.ImageUrl,
                    e.InitialStock, e.AvailableStock
             {FromClause}
-            ORDER BY i.Title COLLATE NOCASE, i.Id
+            ORDER BY normalize_text(i.Title), i.Title COLLATE NOCASE, i.Id
             LIMIT $limit OFFSET $offset
             """;
 
@@ -79,9 +80,9 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
         IReadOnlyList<string> excludedAllergens) =>
     [
         new("$menuId", menuId),
-        new("$search", (object?)search ?? DBNull.Value),
+        new("$search", (object?)(search is null ? null : SearchText.Normalize(search)) ?? DBNull.Value),
         new("$availableOnly", availableOnly ? 1 : 0),
-        new("$allergens", JsonSerializer.Serialize(excludedAllergens))
+        new("$allergens", JsonSerializer.Serialize(excludedAllergens.Select(SearchText.Normalize)))
     ];
 
     private static IReadOnlyList<string> DeserializeList(string json) =>

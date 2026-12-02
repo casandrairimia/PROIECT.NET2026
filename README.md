@@ -15,13 +15,15 @@ Query parameters:
 
 - `page`: page number, default `1`.
 - `pageSize`: items per page, default `20`, maximum `100`.
-- `search`: case-insensitive substring search in the dish name.
+- `search`: case- and diacritic-insensitive substring search in the dish name.
 - `availableOnly=true`: return only dishes with available stock greater than zero.
-- `excludeAllergen`: repeatable; exclude dishes containing any supplied allergen.
+- `excludeAllergen`: repeatable; exclude dishes containing any supplied allergen, ignoring case and diacritics.
 
 Example: `/api/v2/daily-menus/{id}/items?page=1&pageSize=20&search=supa&availableOnly=true&excludeAllergen=gluten&excludeAllergen=lapte`.
 
 Valid empty pages return `200` with an empty `items` list. An unknown menu returns `404`; invalid query values return `400`. The SQLite query joins menu entries and dishes, filters allergens from the existing JSON arrays, and reads the count and page with a fixed number of SQL statements, avoiding one request per dish.
+
+Search and allergen comparisons normalize Unicode text on both stored values and filters, so `snitel` matches `șnițel` and `TELINA` excludes `țelină`. Page offsets use 64-bit arithmetic, so large valid page numbers return an empty page instead of wrapping around.
 
 `imageUrl` is optional when creating or updating a dish. Non-empty values must be absolute HTTP or HTTPS URLs up to 2048 characters. The `AddMenuItemImageUrl` migration adds a nullable column, preserving existing dishes.
 
