@@ -38,15 +38,22 @@ export interface MenuDish {
 
 export async function readApiError(response: Response): Promise<Error> {
   const text = await response.text();
-  const fallback = response.status === 401
-    ? "Autentifică-te pentru a continua."
-    : `Cererea către API a eșuat (${response.status}).`;
+  const fallback =
+    response.status === 401
+      ? "Autentifică-te pentru a continua."
+      : `Cererea către API a eșuat (${response.status}).`;
 
-  if (response.headers.get("content-type")?.includes("json") && text.startsWith('"')) {
+  if (
+    response.headers.get("content-type")?.includes("json") &&
+    text.startsWith('"')
+  ) {
     return new Error(JSON.parse(text) as string);
   }
 
-  if (response.headers.get("content-type")?.includes("json") && text.startsWith("{")) {
+  if (
+    response.headers.get("content-type")?.includes("json") &&
+    text.startsWith("{")
+  ) {
     const body = JSON.parse(text) as { message?: string };
     return new Error(body.message ?? fallback);
   }
@@ -72,7 +79,10 @@ export function getMenuItem(
   id: string,
   signal?: AbortSignal,
 ): Promise<MenuItem> {
-  return getJson<MenuItem>(`/api/v1/menu-items/${encodeURIComponent(id)}`, signal);
+  return getJson<MenuItem>(
+    `/api/v1/menu-items/${encodeURIComponent(id)}`,
+    signal,
+  );
 }
 
 export function getPickupWindows(
@@ -82,5 +92,80 @@ export function getPickupWindows(
   return getJson<PickupWindow[]>(
     `/api/pickup-windows?date=${encodeURIComponent(date)}`,
     signal,
+  );
+}
+
+export interface MenuCatalogItem {
+  id: string;
+  entryId: string;
+  name: string;
+  description: string;
+  price: number;
+  ingredients: string[];
+  allergens: string[];
+  imageUrl: string | null;
+  initialStock: number;
+  availableStock: number;
+}
+
+export interface MenuCatalogPage {
+  items: MenuCatalogItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface MenuCatalogFilters {
+  search: string;
+  availableOnly: boolean;
+  excludedAllergens: string[];
+  page: number;
+}
+
+export function getDailyMenuItems(
+  menuId: string,
+  filters: MenuCatalogFilters,
+  signal?: AbortSignal,
+): Promise<MenuCatalogPage> {
+  const query = new URLSearchParams({
+    page: String(filters.page),
+    pageSize: "9",
+  });
+  if (filters.search.trim()) query.set("search", filters.search.trim());
+  if (filters.availableOnly) query.set("availableOnly", "true");
+  for (const allergen of filters.excludedAllergens)
+    query.append("excludeAllergen", allergen);
+  return getJson<MenuCatalogPage>(
+    `/api/v2/daily-menus/${encodeURIComponent(menuId)}/items?${query}`,
+    signal,
+  );
+}
+
+export function catalogDishes(items: MenuCatalogItem[]): MenuDish[] {
+  return items.map(
+    ({
+      id,
+      entryId,
+      name,
+      description,
+      price,
+      ingredients,
+      allergens,
+      imageUrl,
+      availableStock,
+    }) => ({
+      entryId,
+      item: {
+        id,
+        title: name,
+        description,
+        price,
+        ingredients,
+        allergens,
+        imageUrl,
+      },
+      availableStock,
+    }),
   );
 }
