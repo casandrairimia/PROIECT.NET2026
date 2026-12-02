@@ -46,6 +46,7 @@ function catalogResponse(
       return {
         ...item,
         name: item.title,
+        entryId: menu.entries[index].id,
         initialStock: menu.entries[index].availableStock,
         availableStock: menu.entries[index].availableStock,
       };
@@ -536,4 +537,32 @@ test("reordering includes dishes outside the visible catalog page", async ({
   const cart = await openCart(page, isMobile);
   await expect(cart.locator(".order-line")).toContainText("Preparat 30");
   await expect(cart.locator(".order-line")).toContainText("2 ×");
+});
+
+test("catalog entry IDs allow placing an order without looking up menu entries", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("**/api/v1/daily-menus", (route) =>
+    route.fulfill({ json: [{ ...menu, entries: [] }] }),
+  );
+  let submitted: Record<string, unknown> | undefined;
+  await page.route("**/api/v1/orders", async (route) => {
+    submitted = route.request().postDataJSON();
+    await route.fulfill({ status: 201, json: { orderId: "catalog-order" } });
+  });
+  await page.reload();
+  await expect(page.locator(".dish-card")).toHaveCount(9);
+  await page
+    .locator(".dish-card")
+    .first()
+    .getByRole("button", { name: /Adaugă Supa/ })
+    .click();
+  const cart = await openCart(page, isMobile);
+  await cart.getByLabel("Ora ridicării").selectOption("window-1");
+  await cart.getByRole("button", { name: "Plasează comanda" }).click();
+  await expect(cart.locator(".order-message")).toContainText("catalog-order");
+  expect(submitted?.lines).toEqual([
+    { dailyMenuEntryId: "entry-0", quantity: 1 },
+  ]);
 });

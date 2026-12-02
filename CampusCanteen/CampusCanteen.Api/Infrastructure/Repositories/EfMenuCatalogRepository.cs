@@ -48,7 +48,7 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
                 new SqliteParameter("$offset", ((long)page - 1) * pageSize)
             ]).ToArray();
         var itemsSql = $"""
-            SELECT i.Id, i.Title AS Name, i.Description, i.Price,
+            SELECT i.Id, e.Id AS EntryId, i.Title AS Name, i.Description, i.Price,
                    i.Ingredients, i.Allergens, i.ImageUrl,
                    e.InitialStock, e.AvailableStock
             {FromClause}
@@ -60,6 +60,7 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
             .ToListAsync(cancellationToken);
         var items = rows.Select(row => new MenuCatalogEntry(
                 row.Id,
+                row.EntryId,
                 row.Name,
                 row.Description,
                 row.Price,
@@ -93,6 +94,7 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
         public MenuCatalogRow() { }
 
         public Guid Id { get; set; }
+        public Guid EntryId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public decimal Price { get; set; }

@@ -32,7 +32,9 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         body.TotalCount.Should().Be(1);
         body.TotalPages.Should().Be(1);
         body.Items.Should().ContainSingle(item =>
-            item.Id == salad.Id && item.Name == "Carrot Salad" && item.Price == 8m &&
+            item.Id == salad.Id &&
+            item.EntryId == menu.Entries.Single(entry => entry.MenuItemId == salad.Id).Id &&
+            item.Name == "Carrot Salad" && item.Price == 8m &&
             item.Description == "Test dish" && item.InitialStock == 4 && item.AvailableStock == 4 &&
             item.Ingredients.SequenceEqual(new[] { "Carrot", "Lettuce" }) && item.Allergens.Count == 0 &&
             item.ImageUrl == "https://images.example.test/dish.jpg");
