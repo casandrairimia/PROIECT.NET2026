@@ -163,7 +163,7 @@ export default function App() {
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
 
-   
+
     if (
       page === "register" &&
       password !== formData.get("confirmPassword")

@@ -32,7 +32,9 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         body.TotalCount.Should().Be(1);
         body.TotalPages.Should().Be(1);
         body.Items.Should().ContainSingle(item =>
-            item.Id == salad.Id && item.Name == "Carrot Salad" && item.Price == 8m &&
+            item.Id == salad.Id &&
+            item.EntryId == menu.Entries.Single(entry => entry.MenuItemId == salad.Id).Id &&
+            item.Name == "Carrot Salad" && item.Price == 8m &&
             item.Description == "Test dish" && item.InitialStock == 4 && item.AvailableStock == 4 &&
             item.Ingredients.SequenceEqual(new[] { "Carrot", "Lettuce" }) && item.Allergens.Count == 0 &&
             item.ImageUrl == "https://images.example.test/dish.jpg");
@@ -117,6 +119,27 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         var allergenBody = (await allergenResponse.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
         allergenBody.TotalCount.Should().Be(0);
         allergenBody.Items.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(" Gluten ", "gluten")]
+    [InlineData("\tȚELINĂ\n", " telina ")]
+    public async Task Given_AllergenWithSurroundingWhitespace_When_Filtering_Then_ExcludesDish(
+        string storedAllergen, string excludedAllergen)
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        var allergenic = await CreateItemAsync(factory, "Soup", ["Vegetables"], [storedAllergen], 10m);
+        var safe = await CreateItemAsync(factory, "Salad", ["Lettuce"], [], 8m);
+        var menu = await CreateMenuAsync(factory, (allergenic, 3), (safe, 4));
+
+        using var response = await client.GetAsync(
+            $"/api/v2/daily-menus/{menu.Id}/items?excludeAllergen={Uri.EscapeDataString(excludedAllergen)}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = (await response.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>())!;
+        body.TotalCount.Should().Be(1);
+        body.Items.Should().ContainSingle(item => item.Id == safe.Id);
     }
 
     [Fact]
