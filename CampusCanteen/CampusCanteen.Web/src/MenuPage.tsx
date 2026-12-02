@@ -129,38 +129,6 @@ function getErrorMessage(error: unknown): string {
     : "A apărut o eroare neașteptată.";
 }
 
-const dishPhotos: Record<string, string> = {
-  "salata caesar": "/images/dishes/salata-caesar.webp",
-  "paste carbonara": "/images/dishes/paste-carbonara.jpg",
-  "ciorba de legume": "/images/dishes/ciorba.jpg",
-  "pui cu orez": "/images/dishes/pui-cu-orez.jpg",
-  "clatite cu gem": "/images/dishes/clatite-cu-gem.jpg",
-  "sarmale cu mamaliga": "/images/dishes/sarmale.jpg",
-};
-
-function normalizedDishTitle(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-}
-
-function DishImage({ dish }: { dish: MenuDish }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const imageUrl = dish.item.imageUrl?.trim() || dishPhotos[normalizedDishTitle(dish.item.title)];
-
-  if (!imageUrl || imageFailed) return <PlateIllustration />;
-
-  return (
-    <div aria-hidden="true" className="dish-illustration">
-      <img
-        alt=""
-        className="dish-plate dish-photo-plate"
-        loading="lazy"
-        onError={() => setImageFailed(true)}
-        src={imageUrl}
-      />
-    </div>
-  );
-}
-
 export default function MenuPage({
   accessToken,
   reorderOrderId,
@@ -802,70 +770,6 @@ export default function MenuPage({
               <h2>Meniul nu conține preparate.</h2>
             </div>
           ) : (
-            <div className="dish-list dish-list-grid">
-              {dishes.map((dish) => {
-                const quantity =
-                  cart.find((line) => line.dish.entryId === dish.entryId)?.quantity ??
-                  0;
-                return (
-                  <article className="dish-card" key={dish.entryId}>
-                    <DishImage dish={dish} />
-                    <div className="dish-copy">
-                      <p className="dish-stock">
-                        {dish.availableStock > 0
-                          ? `${dish.availableStock} disponibile`
-                          : "Stoc epuizat"}
-                      </p>
-                      <h2>{dish.item.title}</h2>
-                      {dish.item.description && (
-                        <p className="dish-description">{dish.item.description}</p>
-                      )}
-                      {dish.item.allergens.length > 0 && (
-                        <p className="dish-allergens">
-                          Alergeni: {dish.item.allergens.join(", ")}
-                        </p>
-                      )}
-                    </div>
-                    <div className="dish-purchase">
-                      <strong>{formatPrice(dish.item.price)}</strong>
-                      {quantity === 0 ? (
-                        <button
-                          aria-label={`Adaugă ${dish.item.title} în comandă`}
-                          className="add-dish-button"
-                          disabled={dish.availableStock <= 0}
-                          onClick={() => updateQuantity(dish, 1)}
-                          type="button"
-                        >
-                          +
-                        </button>
-                      ) : (
-                        <div
-                          aria-label={`${quantity} porții: ${dish.item.title}`}
-                          className="quantity-control"
-                        >
-                          <button
-                            aria-label={`Elimină o porție de ${dish.item.title}`}
-                            onClick={() => updateQuantity(dish, -1)}
-                            type="button"
-                          >
-                            −
-                          </button>
-                          <span>{quantity}</span>
-                          <button
-                            aria-label={`Adaugă o porție de ${dish.item.title}`}
-                            disabled={quantity >= dish.availableStock}
-                            onClick={() => updateQuantity(dish, 1)}
-                            type="button"
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
             <>
               {totalCount === 0 ? (
                 <div className="menu-state">
@@ -880,7 +784,7 @@ export default function MenuPage({
                   </button>
                 </div>
               ) : (
-                <div className={`dish-list dish-list-${layoutMode}`}>
+                <div className="dish-list dish-list-grid">
                   {dishes.map((dish) => (
                     <DishCard
                       key={dish.entryId}

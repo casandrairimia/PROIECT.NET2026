@@ -35,12 +35,12 @@
 
 .page-transition {
   min-width: 0;
-  animation: page-enter var(--motion-smooth) both;
+  animation: page-enter var(--motion-smooth) backwards;
 }
 .page-transition[hidden] { display: none; }
 .menu-view:not(.is-active) { display: none; }
-.menu-view.is-active { animation: page-enter var(--motion-smooth) both; }
-.auth-content, .history-content { animation: page-enter var(--motion-smooth) both; }
+.menu-view.is-active { animation: page-enter var(--motion-smooth) backwards; }
+.auth-content, .history-content { animation: page-enter var(--motion-smooth) backwards; }
 
 .ui-disclosure-panel { min-width: 0; }
 .ui-disclosure-summary {
