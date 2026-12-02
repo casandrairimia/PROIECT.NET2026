@@ -1,9 +1,23 @@
 import { useState } from "react";
 import type { MenuItem } from "../api/menu";
 
+const dishPhotos: Record<string, string> = {
+  "salata caesar": "/images/dishes/salata-caesar.webp",
+  "paste carbonara": "/images/dishes/paste-carbonara.jpg",
+  "ciorba de legume": "/images/dishes/ciorba.jpg",
+  "pui cu orez": "/images/dishes/pui-cu-orez.jpg",
+  "clatite cu gem": "/images/dishes/clatite-cu-gem.jpg",
+  "sarmale cu mamaliga": "/images/dishes/sarmale.jpg",
+};
+
+function normalizedDishTitle(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
 export function DishImage({ item }: { item: MenuItem }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const imageUrl = item.imageUrl?.trim();
+  const imageUrl =
+    item.imageUrl?.trim() || dishPhotos[normalizedDishTitle(item.title)];
   const safeUrl =
     imageUrl && (/^https?:\/\//i.test(imageUrl) || /^\/(?!\/)/.test(imageUrl));
 

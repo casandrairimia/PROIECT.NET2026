@@ -1797,7 +1797,7 @@ input {
 
 .page-transition {
   min-width: 0;
-  animation: page-enter var(--motion-smooth) both;
+  animation: page-enter var(--motion-smooth) backwards;
 }
 
 .page-transition[hidden] { display: none; }
