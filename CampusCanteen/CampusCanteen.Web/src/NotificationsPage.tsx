@@ -6,6 +6,7 @@ import {
   type StudentNotificationsResponse,
 } from "./api/notifications";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
+import { ActionButton, ContentPanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
 
 interface NotificationsPageProps {
   accessToken: string;
@@ -40,10 +41,15 @@ export default function NotificationsPage({
   const [result, setResult] = useState<StudentNotificationsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError("");
 
     async function loadNotifications() {
       if (!accessToken) {
@@ -72,7 +78,7 @@ export default function NotificationsPage({
 
     void loadNotifications();
     return () => controller.abort();
-  }, [accessToken, onSessionExpired]);
+  }, [accessToken, onSessionExpired, retryCount]);
 
   async function markAsRead(notificationId: string) {
     if (!accessToken || !result) return;
@@ -80,7 +86,8 @@ export default function NotificationsPage({
     if (!notification || notification.readAt) return;
 
     setMarkingId(notificationId);
-    setError("");
+    setActionError("");
+    setSuccessMessage("");
     try {
       await markStudentNotificationRead(accessToken, notificationId);
       setResult((current) => current && ({
@@ -90,11 +97,12 @@ export default function NotificationsPage({
           ? { ...item, readAt: new Date().toISOString() }
           : item),
       }));
+      setSuccessMessage("Notificarea a fost marcată ca citită.");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 401) {
         onSessionExpired();
       } else {
-        setError(getErrorMessage(requestError));
+        setActionError(getErrorMessage(requestError));
       }
     } finally {
       setMarkingId(null);
@@ -125,22 +133,31 @@ export default function NotificationsPage({
         </div>
 
         <div aria-label="Lista notificărilor" aria-busy={loading} className="history-list">
-          {loading && <p role="status">Se încarcă notificările...</p>}
+          {loading && <LoadingState>Se încarcă notificările...</LoadingState>}
+          <FeedbackMessage kind="success">{successMessage}</FeedbackMessage>
+          <FeedbackMessage kind="error">{actionError}</FeedbackMessage>
           {!loading && error && (
-            <div role="alert">
-              <p>{error}</p>
+            <div>
+              <FeedbackMessage kind="error">{error}</FeedbackMessage>
               {!accessToken && (
-                <button className="reorder-button" onClick={onOpenAccount} type="button">
+                <ActionButton appearance="secondary" className="reorder-button" onClick={onOpenAccount} type="button">
                   Intră în cont
-                </button>
+                </ActionButton>
+              )}
+              {accessToken && (
+                <ActionButton appearance="secondary" className="reorder-button" onClick={() => setRetryCount((count) => count + 1)} type="button">
+                  Încearcă din nou
+                </ActionButton>
               )}
             </div>
           )}
           {!loading && !error && result?.items.length === 0 && (
-            <p>Nu ai notificări momentan.</p>
+            <EmptyState title="Nu ai notificări momentan.">
+              Te anunțăm aici când apare o actualizare pentru comenzile tale.
+            </EmptyState>
           )}
           {!loading && !error && result?.items.map((notification) => (
-            <article className="history-card" key={notification.id}>
+            <ContentPanel className="history-card" key={notification.id}>
               <div className="history-card-heading">
                 <div>
                   <p className="history-order-id">Comanda {notification.orderId.slice(0, 8).toUpperCase()}</p>
@@ -152,21 +169,21 @@ export default function NotificationsPage({
               </div>
               <p>{notification.message}</p>
               <div className="history-card-footer">
-                <button className="reorder-button" onClick={() => onOpenOrder(notification.orderId)} type="button">
+                <ActionButton appearance="secondary" className="reorder-button" onClick={() => onOpenOrder(notification.orderId)} type="button">
                   Deschide comanda
-                </button>
+                </ActionButton>
                 {!notification.readAt && (
-                  <button
+                  <ActionButton appearance="quiet"
                     className="secondary-button"
                     disabled={markingId === notification.id}
                     onClick={() => void markAsRead(notification.id)}
                     type="button"
                   >
                     {markingId === notification.id ? "Se salvează..." : "Marchează ca citită"}
-                  </button>
+                  </ActionButton>
                 )}
               </div>
-            </article>
+            </ContentPanel>
           ))}
         </div>
       </section>
