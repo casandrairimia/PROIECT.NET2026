@@ -58,8 +58,6 @@ interface AllergenWarning {
   orderFingerprint: string;
 }
 
-type LayoutMode = "grid" | "list";
-
 function isAllergenWarning(
   value: unknown,
 ): value is Pick<AllergenWarning, "matches" | "confirmation"> {
@@ -150,7 +148,6 @@ export default function MenuPage({
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>("grid");
   const [loadingMenus, setLoadingMenus] = useState(true);
   const [loadingDishes, setLoadingDishes] = useState(false);
   const [loadingWindows, setLoadingWindows] = useState(false);
@@ -739,26 +736,6 @@ export default function MenuPage({
             <p>
               {totalCount} {totalCount === 1 ? "preparat" : "preparate"}
             </p>
-            <div aria-label="Mod afișare preparate" className="layout-switch">
-              <button
-                aria-label="Afișare în grilă"
-                aria-pressed={layoutMode === "grid"}
-                className={layoutMode === "grid" ? "selected" : ""}
-                onClick={() => setLayoutMode("grid")}
-                type="button"
-              >
-                ▦
-              </button>
-              <button
-                aria-label="Afișare listă"
-                aria-pressed={layoutMode === "list"}
-                className={layoutMode === "list" ? "selected" : ""}
-                onClick={() => setLayoutMode("list")}
-                type="button"
-              >
-                ☷
-              </button>
-            </div>
           </div>
 
           {menuError && (
@@ -807,7 +784,7 @@ export default function MenuPage({
                   </button>
                 </div>
               ) : (
-                <div className={`dish-list dish-list-${layoutMode}`}>
+                <div className="dish-list dish-list-grid">
                   {dishes.map((dish) => (
                     <DishCard
                       key={dish.entryId}
