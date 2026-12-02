@@ -5,5 +5,6 @@ public record CreateMenuItemRequest(
     string Description,
     decimal Price,
     string[] Ingredients,
-    string[] Allergens
+    string[] Allergens,
+    string? ImageUrl = null
 );

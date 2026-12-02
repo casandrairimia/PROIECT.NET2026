@@ -20,8 +20,13 @@ public static class PersistenceServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configureOptions);
 
-        services.AddDbContext<CampusCanteenDbContext>(configureOptions);
+        services.AddDbContext<CampusCanteenDbContext>(options =>
+        {
+            configureOptions(options);
+            options.AddInterceptors(new SqliteTextNormalizationInterceptor());
+        });
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
+        services.AddScoped<IMenuCatalogRepository, EfMenuCatalogRepository>();
         services.AddScoped<IStudentAccountRepository, EfStudentAccountRepository>();
         services.AddScoped<IOtpChallengeRepository, EfOtpChallengeRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();

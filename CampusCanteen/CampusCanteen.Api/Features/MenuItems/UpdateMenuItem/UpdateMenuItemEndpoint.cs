@@ -20,7 +20,7 @@ public static class UpdateMenuItemEndpoint
         ICommandHandler<UpdateMenuItemCommand, Result<UpdateMenuItemResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateMenuItemCommand(id, request.Name, request.Description, request.Price);
+        var command = new UpdateMenuItemCommand(id, request.Name, request.Description, request.Price, request.ImageUrl);
         var result = await handler.HandleAsync(command, cancellationToken);
         
         return ResultHttpMapper.ToOkWithValidationResult(result);
