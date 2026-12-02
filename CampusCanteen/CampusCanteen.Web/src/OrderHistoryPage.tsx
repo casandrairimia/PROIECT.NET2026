@@ -1,7 +1,7 @@
 import { displayDishName } from "./displayDishName";
 import { useEffect, useState } from "react";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
-import { ActionButton, ContentPanel, DisclosurePanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
+import { ActionButton, DisclosurePanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
 
 interface OrderLine {
     dailyMenuEntryId: string;
