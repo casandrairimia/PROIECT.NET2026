@@ -1816,7 +1816,7 @@ input {
 .report-chart-row.is-muted .report-bar { opacity: .45; }
 .report-chart-row.is-active .report-bar { filter: brightness(1.12); }
 .report-chart-row.is-active .report-chart-name { color: #292722; }
-.report-tooltip { position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 150px; max-width: 240px; padding: 9px 11px; border: 1px solid #eadfce; border-radius: 10px; background: #fffdfa; box-shadow: 0 8px 24px rgb(60 40 20 / 14%); pointer-events: none; transform: translate(12px, -50%); }
+.report-tooltip { position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 150px; max-width: min(240px, 100%); padding: 9px 11px; border: 1px solid #eadfce; border-radius: 10px; background: #fffdfa; box-shadow: 0 8px 24px rgb(60 40 20 / 14%); pointer-events: none; transform: translateY(-50%); }
 .report-tooltip strong { color: #292722; font: 800 16px Manrope, sans-serif; }
 .report-tooltip span { color: #514b42; font-size: 12px; font-weight: 600; }
 .report-tooltip small { color: #82796d; font-size: 11px; }

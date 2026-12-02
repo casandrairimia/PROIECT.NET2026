@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FocusEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 import { niceTicks } from "./chartScale";
 
 export interface ReportBarItem {
@@ -27,9 +27,25 @@ function share(portions: number, total: number): string {
 export default function ReportBarChart({ items, total, dimmed = false }: ReportBarChartProps) {
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
   const ticks = useMemo(() => niceTicks(Math.max(0, ...items.map((item) => item.portions))), [items]);
   const scaleMax = ticks[ticks.length - 1] || 1;
   const active = tooltip ? items.find((item) => item.id === tooltip.id) : undefined;
+
+  // Open to the right of the bar end/pointer; flip to the left when that would leave the chart,
+  // and as a last resort clamp inside it, so the tooltip is never cut off on narrow screens.
+  useLayoutEffect(() => {
+    const element = tip.current;
+    const frameWidth = frame.current?.clientWidth ?? 0;
+    if (!element || !tooltip) return;
+    const gap = 12;
+    const width = element.offsetWidth;
+    let left = tooltip.x + gap;
+    if (left + width > frameWidth) left = tooltip.x - gap - width;
+    left = Math.min(Math.max(left, 0), Math.max(frameWidth - width, 0));
+    element.style.left = `${left}px`;
+    element.style.visibility = "visible";
+  }, [tooltip, active]);
 
   function showAtPointer(id: string, event: PointerEvent<HTMLElement>) {
     const box = frame.current?.getBoundingClientRect();
@@ -71,8 +87,8 @@ export default function ReportBarChart({ items, total, dimmed = false }: ReportB
         })}
       </ul>
       {active && tooltip && (
-        <div className="report-tooltip" role="presentation"
-          style={{ left: tooltip.x, top: tooltip.y }}>
+        <div className="report-tooltip" role="presentation" ref={tip}
+          style={{ left: 0, top: tooltip.y, visibility: "hidden" }}>
           <strong>{active.portions.toLocaleString("ro-RO")} porții</strong>
           <span>{active.name}</span>
           <small>{share(active.portions, total)} din totalul zilei</small>
