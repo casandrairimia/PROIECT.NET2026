@@ -37,6 +37,7 @@ using CampusCanteen.Api.Features.KitchenOrders.MarkOrderReady;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
 using CampusCanteen.Api.Features.DailyMenus.PublishDailyMenu;
+using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuItems;
 using Microsoft.AspNetCore.Identity;
 
 using CampusCanteen.Api.Features.StudentProfiles;
@@ -61,6 +62,7 @@ public static class CqrsServiceCollectionExtensions
 
         services.AddScoped<ICommandHandler<CreateDailyMenuCommand, Result<CreateDailyMenuResponse>>, CreateDailyMenuHandler>();
         services.AddScoped<IQueryHandler<GetDailyMenuByIdQuery, Result<GetDailyMenuByIdResponse>>, GetDailyMenuByIdHandler>();
+        services.AddScoped<IQueryHandler<GetDailyMenuItemsQuery, Result<GetDailyMenuItemsResponse>>, GetDailyMenuItemsHandler>();
         services.AddScoped<IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>>, GetDailyMenusHandler>();
         services.AddScoped<ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>>, UpdateDailyMenuHandler>();
         services.AddScoped<ICommandHandler<DeleteDailyMenuCommand, Result<bool>>, DeleteDailyMenuHandler>();

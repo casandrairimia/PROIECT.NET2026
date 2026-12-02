@@ -18,7 +18,7 @@ public sealed class UpdateMenuItemHandler(IMenuItemRepository repository)
             return Result<UpdateMenuItemResponse>.Failure(
                 Error.NotFound("MenuItem.NotFound", "Menu item not found."));
 
-        var updated = item.UpdateDetails(command.Name, command.Description, command.Price);
+        var updated = item.UpdateDetails(command.Name, command.Description, command.Price, command.ImageUrl);
         if (updated.IsFailure)
             return Result<UpdateMenuItemResponse>.Failure(updated.Error);
 

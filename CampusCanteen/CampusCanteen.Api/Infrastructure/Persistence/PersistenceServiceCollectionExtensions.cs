@@ -22,6 +22,7 @@ public static class PersistenceServiceCollectionExtensions
 
         services.AddDbContext<CampusCanteenDbContext>(configureOptions);
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
+        services.AddScoped<IMenuCatalogRepository, EfMenuCatalogRepository>();
         services.AddScoped<IStudentAccountRepository, EfStudentAccountRepository>();
         services.AddScoped<IOtpChallengeRepository, EfOtpChallengeRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
