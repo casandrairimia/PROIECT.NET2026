@@ -611,3 +611,33 @@
 .dish-detail-purchase {
   flex-wrap: wrap;
 }
+
+.catalog-allergen-input {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.catalog-allergen-input input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dacbb6;
+  border-radius: 8px;
+}
+.catalog-allergen-input button {
+  border: 1px solid #dacbb6;
+  background: #fffaf1;
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+@media (max-width: 540px) {
+  .catalog-allergen-filter {
+    flex-basis: 100%;
+  }
+  .catalog-allergen-filter fieldset {
+    position: static;
+    width: 100%;
+  }
+}

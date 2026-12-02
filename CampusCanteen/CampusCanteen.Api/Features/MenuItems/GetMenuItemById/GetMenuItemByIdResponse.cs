@@ -6,5 +6,6 @@ public record GetMenuItemByIdResponse(
     string Description,
     decimal Price,
     IReadOnlyList<string> Ingredients,
-    IReadOnlyList<string> Allergens
+    IReadOnlyList<string> Allergens,
+    string? ImageUrl
 );

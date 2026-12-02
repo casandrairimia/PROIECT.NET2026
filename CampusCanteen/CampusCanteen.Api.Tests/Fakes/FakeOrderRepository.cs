@@ -49,5 +49,9 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
         return Task.FromResult(UpdateFailure is null ? Result<bool>.Success(true) : Result<bool>.Failure(UpdateFailure));
     }
 
+    public Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+        Guid[] entryIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+
     public void DiscardChanges() { }
 }

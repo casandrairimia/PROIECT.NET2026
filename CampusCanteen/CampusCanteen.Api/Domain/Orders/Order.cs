@@ -121,9 +121,20 @@ public sealed class Order
         return Result<bool>.Success(true);
     }
 
-    public Result<bool> MarkPickedUp()
+    public Result<bool> MarkReady()
     {
         var placed = EnsurePlaced();
+        if (placed.IsFailure)
+            return placed;
+
+        Status = OrderStatus.Ready;
+        Version++;
+        return Result<bool>.Success(true);
+    }
+
+    public Result<bool> MarkPickedUp()
+    {
+        var placed = EnsurePlaced(allowReady: true);
         if (placed.IsFailure)
             return placed;
         Status = OrderStatus.PickedUp;
@@ -135,7 +146,7 @@ public sealed class Order
     {
         if (timeProvider is null)
             return Result<bool>.Failure(Error.Validation("Order.NullTimeProvider", "timeProvider is required."));
-        var placed = EnsurePlaced();
+        var placed = EnsurePlaced(allowReady: true);
         if (placed.IsFailure)
             return placed;
         if (timeProvider.GetUtcNow() < PickupWindow.EndsAt)
@@ -146,9 +157,9 @@ public sealed class Order
         return Result<bool>.Success(true);
     }
 
-    private Result<bool> EnsurePlaced()
+    private Result<bool> EnsurePlaced(bool allowReady = false)
     {
-        if (Status != OrderStatus.Placed)
+        if (Status != OrderStatus.Placed && !(allowReady && Status == OrderStatus.Ready))
             return Result<bool>.Failure(Error.Conflict("Order.InvalidStatus", "Only a placed order can change status."));
         return Result<bool>.Success(true);
     }

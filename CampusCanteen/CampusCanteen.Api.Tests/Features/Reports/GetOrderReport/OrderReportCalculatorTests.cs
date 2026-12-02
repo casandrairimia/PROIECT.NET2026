@@ -45,6 +45,7 @@ public sealed class OrderReportCalculatorTests
         report.OrdersByStatus.Should().BeEquivalentTo(new Dictionary<string, int>
         {
             ["Placed"] = 1,
+            ["Ready"] = 0,
             ["Cancelled"] = 0,
             ["PickedUp"] = 1,
             ["NoShow"] = 1
@@ -103,6 +104,7 @@ public sealed class OrderReportCalculatorTests
         report.OrdersByStatus.Should().BeEquivalentTo(new Dictionary<string, int>
         {
             ["Placed"] = 0,
+            ["Ready"] = 0,
             ["Cancelled"] = 0,
             ["PickedUp"] = 0,
             ["NoShow"] = 0

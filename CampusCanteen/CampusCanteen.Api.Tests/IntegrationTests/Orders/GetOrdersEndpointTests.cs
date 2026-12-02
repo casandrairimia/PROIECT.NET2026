@@ -24,9 +24,9 @@ public sealed class GetOrdersEndpointTests
         var middle = await IntegrationTestData.SeedOrderAsync(factory, seed, IntegrationTestData.OrderNow.AddTicks(1));
         var latest = await IntegrationTestData.SeedOrderAsync(factory, seed, IntegrationTestData.OrderNow.AddTicks(2));
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00+00:00"} WHERE Id = {oldest.Id}");
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"UPDATE Orders SET PlacedAt = {"2026-11-03 07:00:00.0000001+00:00"} WHERE Id = {middle.Id}");
         IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
@@ -85,7 +85,7 @@ public sealed class GetOrdersEndpointTests
         body.PageSize.Should().Be(1);
         body.Orders.Should().ContainSingle().Which.Should().BeEquivalentTo(new GetOrderResponse(
             first.Id, seed.StudentId, seed.MenuId, first.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15),
-            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m)]));
+            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")]));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 

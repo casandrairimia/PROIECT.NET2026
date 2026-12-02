@@ -23,6 +23,7 @@ public sealed class PersistenceMigrationTests
         await using var provider = services.BuildServiceProvider();
 
         await provider.InitializeDatabaseAsync();
+        await provider.InitializeDatabaseAsync();
 
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<CampusCanteenDbContext>();
@@ -35,12 +36,9 @@ public sealed class PersistenceMigrationTests
         menu.Id.Should().Be(menuId);
         menu.Entries.Should().ContainSingle(entry =>
             entry.Id == entryId && entry.AvailableStock == 4 && entry.InitialStock == 7);
-        tables.Should().Contain(new[] { "Orders", "OrderLines", "StudentProfiles" });
-        appliedMigrations.Should().Contain(new[]
-        {
-            "20261103145154_InitialSchema",
-            "20261103145221_AddOrderPersistence"
-        });
+        tables.Should().Contain(new[] { "Orders", "OrderLines", "StudentProfiles", "SyntheticDemandObservations", "OrderNotifications" });
+        appliedMigrations.Should().Equal(db.Database.GetMigrations());
+        db.Database.HasPendingModelChanges().Should().BeFalse();
     }
 
     private static async Task CreateLegacySchemaAsync(

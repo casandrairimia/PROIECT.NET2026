@@ -12,8 +12,7 @@ public class GetOrderEndpoint
     {
         group.MapGet("/{orderId:guid}", Handle)
             .WithName($"{routeNamePrefix}GetOrder")
-            .WithSummary("Gets an order of the authenticated student by ID")
-            .WithOpenApi();
+            .WithSummary("Gets an order of the authenticated student by ID");
     }
 
     private static async Task<Results<Ok<GetOrderResponse>, NotFound<string>>> Handle(Guid orderId,

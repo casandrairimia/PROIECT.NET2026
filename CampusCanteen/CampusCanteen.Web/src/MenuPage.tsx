@@ -1,6 +1,12 @@
+import { displayDishName } from "./displayDishName";
+import CampusNavigation, {
+  type CampusNavigationContext,
+} from "./CampusNavigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   getDailyMenus,
+  getDailyMenuItems,
+  catalogDishes,
   getMenuItem,
   getPickupWindows,
   readApiError,
@@ -10,26 +16,18 @@ import {
 } from "./api/menu";
 import { ApiError } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
-import { filterDishes, paginateDishes } from "./menu/catalog";
+import { normalizeSearch } from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
 import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
 import "./menu/menu-ordering.css";
 
 interface MenuPageProps {
-  accessToken?: string;
+  accessToken: string;
   reorderOrderId: string | null;
   onReorderHandled: () => void;
-  onOpenAccount: () => void;
-  onOpenHistory: () => void;
-  onOpenNotifications: () => void;
-  onOpenKitchen: () => void;
-  onOpenForecast: () => void;
-  onOpenDailyReport: () => void;
-  isKitchenStaff: boolean;
-  onOpenProfile: () => void;
+  navigation: CampusNavigationContext;
   onSessionExpired: () => void;
-  onSignOut: () => void;
 }
 
 interface CartLine {
@@ -137,21 +135,18 @@ export default function MenuPage({
   accessToken,
   reorderOrderId,
   onReorderHandled,
-  onOpenAccount,
-  onOpenHistory,
-  onOpenNotifications,
-  onOpenProfile,
-  onOpenKitchen,
-  onOpenForecast,
-  onOpenDailyReport,
-  isKitchenStaff,
+  navigation,
   onSessionExpired,
-  onSignOut,
 }: MenuPageProps) {
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
-  const [dishesMenuId, setDishesMenuId] = useState("");
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [querySearch, setQuerySearch] = useState("");
+  const [knownAllergens, setKnownAllergens] = useState<string[]>([]);
+  const [allergenInput, setAllergenInput] = useState("");
+  const [preparingReorder, setPreparingReorder] = useState(false);
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -174,26 +169,32 @@ export default function MenuPage({
   const [cartOpen, setCartOpen] = useState(false);
   const [cartFeedback, setCartFeedback] = useState("");
 
-  const filteredDishes = useMemo(
-    () =>
-      filterDishes(dishes, {
-        search,
-        availableOnly,
-        excludedAllergens,
-      }),
-    [dishes, search, availableOnly, excludedAllergens],
-  );
-  const catalog = paginateDishes(filteredDishes, page, 9);
-  const allergens = useMemo(
-    () =>
-      [...new Set(dishes.flatMap((dish) => dish.item.allergens))].sort((a, b) =>
-        a.localeCompare(b, "ro"),
-      ),
-    [dishes],
-  );
+  const allergens = [
+    ...new Set([...knownAllergens, ...excludedAllergens]),
+  ].sort((a, b) => a.localeCompare(b, "ro"));
+
+  function addAllergen() {
+    const value = allergenInput.trim();
+    if (!value || value.length > 100) return;
+    if (
+      !excludedAllergens.some(
+        (allergen) => normalizeSearch(allergen) === normalizeSearch(value),
+      )
+    ) {
+      setExcludedAllergens((current) => [...current, value]);
+      setPage(1);
+    }
+    setAllergenInput("");
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuerySearch(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   function resetFilters() {
     setSearch("");
+    setQuerySearch("");
     setAvailableOnly(false);
     setExcludedAllergens([]);
     setPage(1);
@@ -253,47 +254,63 @@ export default function MenuPage({
   }, [reloadKey]);
 
   useEffect(() => {
-    setAllergenWarning(null);
+    setCart([]);
     setDetailsDish(null);
+    setKnownAllergens([]);
     setPage(1);
+  }, [selectedMenuId]);
+
+  useEffect(() => {
+    setAllergenWarning(null);
     if (!selectedMenu) {
       setDishes([]);
-      setPickupWindows([]);
-      setSelectedWindowId("");
-      setCart([]);
+      setTotalCount(0);
+      setTotalPages(1);
       return;
     }
-
     const controller = new AbortController();
-    const itemIds = [
-      ...new Set(selectedMenu.entries.map((entry) => entry.menuItemId)),
-    ];
-
     setLoadingDishes(true);
     setMenuError("");
     setDishes([]);
-    setDishesMenuId("");
-    setCart([]);
-    Promise.all(itemIds.map((id) => getMenuItem(id, controller.signal)))
-      .then((items) => {
-        const itemsById = new Map(items.map((item) => [item.id, item]));
-        const menuDishes = selectedMenu.entries.map((entry) => {
-          const item = itemsById.get(entry.menuItemId);
-          if (!item) {
-            throw new Error(
-              `Lipsește detaliul preparatului ${entry.menuItemId}.`,
-            );
-          }
-          return {
-            entryId: entry.id,
-            item,
-            availableStock: entry.availableStock,
-          };
-        });
-        if (!controller.signal.aborted) {
-          setDishes(menuDishes);
-          setDishesMenuId(selectedMenu.id);
+    setDetailsDish(null);
+    getDailyMenuItems(
+      selectedMenu.id,
+      { search: querySearch, availableOnly, excludedAllergens, page },
+      controller.signal,
+    )
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setTotalCount(result.totalCount);
+        setTotalPages(Math.max(1, result.totalPages));
+        if (result.totalPages > 0 && page > result.totalPages) {
+          setPage(result.totalPages);
+          return;
         }
+        const nextDishes = catalogDishes(selectedMenu, result.items);
+        setDishes(nextDishes);
+        setKnownAllergens((current) => [
+          ...new Set([
+            ...current,
+            ...result.items
+              .flatMap((item) => item.allergens)
+              .map((value) => value.trim()),
+          ]),
+        ]);
+        setCart((current) =>
+          current
+            .map((line) => {
+              const updated = nextDishes.find(
+                (dish) => dish.entryId === line.dish.entryId,
+              );
+              return updated
+                ? {
+                    dish: updated,
+                    quantity: Math.min(line.quantity, updated.availableStock),
+                  }
+                : line;
+            })
+            .filter((line) => line.quantity > 0),
+        );
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMenuError(getErrorMessage(error));
@@ -301,11 +318,16 @@ export default function MenuPage({
       .finally(() => {
         if (!controller.signal.aborted) setLoadingDishes(false);
       });
+    return () => controller.abort();
+  }, [selectedMenu, querySearch, availableOnly, excludedAllergens, page]);
 
-    setLoadingWindows(true);
-    setWindowError("");
+  useEffect(() => {
     setPickupWindows([]);
     setSelectedWindowId("");
+    if (!selectedMenu) return;
+    const controller = new AbortController();
+    setLoadingWindows(true);
+    setWindowError("");
     getPickupWindows(selectedMenu.date, controller.signal)
       .then((windows) => {
         if (!controller.signal.aborted) setPickupWindows(windows);
@@ -321,12 +343,10 @@ export default function MenuPage({
   }, [selectedMenu]);
 
   useEffect(() => {
-    if (!reorderOrderId || !selectedMenu || dishesMenuId !== selectedMenu.id)
-      return;
+    if (!reorderOrderId || !selectedMenu) return;
 
     const orderId = reorderOrderId;
     const currentMenu = selectedMenu;
-    const currentDishes = dishes;
     const controller = new AbortController();
 
     async function prepareReorder() {
@@ -338,8 +358,9 @@ export default function MenuPage({
         return;
       }
 
+      setPreparingReorder(true);
       setOrderMessage(
-        "Se verifică preparatele și stocul din meniul selectat...",
+        "Se verifica preparatele si stocul din meniul selectat...",
       );
 
       try {
@@ -359,13 +380,25 @@ export default function MenuPage({
         if (!response.ok) throw await readApiError(response);
 
         const preview = (await response.json()) as ReorderPreviewResponse;
-        const dishesByEntryId = new Map(
-          currentDishes.map((dish) => [dish.entryId, dish]),
+        const nextCart = await Promise.all(
+          preview.lines.map(async (line) => {
+            const entry = currentMenu.entries.find(
+              (value) => value.id === line.dailyMenuEntryId,
+            );
+            if (!entry)
+              throw new Error("Un preparat nu mai exista in meniul selectat.");
+            const item = await getMenuItem(line.menuItemId, controller.signal);
+            return {
+              dish: {
+                entryId: entry.id,
+                item,
+                availableStock: entry.availableStock,
+              },
+              quantity: line.quantity,
+            };
+          }),
         );
-        const nextCart = preview.lines.flatMap((line) => {
-          const dish = dishesByEntryId.get(line.dailyMenuEntryId);
-          return dish ? [{ dish, quantity: line.quantity }] : [];
-        });
+        if (controller.signal.aborted) return;
         setCart(nextCart);
 
         const unavailable = preview.unavailableItems
@@ -388,23 +421,22 @@ export default function MenuPage({
       } catch (error) {
         if (!controller.signal.aborted) setOrderMessage(getErrorMessage(error));
       } finally {
-        if (!controller.signal.aborted) onReorderHandled();
+        if (!controller.signal.aborted) {
+          setPreparingReorder(false);
+          onReorderHandled();
+        }
       }
     }
 
     void prepareReorder();
-    return () => controller.abort();
-  }, [
-    accessToken,
-    dishes,
-    dishesMenuId,
-    onReorderHandled,
-    reorderOrderId,
-    selectedMenu,
-  ]);
+    return () => {
+      controller.abort();
+      setPreparingReorder(false);
+    };
+  }, [accessToken, onReorderHandled, reorderOrderId, selectedMenu]);
 
   function updateQuantity(dish: MenuDish, change: 1 | -1) {
-    if (placingOrder) return;
+    if (placingOrder || preparingReorder) return;
     const currentQuantity =
       cart.find((line) => line.dish.entryId === dish.entryId)?.quantity ?? 0;
     if (
@@ -443,7 +475,7 @@ export default function MenuPage({
     allergenConfirmation?: string,
     expectedFingerprint?: string,
   ) {
-    if (placingOrder) return;
+    if (placingOrder || preparingReorder) return;
     if (!cart.length) {
       setOrderMessage(
         "Adaugă cel puțin un preparat înainte să plasezi comanda.",
@@ -539,64 +571,7 @@ export default function MenuPage({
           </span>
           <span>Cantina Campus</span>
         </a>
-        <nav aria-label="Navigare principală" className="menu-nav">
-          <a aria-current="page" className="menu-nav-active" href="#meniu">
-            Meniu
-          </a>
-          <button
-            className="account-button"
-            onClick={accessToken ? onSignOut : onOpenAccount}
-            type="button"
-          >
-            {accessToken ? "Deconectare" : "Contul meu"}
-          </button>
-          <button
-            className="account-button"
-            onClick={onOpenHistory}
-            type="button"
-          >
-            Istoricul comenzilor
-          </button>
-          <button
-            className="account-button"
-            onClick={onOpenNotifications}
-            type="button"
-          >
-            Notificări
-          </button>
-          <button
-            className="account-button"
-            onClick={onOpenProfile}
-            type="button"
-          >
-            Profil și preferințe
-          </button>
-          {isKitchenStaff && (
-            <>
-              <button
-                className="account-button"
-                onClick={onOpenKitchen}
-                type="button"
-              >
-                Bucătărie
-              </button>
-              <button
-                className="account-button"
-                onClick={onOpenForecast}
-                type="button"
-              >
-                Forecast
-              </button>
-              <button
-                className="account-button"
-                onClick={onOpenDailyReport}
-                type="button"
-              >
-                Raport zilnic
-              </button>
-            </>
-          )}
-        </nav>
+        <CampusNavigation activePage="menu" {...navigation} />
         <button
           className="cart-summary-link"
           type="button"
@@ -643,7 +618,7 @@ export default function MenuPage({
                 <label className="menu-date-select">
                   <span className="visually-hidden">Alege data meniului</span>
                   <select
-                    disabled={placingOrder}
+                    disabled={placingOrder || preparingReorder}
                     onChange={(event) => {
                       setSelectedMenuId(event.target.value);
                       setOrderMessage("");
@@ -669,6 +644,7 @@ export default function MenuPage({
               <span>Cauta un preparat</span>
               <input
                 type="search"
+                maxLength={100}
                 placeholder="De ce ti-e pofta?"
                 value={search}
                 onChange={(event) => {
@@ -697,8 +673,34 @@ export default function MenuPage({
               <fieldset>
                 <legend>Ascunde preparatele care contin:</legend>
                 {allergens.length === 0 && (
-                  <p>Nu sunt alergeni declarati in acest meniu.</p>
+                  <p>Poti introduce alergenul pe care doresti sa il excluzi.</p>
                 )}
+                <label htmlFor="excluded-allergen-input">
+                  Adauga un alergen de exclus
+                </label>
+                <div className="catalog-allergen-input">
+                  <input
+                    id="excluded-allergen-input"
+                    type="text"
+                    maxLength={100}
+                    value={allergenInput}
+                    placeholder="De exemplu: gluten"
+                    onChange={(event) => setAllergenInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addAllergen();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={!allergenInput.trim()}
+                    onClick={addAllergen}
+                  >
+                    Exclude
+                  </button>
+                </div>
                 {allergens.map((allergen) => (
                   <label key={allergen}>
                     <input
@@ -735,9 +737,7 @@ export default function MenuPage({
 
           <div className="menu-toolbar">
             <p>
-              {filteredDishes.length}{" "}
-              {filteredDishes.length === 1 ? "preparat" : "preparate"} din{" "}
-              {dishes.length}
+              {totalCount} {totalCount === 1 ? "preparat" : "preparate"}
             </p>
             <div aria-label="Mod afișare preparate" className="layout-switch">
               <button
@@ -785,13 +785,13 @@ export default function MenuPage({
               <h2>Nu există meniuri publicate momentan.</h2>
               <p>Revino mai târziu pentru a vedea meniurile disponibile.</p>
             </div>
-          ) : dishes.length === 0 ? (
+          ) : selectedMenu.entries.length === 0 ? (
             <div className="menu-state">
               <h2>Meniul nu conține preparate.</h2>
             </div>
           ) : (
             <>
-              {filteredDishes.length === 0 ? (
+              {totalCount === 0 ? (
                 <div className="menu-state">
                   <h2>Niciun preparat nu corespunde filtrelor.</h2>
                   <p>Cosul tau este pastrat. Poti incerca alta cautare.</p>
@@ -805,7 +805,7 @@ export default function MenuPage({
                 </div>
               ) : (
                 <div className={`dish-list dish-list-${layoutMode}`}>
-                  {catalog.items.map((dish) => (
+                  {dishes.map((dish) => (
                     <DishCard
                       key={dish.entryId}
                       dish={dish}
@@ -814,32 +814,32 @@ export default function MenuPage({
                           ?.quantity ?? 0
                       }
                       price={formatPrice(dish.item.price)}
-                      placingOrder={placingOrder}
+                      placingOrder={placingOrder || preparingReorder}
                       onDetails={setDetailsDish}
                       onQuantityChange={updateQuantity}
                     />
                   ))}
                 </div>
               )}
-              {filteredDishes.length > 0 && (
+              {totalCount > 0 && (
                 <nav
                   className="catalog-pagination"
                   aria-label="Paginare preparate"
                 >
                   <button
                     type="button"
-                    disabled={catalog.page <= 1}
-                    onClick={() => setPage(catalog.page - 1)}
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
                   >
                     Inapoi
                   </button>
                   <span aria-live="polite">
-                    Pagina {catalog.page} din {catalog.pageCount}
+                    Pagina {page} din {totalPages}
                   </span>
                   <button
                     type="button"
-                    disabled={catalog.page >= catalog.pageCount}
-                    onClick={() => setPage(catalog.page + 1)}
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(page + 1)}
                   >
                     Inainte
                   </button>
@@ -880,7 +880,7 @@ export default function MenuPage({
               cart.map(({ dish, quantity }) => (
                 <div className="order-line" key={dish.entryId}>
                   <div>
-                    <strong>{dish.item.title}</strong>
+                    <strong>{displayDishName(dish.item.title)}</strong>
                     <span>
                       {quantity} × {formatPrice(dish.item.price)}
                     </span>
@@ -889,7 +889,7 @@ export default function MenuPage({
                     <strong>{formatPrice(quantity * dish.item.price)}</strong>
                     <button
                       aria-label={`Elimină o porție de ${dish.item.title}`}
-                      disabled={placingOrder}
+                      disabled={placingOrder || preparingReorder}
                       onClick={() => updateQuantity(dish, -1)}
                       type="button"
                     >
@@ -977,7 +977,7 @@ export default function MenuPage({
               </ul>
               <button
                 className="secondary-button"
-                disabled={placingOrder}
+                disabled={placingOrder || preparingReorder}
                 onClick={() =>
                   handlePlaceOrder(
                     allergenWarning.confirmation,
@@ -993,7 +993,7 @@ export default function MenuPage({
 
           <button
             className="place-order-button"
-            disabled={placingOrder}
+            disabled={placingOrder || preparingReorder}
             onClick={() => void handlePlaceOrder()}
             type="button"
           >
@@ -1034,7 +1034,9 @@ export default function MenuPage({
           <article className="dish-details">
             <DishImage item={detailsDish.item} />
             <p className="menu-eyebrow">Din meniul cantinei</p>
-            <h2 id="dish-detail-title">{detailsDish.item.title}</h2>
+            <h2 id="dish-detail-title">
+              {displayDishName(detailsDish.item.title)}
+            </h2>
             <p>
               {detailsDish.item.description ||
                 "Nu exista o descriere pentru acest preparat."}

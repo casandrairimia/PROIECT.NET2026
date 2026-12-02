@@ -13,7 +13,7 @@ public sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stude
         builder.Property(profile => profile.StudentId).ValueGeneratedNever();
         builder.Property(profile => profile.FullName).HasMaxLength(StudentProfile.FullNameMaxLength);
         builder.Property(profile => profile.Phone).HasMaxLength(StudentProfile.PhoneMaxLength);
-        builder.Property(profile => profile.Allergens).IsRequired().HasDefaultValueSql("'[]'");
+        builder.PrimitiveCollection(profile => profile.Allergens).IsRequired().HasDefaultValueSql("'[]'");
         builder.Property(profile => profile.Version).IsConcurrencyToken();
     }
 }
