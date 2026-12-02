@@ -5,14 +5,13 @@ import {
   markStudentNotificationRead,
   type StudentNotificationsResponse,
 } from "./api/notifications";
+import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 
 interface NotificationsPageProps {
   accessToken: string;
-  onBackToMenu: () => void;
+  navigation: CampusNavigationContext;
   onOpenAccount: () => void;
-  onOpenHistory: () => void;
   onOpenOrder: (orderId: string) => void;
-  onOpenProfile: () => void;
   onSessionExpired: () => void;
 }
 
@@ -33,11 +32,9 @@ function getErrorMessage(error: unknown): string {
 
 export default function NotificationsPage({
   accessToken,
-  onBackToMenu,
+  navigation,
   onOpenAccount,
-  onOpenHistory,
   onOpenOrder,
-  onOpenProfile,
   onSessionExpired,
 }: NotificationsPageProps) {
   const [result, setResult] = useState<StudentNotificationsResponse | null>(null);
@@ -117,14 +114,7 @@ export default function NotificationsPage({
           </span>
           <span>Cantina Campus</span>
         </a>
-        <nav aria-label="Navigare principală" className="menu-nav">
-          <button className="account-button" onClick={onBackToMenu} type="button">Meniu</button>
-          <button className="account-button" onClick={onOpenHistory} type="button">Istoricul comenzilor</button>
-          <a aria-current="page" className="menu-nav-active" href="#notificari">
-            Notificări{unreadCount > 0 ? ` (${unreadCount})` : ""}
-          </a>
-          <button className="account-button" onClick={onOpenProfile} type="button">Profil și preferințe</button>
-        </nav>
+        <CampusNavigation activePage="notifications" unreadCount={unreadCount} {...navigation} />
       </header>
 
       <section aria-labelledby="notifications-title" className="history-content" id="notificari">

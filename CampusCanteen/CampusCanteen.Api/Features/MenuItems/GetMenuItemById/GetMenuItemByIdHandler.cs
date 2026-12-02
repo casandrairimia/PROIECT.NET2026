@@ -24,6 +24,7 @@ public sealed class GetMenuItemByIdHandler(IMenuItemRepository repository)
             item.Description,
             item.Price,
             Array.AsReadOnly(item.Ingredients.ToArray()),
-            Array.AsReadOnly(item.Allergens.ToArray())));
+            Array.AsReadOnly(item.Allergens.ToArray()),
+            item.ImageUrl));
     }
 }

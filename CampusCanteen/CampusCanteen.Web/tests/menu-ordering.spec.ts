@@ -28,6 +28,48 @@ const menu = {
   })),
 };
 
+function catalogResponse(
+  url: URL,
+  overrides: Record<string, Partial<(typeof dishes)[number]>> = {},
+) {
+  const normalized = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const search = normalized(url.searchParams.get("search") ?? "");
+  const excluded = url.searchParams.getAll("excludeAllergen").map(normalized);
+  const items = dishes
+    .map((dish, index) => {
+      const item = { ...dish, ...overrides[dish.id] };
+      return {
+        ...item,
+        name: item.title,
+        initialStock: menu.entries[index].availableStock,
+        availableStock: menu.entries[index].availableStock,
+      };
+    })
+    .filter(
+      (item) =>
+        normalized(item.name).includes(search) &&
+        (url.searchParams.get("availableOnly") !== "true" ||
+          item.availableStock > 0) &&
+        !item.allergens.some((allergen) =>
+          excluded.includes(normalized(allergen)),
+        ),
+    );
+  const page = Number(url.searchParams.get("page") ?? 1);
+  const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
+  return {
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+    totalCount: items.length,
+    page,
+    pageSize,
+    totalPages: Math.ceil(items.length / pageSize),
+  };
+}
+
 async function prepareMenu(page: Page) {
   await page.addInitScript(() =>
     sessionStorage.setItem("campusCanteenAccessToken", "test.student.token"),
@@ -38,6 +80,11 @@ async function prepareMenu(page: Page) {
       const path = new URL(route.request().url()).pathname;
       if (path === "/api/v1/daily-menus")
         return route.fulfill({ json: [menu] });
+      if (path === "/api/v2/daily-menus/menu-1/items") {
+        return route.fulfill({
+          json: catalogResponse(new URL(route.request().url())),
+        });
+      }
       if (path.startsWith("/api/v1/menu-items/")) {
         return route.fulfill({
           json: dishes.find((dish) => path.endsWith(`/${dish.id}`)),
@@ -212,14 +259,17 @@ test("allergen confirmation is required and sends the confirmation token", async
 test("large menus and long names fit the viewport in grid and list views", async ({
   page,
 }, testInfo) => {
-  await page.route("**/api/v1/menu-items/dish-0", (route) =>
-    route.fulfill({
-      json: {
-        ...dishes[0],
-        title:
-          "Preparat cu un nume foarte lung pentru verificarea afisarii pe ecrane mici si in meniuri mari",
-      },
-    }),
+  await page.route(
+    (url) => url.pathname === "/api/v2/daily-menus/menu-1/items",
+    (route) =>
+      route.fulfill({
+        json: catalogResponse(new URL(route.request().url()), {
+          "dish-0": {
+            title:
+              "Preparat cu un nume foarte lung pentru verificarea afisarii pe ecrane mici si in meniuri mari",
+          },
+        }),
+      }),
   );
   await page.reload();
   await expect(page.locator(".dish-card")).toHaveCount(9);
@@ -322,10 +372,14 @@ test("an image provided by the catalog is displayed in the card and the details"
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="green"/></svg>',
     }),
   );
-  await page.route("**/api/v1/menu-items/dish-0", (route) =>
-    route.fulfill({
-      json: { ...dishes[0], imageUrl: "/dish-picture.svg" },
-    }),
+  await page.route(
+    (url) => url.pathname === "/api/v2/daily-menus/menu-1/items",
+    (route) =>
+      route.fulfill({
+        json: catalogResponse(new URL(route.request().url()), {
+          "dish-0": { imageUrl: "/dish-picture.svg" },
+        }),
+      }),
   );
   await page.reload();
   const image = page
@@ -344,4 +398,142 @@ test("an image provided by the catalog is displayed in the card and the details"
   await expect(
     page.getByRole("dialog").getByRole("img", { name: "Supa de legume" }),
   ).toBeVisible();
+});
+
+test("catalog requests carry server pagination and filters without fetching each dish", async ({
+  page,
+}) => {
+  const urls: URL[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/"))
+      urls.push(new URL(request.url()));
+  });
+  await page.reload();
+  await expect(page.locator(".dish-card")).toHaveCount(9);
+  await page.getByRole("button", { name: "Inainte", exact: true }).click();
+  await expect(page.locator(".dish-title-button").first()).toHaveText(
+    "Preparat 10",
+  );
+  await page.getByLabel("Cauta un preparat").fill("snitel");
+  await expect(page.locator(".dish-card")).toHaveCount(1);
+  await page.getByLabel("Doar disponibile").check();
+  await expect
+    .poll(() =>
+      urls.some(
+        (url) =>
+          url.searchParams.get("search") === "snitel" &&
+          url.searchParams.get("availableOnly") === "true",
+      ),
+    )
+    .toBe(true);
+  const catalogUrls = urls.filter((url) => url.pathname.startsWith("/api/v2/"));
+  expect(
+    catalogUrls.some(
+      (url) =>
+        url.searchParams.get("page") === "2" &&
+        url.searchParams.get("pageSize") === "9",
+    ),
+  ).toBe(true);
+  expect(
+    catalogUrls
+      .filter((url) => url.searchParams.has("search"))
+      .every((url) => url.searchParams.get("page") === "1"),
+  ).toBe(true);
+  expect(
+    urls.filter((url) => url.pathname.startsWith("/api/v1/menu-items/")),
+  ).toHaveLength(0);
+});
+
+test("a delayed search response cannot replace newer search results", async ({
+  page,
+}) => {
+  let releaseOldResponse: (() => void) | undefined;
+  await page.route(
+    (url) => url.pathname === "/api/v2/daily-menus/menu-1/items",
+    async (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("search") === "supa")
+        await new Promise<void>((resolve) => {
+          releaseOldResponse = resolve;
+        });
+      await route.fulfill({ json: catalogResponse(url) });
+    },
+  );
+  await page.getByLabel("Cauta un preparat").fill("supa");
+  await expect.poll(() => !!releaseOldResponse).toBe(true);
+  await page.getByLabel("Cauta un preparat").fill("snitel");
+  await expect(page.locator(".dish-title-button")).toHaveText([
+    "Șnițel cu piure",
+  ]);
+  releaseOldResponse?.();
+  await expect(page.locator(".dish-title-button")).toHaveText([
+    "Șnițel cu piure",
+  ]);
+});
+
+test("an allergen can be excluded even when no current card contains it", async ({
+  page,
+}) => {
+  const requests: URL[] = [];
+  page.on("request", (request) => requests.push(new URL(request.url())));
+  await page.getByText("Exclude alergeni", { exact: true }).click();
+  await page.getByLabel("Adauga un alergen de exclus").fill(" mustar ");
+  await page.getByRole("button", { name: "Exclude", exact: true }).click();
+  await expect(page.getByLabel("mustar", { exact: true })).toBeChecked();
+  await expect
+    .poll(() =>
+      requests.some((url) =>
+        url.searchParams.getAll("excludeAllergen").includes("mustar"),
+      ),
+    )
+    .toBe(true);
+});
+
+test("reordering includes dishes outside the visible catalog page", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("**/api/v1/orders/mine?**", (route) =>
+    route.fulfill({
+      json: {
+        orders: [
+          {
+            orderId: "old-order",
+            menuDate: menu.date,
+            status: "PickedUp",
+            totalPrice: 82,
+            lines: [
+              {
+                dailyMenuEntryId: "old-entry",
+                quantity: 2,
+                unitPrice: 41,
+                menuItemName: "Preparat 30",
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/v1/orders/old-order/reorder-preview", (route) =>
+    route.fulfill({
+      json: {
+        dailyMenuId: menu.id,
+        lines: [
+          {
+            dailyMenuEntryId: "entry-29",
+            menuItemId: "dish-29",
+            menuItemName: "Preparat 30",
+            quantity: 2,
+          },
+        ],
+        unavailableItems: [],
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "Istoricul comenzilor" }).click();
+  await page.getByRole("button", { name: "Comandă din nou" }).click();
+  const cart = await openCart(page, isMobile);
+  await expect(cart.locator(".order-line")).toContainText("Preparat 30");
+  await expect(cart.locator(".order-line")).toContainText("2 ×");
 });

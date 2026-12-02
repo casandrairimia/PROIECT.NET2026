@@ -1,3 +1,4 @@
+import { displayDishName } from "../displayDishName";
 import type { MenuDish } from "../api/menu";
 import { DishImage } from "./DishImage";
 
@@ -43,7 +44,7 @@ export function DishCard({
             type="button"
             onClick={() => onDetails(dish)}
           >
-            {dish.item.title}
+            {displayDishName(dish.item.title)}
           </button>
         </h2>
         {dish.item.description && (

@@ -5,5 +5,6 @@ public enum OrderStatus
     Placed,
     Cancelled,
     PickedUp,
-    NoShow
+    NoShow,
+    Ready
 }

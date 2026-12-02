@@ -37,6 +37,8 @@ public sealed class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
         // The SQLite provider stores decimal as TEXT, which keeps the exact value.
         builder.Property(item => item.Price).IsRequired();
 
+        builder.Property(item => item.ImageUrl).HasMaxLength(MenuItem.MaxImageUrlLength);
+
         builder.Property(item => item.Ingredients)
             .IsRequired()
             .HasConversion(StringListConverter, StringListComparer);

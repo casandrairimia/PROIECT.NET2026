@@ -27,7 +27,7 @@ public sealed class GetOrderEndpointTests
         var body = await response.Content.ReadFromJsonAsync<GetOrderResponse>();
         body.Should().BeEquivalentTo(new GetOrderResponse(order.Id, seed.StudentId, seed.MenuId,
             order.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15), order.PlacedAt,
-            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m)]));
+            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")]));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 
