@@ -25,6 +25,7 @@ public class RoleAuthorizationEndpointTests
         { "GET", "/api/v1/reports/orders", UserRole.KitchenStaff },
         { "GET", "/api/reports/orders", UserRole.Student },
         { "GET", "/api/v1/kitchen/orders", UserRole.Student },
+        { "GET", "/api/v1/kitchen/stock/low?date=2026-12-07", UserRole.Student },
         { "GET", "/api/kitchen/orders/summary", UserRole.CanteenAdmin },
         { "PATCH", $"/api/v1/kitchen/orders/{Id}/picked-up", UserRole.CanteenAdmin },
         { "PATCH", $"/api/v1/kitchen/orders/{Id}/no-show", UserRole.Student }
