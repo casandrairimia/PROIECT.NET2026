@@ -33,11 +33,16 @@ public sealed class OtpChallengeIssuer(
         return Result<OtpChallenge>.Success(challenge);
     }
 
-    private static string Subject(OtpPurpose purpose) => purpose == OtpPurpose.Login
-        ? "Codul tău de autentificare CampusCanteen"
-        : "Confirmă adresa de email pentru CampusCanteen";
+    private static string Subject(OtpPurpose purpose) => purpose switch
+    {
+        OtpPurpose.Login => "Codul tău de autentificare CampusCanteen",
+        OtpPurpose.PasswordChange => "Resetarea parolei CampusCanteen",
+        _ => "Confirmă adresa de email pentru CampusCanteen"
+    };
 
     private static string Body(string code, OtpPurpose purpose) =>
         $"Codul tău este {code}. Este valabil {OtpChallenge.LifetimeFor(purpose).TotalMinutes:0} minute. " +
-        "Dacă nu tu ai cerut acest cod, ignoră mesajul.";
+        (purpose == OtpPurpose.PasswordChange
+            ? "Dacă nu tu ai cerut resetarea parolei, ignoră mesajul; parola ta rămâne neschimbată."
+            : "Dacă nu tu ai cerut acest cod, ignoră mesajul.");
 }

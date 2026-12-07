@@ -51,4 +51,31 @@ public class StudentAccountTests
 
         account.EmailVerifiedAt.Should().Be(Now);
     }
+
+    [Fact]
+    public void Given_NewHash_When_ChangingPasswordHash_Then_ReplacesOnlyTheHash()
+    {
+        var account = new StudentAccount("ana@student.uaic.ro", "old-hash");
+        var id = account.Id;
+
+        account.ChangePasswordHash("new-hash");
+
+        account.PasswordHash.Should().Be("new-hash");
+        account.Id.Should().Be(id);
+        account.Email.Should().Be("ana@student.uaic.ro");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_EmptyHash_When_ChangingPasswordHash_Then_ThrowsAndKeepsOldHash(string? hash)
+    {
+        var account = new StudentAccount("ana@student.uaic.ro", "old-hash");
+
+        var act = () => account.ChangePasswordHash(hash!);
+
+        act.Should().Throw<ArgumentException>();
+        account.PasswordHash.Should().Be("old-hash");
+    }
 }
