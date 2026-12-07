@@ -18,7 +18,6 @@ public static class AuthEndpoints
         RegisterEndpoint.Map(group);
         VerifyEmailEndpoint.Map(group);
         LoginEndpoint.Map(group);
-        VerifyLoginEndpoint.Map(group);
         ResendOtpEndpoint.Map(group);
         ForgotPasswordEndpoint.Map(group);
         ResetPasswordEndpoint.Map(group);
