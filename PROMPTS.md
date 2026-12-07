@@ -1804,3 +1804,32 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - testul backend existent verifica identificatorul intrarii corespunzatoare preparatului. un scenariu nou de browser verifica afisarea si plasarea comenzii chiar daca metadatele meniului nu contin intrarile, pe desktop si mobil.
 - compilarea frontendului a reusit. toate cele 10 teste backend pentru catalog si cele 30 de verificari browser au trecut. testele backend au folosit .net 11 si sqlite, iar verificarile browser au folosit raspunsuri api controlate. nu am rerulat intreaga suita backend pentru aceasta schimbare.
 - am actualizat documentatia contractului. modificarile sunt locale, fara commit sau push.
+
+## 2026-12-07 - parola uitata (branch change-password)
+
+- Prompt: „cum fac sa am sectiune pentru parola uitata”, apoi explicatii pentru `ChangePassword` si textele emailului, apoi „ok, adauga le tu”.
+- Skill-uri urmate: `cqrs` (slice-uri, Result, maparea 400/401/409 ca la login), `unit-testing`, `integration-testing`. Fisierele skill nu au fost modificate.
+- Scris de utilizator: `OtpPurpose.PasswordChange`, `StudentAccount.ChangePasswordHash`, textele din `OtpChallengeIssuer` (Claude a corectat un `?` ramas si o acolada in plus, care opreau compilarea).
+- Scris de Claude: `Domain/Auth/PasswordPolicy` (regulile mutate din `RegisterHandler`, aceleasi mesaje), slice-urile `ForgotPassword` (`POST /api/v1/auth/password/forgot`) si `ResetPassword` (`POST /api/v1/auth/password/reset`), inregistrarea in `AuthEndpoints` si DI, teste unitare (politica de parola, `ChangePasswordHash`, cele doua handlere) si teste de integrare.
+- Decizii: `forgot` raspunde la fel pentru email inexistent sau neverificat, fara email trimis; `reset` valideaza parola inainte de cod, ca o parola slaba sa nu consume o incercare; codul consumat si hash-ul nou se salveaza impreuna; enumul se salveaza ca numar, deci nu e nevoie de migrare (`has-pending-model-changes` confirma).
+- Verificari rulate de Claude: un test de handler a picat initial din cauza testului (email de 253 de caractere, sub limita de 254) si a fost corectat; suita backend completa de doua ori, 797/797.
+- Ramas: frontendul nu are inca ecranele pentru parola uitata; la pasul `reset`, un `challengeId` fals primeste alt mesaj decat un cod gresit, deci limitarea enumerarii nu e completa; tokenurile deja emise raman valabile pana expira (30 minute).
+
+## 2026-12-07 - parola uitata, frontend (branch change-password)
+
+- Prompt: „lasa asta momentan. modifica mi frontendul pentru forgot password”.
+- Skill: niciun skill al echipei nu acopera frontendul; am urmat stilul existent din `App.tsx` si testele Playwright existente.
+- Scris de Claude: `forgotPassword` si `resetPassword` in `src/api/auth.ts`; in `App.tsx` doua pagini noi (`forgot-password`, `reset-password`), linkul „Ai uitat parola?” sub parola la login, butoanele „Retrimite codul” si „Înapoi la autentificare”; un test Playwright pentru tot fluxul, inclusiv parole care nu coincid.
+- Mesajul dupa „Trimite codul” e neutru („Dacă adresa are un cont confirmat...”), ca backendul sa nu dezvaluie ce emailuri exista.
+- Verificari rulate de Claude: `tsc -b` fara erori; `npm run test:e2e` 36/36 (desktop si mobil).
+- Nerulat: testarea manuala in browser cu API-ul pornit si Mailpit.
+
+## 2026-12-07 - login fara OTP (branch remove-OTP-login)
+
+- Prompt: „cum scot otp ul de la login?”, apoi „fa tu modificarile”.
+- Skill-uri urmate: `cqrs`, `unit-testing`, `integration-testing`. Fisierele skill nu au fost modificate.
+- Scris de utilizator (commit `removed verify login with otp`): `LoginHandler` intoarce direct tokenul, `LoginResponse(AccessToken)`, sters folderul `VerifyLogin` si inregistrarile lui.
+- Scris de Claude: scoase doua `using`-uri ramase spre `VerifyLogin`, care opreau compilarea; comentarii actualizate; sterse `VerifyLoginHandlerTests` si `VerifyLoginEndpointTests`; actualizate testele de login (token direct, fara email), `SignInStudentAsync`, testul pentru contul de bucatarie; test nou ca `/login/verify` intoarce 404; frontend: login salveaza direct tokenul, scos ecranul „Confirmă autentificarea”; testul Playwright rescris; colectia Postman: un singur pas de login, plus cererile pentru parola uitata.
+- `OtpPurpose.Login` ramane in enum, pentru codurile deja salvate; nu e nevoie de migrare.
+- Verificari rulate de Claude: backend 788/788; `tsc -b` fara erori; `npm run test:e2e` 36/36; colectia Postman se citeste ca JSON valid.
+- Nerulat: testare manuala in browser.
