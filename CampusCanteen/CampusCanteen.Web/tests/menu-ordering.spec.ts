@@ -371,6 +371,54 @@ test("login still requires OTP and returning to the menu preserves the cart", as
   );
 });
 
+test("forgot password sends a code and resets the password with it", async ({
+  page,
+}) => {
+  const requests: { path: string; body: unknown }[] = [];
+  await page.route("**/api/v1/auth/password/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    requests.push({ path, body: route.request().postDataJSON() });
+    if (path.endsWith("/forgot"))
+      return route.fulfill({
+        json: { challengeId: "reset-1", expiresAt: "2099-01-01T00:00:00Z" },
+      });
+    return route.fulfill({ status: 204 });
+  });
+  await page.getByRole("button", { name: "Deconectare" }).click();
+  await page.getByRole("button", { name: "Contul meu", exact: true }).click();
+
+  await page.getByRole("button", { name: "Ai uitat parola?" }).click();
+  await page.getByLabel("Email instituțional").fill("student@student.uaic.ro");
+  await page.getByRole("button", { name: /Trimite codul/ }).click();
+
+  await expect(
+    page.getByRole("heading", { name: /Alege o parolă nouă/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Cod trimis la student@student.uaic.ro.")).toBeVisible();
+  await page.getByLabel("Cod de resetare").fill("123456");
+  await page.getByLabel("Parolă nouă", { exact: true }).fill("Parola-noua-123!");
+  await page.getByLabel("Confirmă parola nouă").fill("Alta-parola-123!");
+  await page.getByRole("button", { name: /Schimbă parola/ }).click();
+  await expect(page.getByText(/Parolele nu coincid/)).toBeVisible();
+  expect(requests).toHaveLength(1);
+
+  await page.getByLabel("Confirmă parola nouă").fill("Parola-noua-123!");
+  await page.getByRole("button", { name: /Schimbă parola/ }).click();
+
+  await expect(page.getByRole("heading", { name: /Bine ai revenit/ })).toBeVisible();
+  await expect(page.getByText(/Parola a fost schimbată/)).toBeVisible();
+  expect(requests).toEqual([
+    {
+      path: "/api/v1/auth/password/forgot",
+      body: { email: "student@student.uaic.ro" },
+    },
+    {
+      path: "/api/v1/auth/password/reset",
+      body: { challengeId: "reset-1", code: "123456", newPassword: "Parola-noua-123!" },
+    },
+  ]);
+});
+
 test("an image provided by the catalog is displayed in the card and the details", async ({
   page,
 }) => {
