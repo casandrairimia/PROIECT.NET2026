@@ -1,4 +1,4 @@
 namespace CampusCanteen.Api.Features.Auth.Login;
 
-// First login step: the token comes from /login/verify after the emailed code is confirmed.
+// The access token is issued directly after the password and verified email checks.
 public sealed record LoginResponse(string AccessToken);
