@@ -1,5 +1,5 @@
 ﻿using CampusCanteen.Api.Domain.Common;
-namespace CampusCanteen,Api.Domain.Orders;
+namespace CampusCanteen.Api.Domain.Orders;
 public sealed class OrderIdempotencyKey
 {
     public const int MaxLength = 100;
@@ -16,7 +16,7 @@ public sealed class OrderIdempotencyKey
     {
         if (string.IsNullOrWhiteSpace(key) || key.Length > MaxLength || key.Any(char.IsControl))
             return Result<OrderIdempotencyKey>.Failure(Error.Validation(
-                "Order.InvalidIdempotencyKey", "Cheia de idempotency trebuie să aiba 1-100 caractere."));
+                "Order.InvalidIdempotencyKey", "Cheia de idempotency trebuie sa aiba 1-100 caractere."));
         return new OrderIdempotencyKey { StudentId = studentId, Key = key, RequestHash = requestHash,
             OrderId = orderId, CreatedAt = createdAt };
     }
