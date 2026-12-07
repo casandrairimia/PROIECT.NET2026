@@ -86,7 +86,6 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>, RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
         services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();
-        services.AddScoped<ICommandHandler<VerifyLoginCommand, Result<VerifyLoginResponse>>, VerifyLoginHandler>();
         services.AddScoped<ICommandHandler<ResendOtpCommand, Result<ResendOtpResponse>>, ResendOtpHandler>();
         services.AddScoped<ICommandHandler<ForgotPasswordCommand, Result<ForgotPasswordResponse>>, ForgotPasswordHandler>();
         services.AddScoped<ICommandHandler<ResetPasswordCommand, Result<bool>>, ResetPasswordHandler>();
