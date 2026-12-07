@@ -31,7 +31,6 @@ using CampusCanteen.Api.Features.Auth.Login;
 using CampusCanteen.Api.Features.Auth.ResendOtp;
 using CampusCanteen.Api.Features.Auth.ResetPassword;
 using CampusCanteen.Api.Features.Auth.VerifyEmail;
-using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;

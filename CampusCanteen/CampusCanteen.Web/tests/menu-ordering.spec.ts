@@ -332,7 +332,7 @@ test("menu loading errors can be retried and empty menus have a clear state", as
   ).toBeVisible();
 });
 
-test("login still requires OTP and returning to the menu preserves the cart", async ({
+test("login signs in without an OTP step and keeps the cart", async ({
   page,
 }) => {
   await page
@@ -353,19 +353,17 @@ test("login still requires OTP and returning to the menu preserves the cart", as
   ).toBe(true);
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({
-      json: {
-        challengeId: "challenge-1",
-        expiresAt: "2099-01-01T00:00:00Z",
-      },
+      json: { accessToken: "test.student.token" },
     }),
   );
   await page.getByLabel("Email instituțional").fill("student@student.uaic.ro");
   await page.getByLabel("Parolă", { exact: true }).fill("Example!12345");
   await page.getByRole("button", { name: /Intră în cont/ }).click();
-  await expect(
-    page.getByRole("heading", { name: /Confirmă autentificarea/ }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Cantina Campus", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Deconectare" })).toBeVisible();
+  await expect(page.locator("#otp-code")).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("campusCanteenAccessToken")))
+    .toBe("test.student.token");
   await expect(page.locator(".dish-selected-badge").first()).toHaveText(
     "1 in cos",
   );

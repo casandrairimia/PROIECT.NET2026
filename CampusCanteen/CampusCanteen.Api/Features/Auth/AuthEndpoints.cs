@@ -4,7 +4,6 @@ using CampusCanteen.Api.Features.Auth.Register;
 using CampusCanteen.Api.Features.Auth.ResendOtp;
 using CampusCanteen.Api.Features.Auth.ResetPassword;
 using CampusCanteen.Api.Features.Auth.VerifyEmail;
-using CampusCanteen.Api.Features.Auth.VerifyLogin;
 
 namespace CampusCanteen.Api.Features.Auth;
 

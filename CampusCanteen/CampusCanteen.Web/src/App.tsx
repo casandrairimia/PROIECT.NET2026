@@ -19,7 +19,6 @@ import {
   resendOtp,
   resetPassword,
   verifyEmail,
-  verifyLogin,
 } from "./api/auth";
 
 type AppPage =
@@ -27,7 +26,6 @@ type AppPage =
   | "login"
   | "register"
   | "verify-email"
-  | "verify-login"
   | "forgot-password"
   | "reset-password"
   | "history"
@@ -40,7 +38,7 @@ type AppPage =
 function getAuthMessageKind(message: string): "info" | "success" | "error" {
   if (!message) return "info";
   if (/^(Email confirmat|Contul este verificat|Cont creat|Am trimis un cod|Parola a fost schimbată)/.test(message)) return "success";
-  if (/^(Introdu codul de autentificare|Dacă adresa are un cont)/.test(message)) return "info";
+  if (/^Dacă adresa are un cont/.test(message)) return "info";
   return "error";
 }
 
@@ -147,7 +145,7 @@ export default function App() {
       return;
     }
 
-    if (page === "verify-email" || page === "verify-login") {
+    if (page === "verify-email") {
       const code = String(formData.get("otpCode") ?? "").trim();
       if (!pendingChallengeId) {
         setMessage("Lipsește codul de verificare. Reia procesul de autentificare.");
@@ -157,17 +155,9 @@ export default function App() {
       setIsSubmitting(true);
       setMessage("");
       try {
-        if (page === "verify-email") {
-          await verifyEmail(pendingChallengeId, code);
-          setPage("login");
-          setMessage("Email confirmat. Acum te poți autentifica.");
-        } else {
-          const response = await verifyLogin(pendingChallengeId, code);
-          sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
-          setAccessToken(response.accessToken);
-          setSession({ accessToken: response.accessToken, email: pendingEmail });
-          changePage("menu");
-        }
+        await verifyEmail(pendingChallengeId, code);
+        setPage("login");
+        setMessage("Email confirmat. Acum te poți autentifica.");
       } catch (error) {
         setMessage(
           error instanceof TypeError
@@ -211,10 +201,10 @@ export default function App() {
         }
       } else {
         const response = await login(email, password);
-        setPendingEmail(email);
-        setPendingChallengeId(response.challengeId);
-        setPage("verify-login");
-        setMessage("Introdu codul de autentificare trimis pe email.");
+        sessionStorage.setItem("campusCanteenAccessToken", response.accessToken);
+        setAccessToken(response.accessToken);
+        setSession({ accessToken: response.accessToken, email });
+        changePage("menu");
       }
     } catch (error) {
       setMessage(
@@ -362,7 +352,6 @@ export default function App() {
       {(page === "login" ||
         page === "register" ||
         page === "verify-email" ||
-        page === "verify-login" ||
         page === "forgot-password" ||
         page === "reset-password") && (
 
@@ -404,19 +393,17 @@ export default function App() {
             <h2 id="form-title">
               {page === "verify-email"
                 ? "Verifică adresa de email"
-                : page === "verify-login"
-                  ? "Confirmă autentificarea"
-                  : page === "forgot-password"
-                    ? "Ai uitat parola"
-                    : page === "reset-password"
-                      ? "Alege o parolă nouă"
-                      : page === "login"
-                        ? "Bine ai revenit"
-                        : "Creează-ți cont"}
+                : page === "forgot-password"
+                  ? "Ai uitat parola"
+                  : page === "reset-password"
+                    ? "Alege o parolă nouă"
+                    : page === "login"
+                      ? "Bine ai revenit"
+                      : "Creează-ți cont"}
               <span>{page === "forgot-password" ? "?" : "."}</span>
             </h2>
             <p>
-              {page === "verify-email" || page === "verify-login" || page === "reset-password"
+              {page === "verify-email" || page === "reset-password"
                 ? `Cod trimis la ${pendingEmail}.`
                 : page === "forgot-password"
                   ? "Îți trimitem pe email un cod pentru resetarea parolei."
@@ -515,7 +502,7 @@ export default function App() {
                   Înapoi la autentificare
                 </ActionButton>
               </>
-            ) : page === "verify-email" || page === "verify-login" ? (
+            ) : page === "verify-email" ? (
               <div className="form-field">
                 <label htmlFor="otp-code">Cod de verificare</label>
                 <div className="input-wrap">
@@ -621,15 +608,13 @@ export default function App() {
                   ? "Se procesează..."
                   : page === "verify-email"
                     ? "Verifică emailul"
-                    : page === "verify-login"
-                      ? "Confirmă autentificarea"
-                      : page === "forgot-password"
-                        ? "Trimite codul"
-                        : page === "reset-password"
-                          ? "Schimbă parola"
-                          : page === "login"
-                        ? "Intră în cont"
-                        : "Creează cont"}
+                    : page === "forgot-password"
+                      ? "Trimite codul"
+                      : page === "reset-password"
+                        ? "Schimbă parola"
+                        : page === "login"
+                          ? "Intră în cont"
+                          : "Creează cont"}
               </span>
               <span aria-hidden="true" className="button-arrow">⟶</span>
             </ActionButton>

@@ -11,7 +11,7 @@ public class LoginHandlerTests
     private const string Password = AuthHandlerTestContext.Password;
 
     [Fact]
-    public async Task Given_VerifiedAccountAndCorrectPassword_When_LoggingIn_Then_EmailsLoginCodeWithoutToken()
+    public async Task Given_VerifiedAccountAndCorrectPassword_When_LoggingIn_Then_ReturnsTokenWithoutCode()
     {
         var account = AuthHandlerTestContext.VerifiedAccount();
         var context = new AuthHandlerTestContext(accounts: account);
@@ -19,11 +19,24 @@ public class LoginHandlerTests
         var result = await CreateHandler(context).HandleAsync(new LoginCommand(" ANA@student.uaic.ro ", Password));
 
         result.IsSuccess.Should().BeTrue();
-        var challenge = context.Challenges.Challenges.Should().ContainSingle().Which;
-        result.Value.Should().Be(new LoginResponse(challenge.Id, AuthHandlerTestContext.Now.AddMinutes(5)));
-        challenge.Purpose.Should().Be(OtpPurpose.Login);
-        challenge.AccountId.Should().Be(account.Id);
-        context.Email.Sent.Should().ContainSingle().Which.Body.Should().Contain(AuthHandlerTestContext.TestCode);
+        result.Value.Should().Be(new LoginResponse($"token:{account.Id}:{UserRole.Student}"));
+        context.Challenges.Challenges.Should().BeEmpty();
+        context.Email.Sent.Should().BeEmpty();
+        context.UnitOfWork.SaveCount.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(UserRole.KitchenStaff)]
+    [InlineData(UserRole.CanteenAdmin)]
+    public async Task Given_StaffAccount_When_LoggingIn_Then_TokenCarriesRole(UserRole role)
+    {
+        var account = new StudentAccount("staff@uaic.ro", Password, role);
+        account.MarkEmailVerified(AuthHandlerTestContext.Now);
+        var context = new AuthHandlerTestContext(accounts: account);
+
+        var result = await CreateHandler(context).HandleAsync(new LoginCommand(account.Email, Password));
+
+        result.Value.AccessToken.Should().Be($"token:{account.Id}:{role}");
     }
 
     [Theory]
@@ -98,18 +111,6 @@ public class LoginHandlerTests
         context.Email.Sent.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Given_ConcurrentSave_When_LoggingIn_Then_ReturnsConflictWithoutEmail()
-    {
-        var conflict = Error.Conflict("Persistence.ConcurrencyConflict", "Conflict.");
-        var context = new AuthHandlerTestContext(conflict, AuthHandlerTestContext.VerifiedAccount());
-
-        var result = await CreateHandler(context).HandleAsync(new LoginCommand("ana@student.uaic.ro", Password));
-
-        result.Error.Should().Be(conflict);
-        context.Email.Sent.Should().BeEmpty();
-    }
-
     private static LoginHandler CreateHandler(AuthHandlerTestContext context) =>
-        new(context.Accounts, context.Security, context.Issuer);
+        new(context.Accounts, context.Security);
 }
