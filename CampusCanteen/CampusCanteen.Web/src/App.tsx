@@ -12,7 +12,15 @@ import CampusNavigation, {
 } from "./CampusNavigation";
 import { ApiError } from "./api/client";
 import { ActionButton, FeedbackMessage, FormField, PageTransition } from "./components/Ui";
-import { login, register, resendOtp, verifyEmail, verifyLogin } from "./api/auth";
+import {
+  forgotPassword,
+  login,
+  register,
+  resendOtp,
+  resetPassword,
+  verifyEmail,
+  verifyLogin,
+} from "./api/auth";
 
 type AppPage =
   | "menu"
@@ -20,6 +28,8 @@ type AppPage =
   | "register"
   | "verify-email"
   | "verify-login"
+  | "forgot-password"
+  | "reset-password"
   | "history"
   | "profile"
   | "notifications"
@@ -29,8 +39,8 @@ type AppPage =
 
 function getAuthMessageKind(message: string): "info" | "success" | "error" {
   if (!message) return "info";
-  if (/^(Email confirmat|Contul este verificat|Cont creat|Am trimis un cod)/.test(message)) return "success";
-  if (message.startsWith("Introdu codul de autentificare")) return "info";
+  if (/^(Email confirmat|Contul este verificat|Cont creat|Am trimis un cod|Parola a fost schimbată)/.test(message)) return "success";
+  if (/^(Introdu codul de autentificare|Dacă adresa are un cont)/.test(message)) return "info";
   return "error";
 }
 
@@ -132,6 +142,11 @@ export default function App() {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
 
+    if (page === "forgot-password" || page === "reset-password") {
+      await handlePasswordReset(formData);
+      return;
+    }
+
     if (page === "verify-email" || page === "verify-login") {
       const code = String(formData.get("otpCode") ?? "").trim();
       if (!pendingChallengeId) {
@@ -210,6 +225,53 @@ export default function App() {
             : error instanceof Error
               ? error.message
               : "A apărut o eroare neașteptată.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handlePasswordReset(formData: FormData) {
+    if (page === "reset-password") {
+      if (!pendingChallengeId) {
+        setMessage("Lipsește codul de resetare. Cere un cod nou.");
+        return;
+      }
+      if (formData.get("newPassword") !== formData.get("confirmNewPassword")) {
+        setMessage("Parolele nu coincid. Verifică-le și încearcă din nou.");
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    setMessage("");
+    try {
+      if (page === "forgot-password") {
+        const email = String(formData.get("email") ?? "").trim();
+        const response = await forgotPassword(email);
+        setPendingEmail(email);
+        setPendingChallengeId(response.challengeId);
+        setPasswordVisible(false);
+        setPage("reset-password");
+        setMessage("Dacă adresa are un cont confirmat, am trimis pe email un cod de resetare.");
+      } else {
+        await resetPassword(
+          pendingChallengeId,
+          String(formData.get("otpCode") ?? "").trim(),
+          String(formData.get("newPassword") ?? ""),
+        );
+        setPendingChallengeId("");
+        setPasswordVisible(false);
+        setPage("login");
+        setMessage("Parola a fost schimbată. Te poți autentifica cu parola nouă.");
+      }
+    } catch (error) {
+      setMessage(
+        error instanceof TypeError
+          ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
+          : error instanceof Error
+            ? error.message
+            : "A apărut o eroare neașteptată.",
       );
     } finally {
       setIsSubmitting(false);
@@ -297,7 +359,12 @@ export default function App() {
         />
       )}
 
-      {(page === "login" || page === "register" || page === "verify-email" || page === "verify-login") && (
+      {(page === "login" ||
+        page === "register" ||
+        page === "verify-email" ||
+        page === "verify-login" ||
+        page === "forgot-password" ||
+        page === "reset-password") && (
 
     <main className="auth-page" key={page}>
       <header className="site-header menu-header">
@@ -339,22 +406,116 @@ export default function App() {
                 ? "Verifică adresa de email"
                 : page === "verify-login"
                   ? "Confirmă autentificarea"
-                  : page === "login"
-                    ? "Bine ai revenit"
-                    : "Creează-ți cont"}
-              <span>.</span>
+                  : page === "forgot-password"
+                    ? "Ai uitat parola"
+                    : page === "reset-password"
+                      ? "Alege o parolă nouă"
+                      : page === "login"
+                        ? "Bine ai revenit"
+                        : "Creează-ți cont"}
+              <span>{page === "forgot-password" ? "?" : "."}</span>
             </h2>
             <p>
-              {page === "verify-email" || page === "verify-login"
+              {page === "verify-email" || page === "verify-login" || page === "reset-password"
                 ? `Cod trimis la ${pendingEmail}.`
-                : page === "login"
-                  ? "Intră în contul tău de student."
-                  : "Folosește datele contului tău instituțional."}
+                : page === "forgot-password"
+                  ? "Îți trimitem pe email un cod pentru resetarea parolei."
+                  : page === "login"
+                    ? "Intră în contul tău de student."
+                    : "Folosește datele contului tău instituțional."}
             </p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {page === "verify-email" || page === "verify-login" ? (
+            {page === "reset-password" ? (
+              <>
+                <div className="form-field">
+                  <label htmlFor="otp-code">Cod de resetare</label>
+                  <div className="input-wrap">
+                    <input
+                      autoComplete="one-time-code"
+                      id="otp-code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      name="otpCode"
+                      pattern="[0-9]{6}"
+                      placeholder="Introdu codul din 6 cifre"
+                      required
+                      type="text"
+                    />
+                  </div>
+                </div>
+
+                <FormField id="newPassword" label="Parolă nouă">
+                  <div className="input-wrap">
+                    <LockIcon />
+                    <input
+                      autoComplete="new-password"
+                      id="newPassword"
+                      name="newPassword"
+                      placeholder="Introdu parola nouă"
+                      required
+                      maxLength={128}
+                      minLength={12}
+                      type={passwordVisible ? "text" : "password"}
+                    />
+                    <button
+                      aria-label={passwordVisible ? "Ascunde parola" : "Afișează parola"}
+                      aria-pressed={passwordVisible}
+                      className="password-toggle"
+                      onClick={() => setPasswordVisible((visible) => !visible)}
+                      type="button"
+                    >
+                      {passwordVisible ? "Ascunde" : "Arată"}
+                    </button>
+                  </div>
+                </FormField>
+
+                <FormField id="confirmNewPassword" label="Confirmă parola nouă">
+                  <div className="input-wrap">
+                    <LockIcon />
+                    <input
+                      autoComplete="new-password"
+                      id="confirmNewPassword"
+                      name="confirmNewPassword"
+                      placeholder="Introdu parola nouă din nou"
+                      required
+                      type={passwordVisible ? "text" : "password"}
+                    />
+                  </div>
+                </FormField>
+
+                <p className="field-hint">
+                  Parola trebuie să aibă 12–128 de caractere, cel puțin o majusculă și un caracter special.
+                </p>
+                <ActionButton appearance="secondary" className="secondary-button" disabled={isSubmitting} onClick={() => void handleResendCode()} type="button">
+                  Retrimite codul
+                </ActionButton>
+                <ActionButton className="text-button" onClick={() => changePage("login")} type="button">
+                  Înapoi la autentificare
+                </ActionButton>
+              </>
+            ) : page === "forgot-password" ? (
+              <>
+                <FormField id="email" label="Email instituțional">
+                  <div className="input-wrap">
+                    <MailIcon />
+                    <input
+                      autoComplete="email"
+                      defaultValue={pendingEmail}
+                      id="email"
+                      name="email"
+                      placeholder="nume@student.uaic.ro"
+                      required
+                      type="email"
+                    />
+                  </div>
+                </FormField>
+                <ActionButton className="text-button" onClick={() => changePage("login")} type="button">
+                  Înapoi la autentificare
+                </ActionButton>
+              </>
+            ) : page === "verify-email" || page === "verify-login" ? (
               <div className="form-field">
                 <label htmlFor="otp-code">Cod de verificare</label>
                 <div className="input-wrap">
@@ -419,6 +580,12 @@ export default function App() {
                   </div>
                 </FormField>
 
+                {page === "login" && (
+                  <ActionButton className="text-button" onClick={() => changePage("forgot-password")} type="button">
+                    Ai uitat parola?
+                  </ActionButton>
+                )}
+
                 {page === "register" && (
                   <FormField id="confirmPassword" label="Confirmă parola">
                     <div className="input-wrap">
@@ -456,7 +623,11 @@ export default function App() {
                     ? "Verifică emailul"
                     : page === "verify-login"
                       ? "Confirmă autentificarea"
-                      : page === "login"
+                      : page === "forgot-password"
+                        ? "Trimite codul"
+                        : page === "reset-password"
+                          ? "Schimbă parola"
+                          : page === "login"
                         ? "Intră în cont"
                         : "Creează cont"}
               </span>
