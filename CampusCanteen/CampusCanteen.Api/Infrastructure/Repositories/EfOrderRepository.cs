@@ -166,7 +166,7 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         }
     }
     public Task<OrderIdempotencyKey?> GetIdempotencyKeyAsync(Guid studentId, string key,
-        CancellationToken ct = default) =>
-        db.OrderIdempotencyKeys.AsNoTracking()
-            .SingleOrDefaultAsync(k => k.StudentId == studentId && k.Key == key, ct);
+    CancellationToken ct = default) =>
+    db.OrderIdempotencyKeys.AsNoTracking()
+        .SingleOrDefaultAsync(k => k.StudentId == studentId && k.Key == key, ct);
 }

@@ -18,6 +18,10 @@ export interface PlaceOrderResponse {
 export function placeOrder(
   accessToken: string,
   request: PlaceOrderRequest,
+  idempotencyKey: string,
 ): Promise<PlaceOrderResponse> {
-  return postJson<PlaceOrderResponse>("/api/v1/orders", request, accessToken);
+  // A retry of the same order sends the same key, so the API does not place it twice.
+  return postJson<PlaceOrderResponse>("/api/v1/orders", request, accessToken, {
+    "Idempotency-Key": idempotencyKey,
+  });
 }
