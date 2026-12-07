@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CampusCanteen API",
-    "description": "Toate endpointurile CampusCanteen.Api. Rulează API-ul cu `dotnet run` (http://localhost:5045). Scripturile din tab-ul Tests salvează automat challengeId, tokenuri și id-uri în variabilele colecției.\n\nFlux student: Register -> Verify email (cod din log) -> Login -> Login verify (cod din log) => studentToken.\n\nLogin verify salvează tokenul după rolul din JWT: studentToken, adminToken sau kitchenToken.",
+    "description": "Toate endpointurile CampusCanteen.Api. Rulează API-ul cu `dotnet run` (http://localhost:5045). Scripturile din tab-ul Tests salvează automat challengeId, tokenuri și id-uri în variabilele colecției.\n\nFlux student: Register -> Verify email (cod din log) -> Login => studentToken.\n\nLogin salvează tokenul după rolul din JWT: studentToken, adminToken sau kitchenToken.\n\nParolă uitată: Forgot password -> Reset password (cod din email).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,6 +10,7 @@
     { "key": "password", "value": "ParolaSigura123!" },
     { "key": "otpCode", "value": "" },
     { "key": "challengeId", "value": "" },
+    { "key": "newPassword", "value": "" },
     { "key": "studentToken", "value": "" },
     { "key": "adminToken", "value": "" },
     { "key": "kitchenToken", "value": "" },
@@ -49,22 +50,7 @@
           }
         },
         {
-          "name": "Login (pasul 1: parola)",
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "if (pm.response.code === 200) {",
-            "  pm.collectionVariables.set('challengeId', pm.response.json().challengeId);",
-            "}"
-          ] } }],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
-            "url": "{{baseUrl}}/api/v1/auth/login",
-            "description": "Nu întoarce token, ci challengeId. 403 dacă emailul nu e verificat."
-          }
-        },
-        {
-          "name": "Login verify (pasul 2: cod OTP)",
+          "name": "Login",
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
             "if (pm.response.code === 200) {",
             "  var token = pm.response.json().accessToken;",
@@ -77,9 +63,34 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"code\": \"{{otpCode}}\"\n}" },
-            "url": "{{baseUrl}}/api/v1/auth/login/verify",
-            "description": "Pune în otpCode noul cod primit pe email (valabil 5 minute). Tokenul este salvat după rol în studentToken, adminToken sau kitchenToken."
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Întoarce direct tokenul, salvat după rol în studentToken, adminToken sau kitchenToken. 401 pentru date greșite, 403 dacă emailul nu e verificat."
+          }
+        },
+        {
+          "name": "Forgot password",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) {",
+            "  pm.collectionVariables.set('challengeId', pm.response.json().challengeId);",
+            "}"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/password/forgot",
+            "description": "Trimite pe email un cod de resetare (valabil 15 minute). Același răspuns și pentru emailuri fără cont confirmat, dar atunci nu se trimite email."
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"challengeId\": \"{{challengeId}}\",\n  \"code\": \"{{otpCode}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/auth/password/reset",
+            "description": "Pune în otpCode codul primit și în newPassword parola nouă (12-128 caractere, o majusculă, un caracter special). 204 la succes; după aceea actualizează variabila password."
           }
         },
         {
