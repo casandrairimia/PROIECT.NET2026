@@ -12,7 +12,7 @@ public class LoginEndpointTests
     private const string Route = "/api/v1/auth/login";
 
     [Fact]
-    public async Task Given_VerifiedAccount_When_LoggingIn_Then_ReturnsChallengeAndEmailsCodeWithoutToken()
+    public async Task Given_VerifiedAccount_When_LoggingIn_Then_ReturnsTokenWithoutEmailingCode()
     {
         using var factory = new SqliteWebApplicationFactory();
         using var client = factory.CreateClient();
@@ -22,15 +22,22 @@ public class LoginEndpointTests
             Route, new LoginRequest(account.Email, IntegrationTestData.TestPassword));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadAsStringAsync()).Should().NotContain("accessToken");
         var body = await response.Content.ReadFromJsonAsync<LoginResponse>();
-        var challenge = (await IntegrationTestData.ReadChallengesAsync(factory)).Should().ContainSingle().Which;
-        body.Should().Be(new LoginResponse(challenge.Id, challenge.ExpiresAt));
-        challenge.Purpose.Should().Be(OtpPurpose.Login);
-        challenge.AccountId.Should().Be(account.Id);
-        var email = factory.Emails.Sent.Should().ContainSingle().Which;
-        email.To.Should().Be(account.Email);
-        email.Body.Should().Contain(SqliteWebApplicationFactory.OtpCode);
+        body!.AccessToken.Split('.').Should().HaveCount(3);
+        (await IntegrationTestData.ReadChallengesAsync(factory)).Should().BeEmpty();
+        factory.Emails.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_RemovedVerifyRoute_When_Posting_Then_ReturnsNotFound()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/v1/auth/login/verify", new { challengeId = Guid.NewGuid(), code = "123456" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

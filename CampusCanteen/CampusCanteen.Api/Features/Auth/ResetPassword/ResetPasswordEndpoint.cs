@@ -3,27 +3,27 @@ using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace CampusCanteen.Api.Features.Auth.VerifyLogin;
+namespace CampusCanteen.Api.Features.Auth.ResetPassword;
 
-public static class VerifyLoginEndpoint
+public static class ResetPasswordEndpoint
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapPost("/login/verify", HandleAsync)
-            .WithName("VerifyStudentLogin")
+        group.MapPost("/password/reset", HandleAsync)
+            .WithName("ResetStudentPassword")
             .AllowAnonymous();
     }
 
-    private static async Task<Results<Ok<VerifyLoginResponse>, BadRequest<string>, JsonHttpResult<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
-        VerifyLoginRequest request,
-        ICommandHandler<VerifyLoginCommand, Result<VerifyLoginResponse>> handler,
+    private static async Task<Results<NoContent, BadRequest<string>, JsonHttpResult<string>, Conflict<string>, ProblemHttpResult>> HandleAsync(
+        ResetPasswordRequest request,
+        ICommandHandler<ResetPasswordCommand, Result<bool>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(
-            new VerifyLoginCommand(request.ChallengeId, request.Code), cancellationToken);
+            new ResetPasswordCommand(request.ChallengeId, request.Code, request.NewPassword), cancellationToken);
 
         if (result.IsSuccess)
-            return TypedResults.Ok(result.Value);
+            return TypedResults.NoContent();
 
         return result.Error.Type switch
         {
