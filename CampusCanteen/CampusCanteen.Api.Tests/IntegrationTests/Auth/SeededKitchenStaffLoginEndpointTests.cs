@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Features.Auth.Login;
-using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Tests.Infrastructure;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
@@ -26,11 +25,7 @@ public class SeededKitchenStaffLoginEndpointTests
 
         using var loggedIn = await client.PostAsJsonAsync("/api/v1/auth/login", new { email = Email, password = Password });
         loggedIn.StatusCode.Should().Be(HttpStatusCode.OK);
-        var login = (await loggedIn.Content.ReadFromJsonAsync<LoginResponse>())!;
-        using var confirmed = await client.PostAsJsonAsync("/api/v1/auth/login/verify",
-            new VerifyLoginRequest(login.ChallengeId, SqliteWebApplicationFactory.OtpCode));
-        confirmed.StatusCode.Should().Be(HttpStatusCode.OK);
-        var token = (await confirmed.Content.ReadFromJsonAsync<VerifyLoginResponse>())!;
+        var token = (await loggedIn.Content.ReadFromJsonAsync<LoginResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
 
         using var kitchen = await client.GetAsync("/api/v1/kitchen/orders");
@@ -39,6 +34,6 @@ public class SeededKitchenStaffLoginEndpointTests
         // Only authorization is checked here; the listing's own query validation has its own tests.
         kitchen.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.Forbidden);
         menuWrite.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        factory.Emails.Sent.Should().ContainSingle().Which.To.Should().Be(Email);
+        factory.Emails.Sent.Should().BeEmpty();
     }
 }

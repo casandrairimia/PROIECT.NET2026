@@ -26,4 +26,10 @@ public sealed class StudentAccount
     public bool IsEmailVerified => EmailVerifiedAt is not null;
 
     public void MarkEmailVerified(DateTimeOffset now) => EmailVerifiedAt ??= now;
+    
+    public void ChangePasswordHash(string newPasswordHash) 
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPasswordHash);
+        PasswordHash = newPasswordHash;
+    }
 }
