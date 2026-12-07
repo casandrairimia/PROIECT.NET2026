@@ -23,6 +23,8 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
 
+	public DbSet<OrderIdempotencyKey> OrderIdempotencyKeys => Set<OrderIdempotencyKey>();
+
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         SaveChangesAsync(true, cancellationToken);
 

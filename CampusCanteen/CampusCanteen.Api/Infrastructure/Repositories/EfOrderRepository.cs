@@ -14,6 +14,7 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         Order order,
         DailyMenu menu,
         PickupWindow pickupWindow,
+        OrderIdempotencyKey? idempotencyKey = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -34,6 +35,7 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
 
             // EF writes the new order, lines, stock and booking in one transaction.
             // Version concurrency tokens on stock and window updates prevent overselling.
+            if (idempotencyKey is not null) db.OrderIdempotencyKeys.Add(idempotencyKey);
             db.Orders.Add(order);
             await db.SaveChangesAsync(cancellationToken);
             return Result<bool>.Success(true);
@@ -163,4 +165,8 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
             throw;
         }
     }
+    public Task<OrderIdempotencyKey?> GetIdempotencyKeyAsync(Guid studentId, string key,
+        CancellationToken ct = default) =>
+        db.OrderIdempotencyKeys.AsNoTracking()
+            .SingleOrDefaultAsync(k => k.StudentId == studentId && k.Key == key, ct);
 }
