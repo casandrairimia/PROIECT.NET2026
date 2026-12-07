@@ -18,6 +18,7 @@ public static class PlaceOrderEndpoint
 
     private static async Task<Results<Created<PlaceOrderResponse>, BadRequest<string>, NotFound<string>, Conflict<string>, Conflict<AllergenWarning>>> Handle(
         PlaceOrderRequest request,
+ 		[FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
         ClaimsPrincipal user,
         ICommandHandler<PlaceOrderCommand, Result<PlaceOrderResponse>> handler,
         HttpRequest httpRequest,
@@ -29,7 +30,8 @@ public static class PlaceOrderEndpoint
             request.PickupStartsAt,
             request.PickupEndsAt,
             request.Lines,
-            request.AllergenConfirmation);
+            request.AllergenConfirmation,
+			idempotencyKey);
 
         var result = await handler.HandleAsync(command, cancellationToken);
         if (result.IsFailure && result.Error.Code == AllergenWarning.Code)
