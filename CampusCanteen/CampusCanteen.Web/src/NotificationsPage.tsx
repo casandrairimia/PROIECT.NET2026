@@ -132,6 +132,7 @@ export default function NotificationsPage({
           <p aria-live="polite">Ai {unreadCount} notificări necitite.</p>
         </div>
 
+        <p>Actualizările comenzilor sunt trimise și pe emailul verificat din cont cât timp preferința de notificări este activată.</p>
         <div aria-label="Lista notificărilor" aria-busy={loading} className="history-list">
           {loading && <LoadingState>Se încarcă notificările...</LoadingState>}
           <FeedbackMessage kind="success">{successMessage}</FeedbackMessage>
