@@ -1833,3 +1833,54 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - `OtpPurpose.Login` ramane in enum, pentru codurile deja salvate; nu e nevoie de migrare.
 - Verificari rulate de Claude: backend 788/788; `tsc -b` fara erori; `npm run test:e2e` 36/36; colectia Postman se citeste ca JSON valid.
 - Nerulat: testare manuala in browser.
+
+## 2026-12-07 - pregatirea testului web push
+
+- Prompt exact: „in primu rand arata urat butonul asta aici nu e centrat cum trebuie si in al doilea rand populeaza mi baza de date cu tot ce trebuie incat sa pot plasa comanda sa testez acm”.
+- Skill-uri consultate: `unit-testing` si `integration-testing`; niciun skill nu a fost modificat. Nu a fost disponibila o executie Claude in aceasta sesiune, deci modificarile de productie si teste au fost scrise local de Copilot, nu generate de Claude.
+- Rezultat: controlul push este centrat. Plasarea comenzii foloseste acum ora de inchidere configurata pe meniu, in loc de ora fixa 10:00. Baza `campuscanteen-dev.db` avea deja meniul publicat pentru 07.12, cutoff 23:00 si trei preparate cu stoc; am adaugat intervale de ridicare libere de 15 minute intre 22:00 si 23:30 si am eliminat ulterior doar slotul de la 22:00, expirat si neocupat. Raman sloturi libere intre 22:15 si 23:30. Comenzile existente nu au fost modificate. Copie de siguranta SQLite verificata pastrata in artefactele sesiunii, in afara repository-ului.
+- Probleme observate: nu existau intervale de ridicare pentru azi, iar regulile de domeniu respingeau comenzile dupa 10:00 chiar daca meniul era deschis pana la 23:00.
+- Verificari Claude: niciuna. Verificari locale: `dotnet build` Debug reusit fara avertismente; 83 de teste de domeniu/integrare/comenzi trecute; `npm run build` reusit; `PRAGMA integrity_check` a returnat `ok` si `foreign_key_check` nu a gasit probleme; API-ul actualizat a pornit, meniul si cele sase intervale viitoare sunt citite prin API, ruta push raspunde HTTP 401 fara autentificare, iar Vite raspunde HTTP 200.
+- Nu a fost testata manual in browser plasarea unei comenzi sau primirea unei notificari push.
+
+## 2026-12-08 - limita de comanda la 23:00 pentru testare
+
+- Prompt exact: „pai schimba oleaca acum cat testez sa fie 23 ora limita”.
+- Skill-uri consultate: `cqrs`, `unit-testing` si `integration-testing`; niciun skill nu a fost modificat. Nu a fost disponibila o executie Claude, deci modificarile C# au fost scrise local de Copilot, nu generate de Claude.
+- Problema: `Order.Create` folosea mereu 10:00 si ignora `DailyMenu.OrderCutoff`, desi meniul local era configurat pana la 22:00.
+- Modificari: regula domeniului si handlerul folosesc cutoff-ul meniului; mesajul de conflict afiseaza ora configurata. Mesajul anularii a fost facut generic, fiindca termenul poate fi diferit de 10:00. Adaugate teste de domeniu si integrare si actualizate apelurile existente. In baza `campuscanteen-dev.db`, cutoff-ul meniului publicat din 08.12.2026 a fost schimbat din 22:00 in 23:00; comenzile existente nu au fost modificate.
+- Verificare locala: `dotnet test CampusCanteen.Api.Tests\\CampusCanteen.Api.Tests.csproj --configuration Release --filter "FullyQualifiedName~Orders"` a trecut, 247/247; `PRAGMA integrity_check` a returnat `ok`; API-ul actualizat a pornit pe `http://localhost:5045`. Nu s-au facut commit sau push.
+
+## 2026-12-08 - inlocuirea Web Push cu emailuri pentru notificari de comanda
+
+- Prompt exact: „ok, renuntam la notificari push si vom face notificari pe mail in schimb.”
+- Clarificare confirmata: pastreaza notificarile in-app; trimite email la plasare, gata de ridicare, anulare, ridicare si neprezentare; foloseste preferinta existenta a profilului.
+- Skill-uri urmate: `efcore-sqlite-repositories` pentru schema/migrare, `integration-testing` si `unit-testing` pentru structura/verificarea testelor. Nu exista un skill dedicat emailurilor; dupa clarificare, utilizatoarea a aprobat implementarea locala cu Copilot. Niciun skill nu a fost modificat. Codul si testele au fost scrise local de Copilot, nu generate de Claude.
+- Rezultat: adaugata coada durabila de email, dispatch SMTP asincron cu lease, retry si expirare dupa 24 de ore; destinatarul trebuie sa aiba cont student verificat. Preferinta dezactivata continua sa suprime notificarile in-app si emailurile. Eliminata integrarea push din API si interfata, inclusiv abonarea si alertele push de stoc din bucatarie; la prima incarcare noua, frontendul dezaboneaza browserul si sterge vechiul service worker/cache. Adaugata migrare care elimina tabelele push si creeaza coada email; migrateaza automat la pornirea API-ului. Curatate setarile VAPID locale fara a le afisa.
+- Documentatie actualizata: instructiuni de testare mail in `README.md` si `CampusCanteen/CampusCanteen.Web/README.md`.
+- Verificari locale: `dotnet test CampusCanteen.sln --configuration Debug` a trecut, 778/778; `dotnet test ... --filter "FullyQualifiedName~EmailNotificationTests|FullyQualifiedName~PersistenceMigrationTests"` a trecut, 4/4; `npm run build` a trecut; `git diff --check` a trecut. `npm run test:e2e` nu a putut rula testele: browserul Chromium Playwright lipsea, iar instalarea a fost blocata de lipsa spatiului (`ENOSPC`); verificare UI E2E ramane de facut cand exista spatiu. Testele au folosit expeditorul fake; trimiterea catre un SMTP real nu a fost verificata. Mailpit nu ruleaza local si Docker nu este instalat, deci API-ul local necesita un SMTP configurat pentru livrare vizibila.
+
+## 2026-12-08 - imbunatatirea aspectului emailurilor
+
+- Prompt exact: „aaaa bda am, dar hai sa le facem putin mai frumoase”.
+- Skill-uri consultate: `unit-testing` si `integration-testing`; niciun skill nu acopera formatarea emailurilor. Nu am modificat skill-uri. Codul si testele au fost scrise local de Copilot, nu generate de Claude.
+- Rezultat: expeditorul SMTP trimite acum atat corpul text existent, cat si o varianta HTML cu branding CampusCanteen, card lizibil si culori potrivite; subiectul si continutul sunt escapate in HTML. Se aplica mesajelor OTP si notificarilor fara schimbarea contractului expeditorului sau a schemei bazei de date.
+- Verificari locale: `dotnet test CampusCanteen.Api.Tests\\CampusCanteen.Api.Tests.csproj --no-restore --filter "FullyQualifiedName~EmailHtmlFormatterTests"` a trecut, 2/2; buildul Release al API-ului a trecut fara avertismente; `git diff --check` a trecut. API-ul a fost repornit pe `http://localhost:5045`. Trimiterea SMTP reala si afisarea in clienti de email nu au fost reverificate.
+
+## 2026-12-08 - texte mai detaliate pentru emailuri
+
+- Prompt exact: „super, dar fa si textele mai sugestive putin, cu mai multe detalii”.
+- Skill-uri consultate: `integration-testing` pentru testele existente de livrare; niciun skill nu definește copywriting-ul emailurilor. Nu am modificat skill-uri. Codul și testele au fost scrise local de Copilot, nu generate de Claude.
+- Rezultat: emailurile comenzilor descriu starea pe înțelesul studentului și includ referința comenzii, data și intervalul ridicării, numărul de porții și totalul; subiectul reflectă starea. Textele OTP explică unde se introduce codul, expirarea și avertizarea de siguranță.
+- Verificări locale: `dotnet test CampusCanteen.Api.Tests\\CampusCanteen.Api.Tests.csproj --no-restore --filter "FullyQualifiedName~EmailNotificationTests|FullyQualifiedName~RegisterEndpointTests|FullyQualifiedName~VerifyEmailEndpointTests|FullyQualifiedName~OtpChallengeIssuer"` a trecut, 11/11; buildul Release al API-ului a trecut fără avertismente; `git diff --check` a trecut. API-ul a fost repornit pe `http://localhost:5045`. Livrarea SMTP și aspectul în clienți reali nu au fost testate din nou.
+
+## 2026-12-08 - randuri separate in emailurile HTML
+
+- Prompt exact: „formateaza frumos sa fie pe randuri diferite”.
+- Problema observata in captura Outlook: clientul ignora `white-space: pre-line`, alipind toate randurile corpului mesajului.
+- Rezultat: corpul HTML foloseste randuri explicite de tabel pentru fiecare linie si randuri de spatiere pentru liniile goale, cu stiluri inline compatibile cu clienti de email. Varianta text simplu ramane neschimbata.
+- Skill-uri: niciun skill dedicat emailurilor; codul si testele au fost scrise local de Copilot, nu generate de Claude. Skill-urile nu au fost modificate.
+- Verificari locale: testele `EmailHtmlFormatterTests` au trecut, 2/2; `git diff --check` a trecut. Build si verificare vizuala in Outlook raman de facut.
+- Prompt exact: „bun, acum fa inapoi modificarile in cod ca inainte (maxim ora 10 pt pick up and so on) ca asta a fost doar pt test dar trb sa patram business rules, apoi fa commit si push”.
+- Schimbarea temporara a cutoff-ului din cod a fost revenita la 10:00, inclusiv testele de domeniu si integrare; regula de test cu 23:00 nu mai apare in cod. Nu am schimbat sloturile din baza locala, fiind date de test si neincluse in commit.
+- Verificare locala: testele tintite pentru comenzi au trecut, 90/90; `git diff --check` a trecut. Commitul si push-ul vor fi consemnate dupa executare.

@@ -4,6 +4,7 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
+using CampusCanteen.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<SyntheticDemandObservation> SyntheticDemandObservations => Set<SyntheticDemandObservation>();
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
+    public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         SaveChangesAsync(true, cancellationToken);
@@ -29,7 +31,9 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         // Order, reservations and notifications are committed by the same EF transaction.
-        await OrderNotificationWriter.StageAsync(this, (timeProvider ?? TimeProvider.System).GetUtcNow(), cancellationToken);
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+        await OrderNotificationWriter.StageAsync(this, now, cancellationToken);
+        await EmailDeliveryWriter.StageAsync(this, now, cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 

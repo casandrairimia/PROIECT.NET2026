@@ -36,6 +36,7 @@ builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environ
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 builder.Services.AddCanteenAdminSeeder();
 builder.Services.AddKitchenStaffSeeder();
+builder.Services.AddHostedService<EmailNotificationDispatcher>();
 builder.Services.AddOptions<KitchenStockOptions>()
     .BindConfiguration("Kitchen")
     .Validate(options => options.LowStockThreshold > 0, "Kitchen:LowStockThreshold must be positive.")
