@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using CampusCanteen.Api.Domain.Auth;
+using CampusCanteen.Api.Features.KitchenStock;
+using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Tests.Infrastructure;
 using FluentAssertions;
 
@@ -64,6 +66,23 @@ public class RoleAuthorizationEndpointTests
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_KitchenStaff_When_CallingLowStockRoute_Then_ReturnsOk()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
+
+        using var response = await client.GetAsync("/api/v1/kitchen/stock/low?date=2026-12-07");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<LowStockResponse>();
+        body.Should().NotBeNull();
+        body!.Threshold.Should().BeGreaterThan(0);
+        body.Items.Should().BeEmpty();
+        factory.CreateScopedService<CampusCanteenDbContext>().DailyMenus.Should().BeEmpty();
     }
 
     // Authorization runs before body binding, so an empty JSON object is enough for write routes.

@@ -1884,3 +1884,10 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - Prompt exact: „bun, acum fa inapoi modificarile in cod ca inainte (maxim ora 10 pt pick up and so on) ca asta a fost doar pt test dar trb sa patram business rules, apoi fa commit si push”.
 - Schimbarea temporara a cutoff-ului din cod a fost revenita la 10:00, inclusiv testele de domeniu si integrare; regula de test cu 23:00 nu mai apare in cod. Nu am schimbat sloturile din baza locala, fiind date de test si neincluse in commit.
 - Verificare locala: testele tintite pentru comenzi au trecut, 90/90; suita completa `dotnet test CampusCanteen.sln --no-restore --configuration Debug` a trecut, 780/780; `git diff --check` a trecut. Commitul `e58839f` a fost impins cu succes pe `origin/feature/low-stock-alerts`.
+## 2026-12-08 - rezolvarea feedbackului din PR 60
+
+- Prompt exact: „adreseaza si feedback ul din pr si mai fa un push”.
+- Feedback adresat: test pozitiv explicit că `KitchenStaff` poate accesa endpointul de stoc redus; metadate OpenAPI pentru răspunsul 200, eroarea 400 Problem Details și statusurile 401/403; teste de pornire cu praguri invalide 0 și -1.
+- Modificări: teste în `RoleAuthorizationEndpointTests` și `GetLowStockEndpointTests`; adăugate metadatele `.Produces<LowStockResponse>()` și `.ProducesProblem(StatusCodes.Status400BadRequest)` pe endpoint. API-ul actual returnează corp gol pentru 401/403, deci acestea sunt documentate simplu, nu ca Problem Details.
+- Skill consultat: `integration-testing`; skill-ul nu a fost modificat. Testele au fost scrise local de Copilot, nu generate de Claude.
+- Verificare locală: testele țintite pentru `RoleAuthorizationEndpointTests` și `GetLowStockEndpointTests` au trecut, 39/39; `dotnet build CampusCanteen.sln --no-restore` a reușit fără avertismente; suita completă `dotnet test CampusCanteen.sln --no-restore --configuration Debug` a trecut, 783/783; `git diff --check` a trecut. Pushul urmează.

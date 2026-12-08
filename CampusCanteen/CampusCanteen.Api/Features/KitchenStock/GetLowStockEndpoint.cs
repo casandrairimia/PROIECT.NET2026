@@ -20,7 +20,11 @@ public static class GetLowStockEndpoint
         app.MapGet("/api/v1/kitchen/stock/low", Handle)
             .RequireAuthorization(AuthPolicies.KitchenStaff)
             .WithName("V1GetKitchenLowStock")
-            .WithSummary("Lists dishes below the available stock threshold for the selected date");
+            .WithSummary("Lists dishes below the available stock threshold for the selected date")
+            .Produces<LowStockResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
 
     private static async Task<LowStockResponse> Handle(

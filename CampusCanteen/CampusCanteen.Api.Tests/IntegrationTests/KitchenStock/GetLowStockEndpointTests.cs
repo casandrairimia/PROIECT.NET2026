@@ -8,11 +8,27 @@ using CampusCanteen.Api.Tests.Infrastructure;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CampusCanteen.Api.Tests.IntegrationTests.KitchenStock;
 
 public class GetLowStockEndpointTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Given_NonPositiveThreshold_When_StartingApi_Then_RejectsConfiguration(int threshold)
+    {
+        using var sqlite = new SqliteWebApplicationFactory();
+        using var factory = sqlite.WithWebHostBuilder(builder =>
+            builder.UseSetting("Kitchen:LowStockThreshold", threshold.ToString()));
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<OptionsValidationException>()
+            .WithMessage("*Kitchen:LowStockThreshold must be positive*");
+    }
+
     [Theory]
     [InlineData(9, false)]
     [InlineData(8, false)]
