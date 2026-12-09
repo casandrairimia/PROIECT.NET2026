@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209170000_AddStockWaitlist";
+    public override string LastMigrationId => "20261209183511_AddStockWaitlist";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -266,6 +266,34 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Orders");
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderIdempotencyKey", b =>
+            {
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CreatedAt")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RequestHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("StudentId", "Key");
+
+                b.HasIndex("OrderId");
+
+                b.ToTable("OrderIdempotencyKeys");
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderLine", b =>
             {
                 b.Property<Guid>("Id")
@@ -397,6 +425,46 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("StockWaitlist");
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Features.Notifications.EmailDelivery", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("DueAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("NotificationId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("To")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NotificationId")
+                    .IsUnique();
+
+                b.HasIndex("DueAt", "Id");
+
+                b.ToTable("EmailDeliveries");
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Infrastructure.Persistence.SyntheticDemandObservation", b =>
             {
                 b.Property<string>("Scenario")
@@ -470,6 +538,15 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("PickupWindow");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderIdempotencyKey", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.Orders.Order", null)
+                    .WithMany()
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderLine", b =>

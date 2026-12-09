@@ -1805,6 +1805,24 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - compilarea frontendului a reusit. toate cele 10 teste backend pentru catalog si cele 30 de verificari browser au trecut. testele backend au folosit .net 11 si sqlite, iar verificarile browser au folosit raspunsuri api controlate. nu am rerulat intreaga suita backend pentru aceasta schimbare.
 - am actualizat documentatia contractului. modificarile sunt locale, fara commit sau push.
 
+## 2026-12-07 - task-ul 4: protectie impotriva comenzilor duplicate
+
+- Prompt initial: „Protecție împotriva comenzilor duplicate. Dacă o comandă este retrimisă după un timeout, API-ul trebuie să returneze rezultatul comenzii inițiale, fără să creeze o comandă nouă sau să rezerve din nou stocul. Adaugă o cheie de idempotency persistentă și teste pentru retry-uri și cereri simultan cum fac asta?” Ulterior: „nu adauga nimic tu”, „arata mi mie ce sa fac”, „ok modifica placeorderhandler”, „fa tu asta de teste”.
+- Skill-uri consultate: `cqrs`, `efcore-sqlite-repositories`, `integration-testing`, `unit-testing`. Niciun skill nu descrie idempotency; conventiile lor (Result, 400/404/409, coduri SQLite, layout si nume de teste) au fost aplicate. Fisierele skill nu au fost modificate; lipsa unei reguli pentru idempotency ramane de adaugat in skill-uri.
+- Contract: antet optional `Idempotency-Key` (1-100 caractere) la `POST /api/v1/orders` si `/api/orders`. Aceeasi cheie si acelasi continut pentru acelasi student returneaza 201 cu `OrderId` initial; aceeasi cheie cu alt continut returneaza 409 `Order.IdempotencyKeyReused`; cheie invalida returneaza 400. Fara antet, comportamentul ramane neschimbat. Se retin doar comenzile reusite.
+- Implementare: entitatea `OrderIdempotencyKey`, tabelul `OrderIdempotencyKeys` cu cheie primara `(StudentId, Key)` si FK spre `Orders`, salvat in aceeasi tranzactie cu comanda si rezervarile. Handlerul cauta cheia inainte de plasare si din nou dupa orice esec, pentru cazul in care o cerere simultana a salvat prima. Entitatea, configuratia, repository-ul, command-ul si endpoint-ul au fost scrise de utilizator dupa ghidul Claude; `PlaceOrderHandler` a fost modificat de Claude la cerere.
+- Claude a facut apoi: corectura `namespace` din `OrderIdempotencyKey.cs` si `using Microsoft.AspNetCore.Mvc` din endpoint (erori de compilare), `FakeOrderRepository`, argumentul numit din `OrderPlacementTests`, migrarea `AddOrderIdempotencyKeys` si testele noi: `IntegrationTests/Orders/PlaceOrderIdempotencyEndpointTests.cs` (retry pe ambele rute, 5 cereri simultane, continut diferit, doi studenti, cheie prea lunga, alergen + confirmare + retry), `Infrastructure/OrderIdempotencyPersistenceTests.cs` (cerere concurenta salvata dupa prima cautare, cheie refolosita, insert duplicat la nivel de repository) si `Domain/Orders/OrderIdempotencyKeyTests.cs`.
+- Verificari rulate de Claude: suita initiala 739/739; dupa modificarile utilizatorului si migrare 739/739; testele de idempotency 19/19; testele concurente rulate de 10 ori, toate trecute; suita completa de doua ori, 758/758. `dotnet ef migrations has-pending-model-changes` nu raporteaza modificari. EF Tools 10.0.12 avertizeaza fata de runtime 11.0.0.
+- Ramas: frontendul nu trimite inca antetul (generare `crypto.randomUUID()` per comanda, refolosita la retry); mesajul de validare din domeniu nu are diacritic („aiba”); colectia Postman si README nu documenteaza antetul. Fara commit sau push din partea Claude pentru teste (commit-ul `ff9015a` a fost facut de utilizator).
+
+## 2026-12-07 - task-ul 4: cheia de idempotency in frontend
+
+- Prompt: „cum fac sa mearga in frontend?”, apoi „schimba tu”.
+- Claude a modificat: `api/client.ts` (`postJson` accepta antete suplimentare), `api/orders.ts` (`placeOrder` trimite `Idempotency-Key`), `MenuPage.tsx` (cheie `crypto.randomUUID()` pastrata intr-un `useRef` impreuna cu `orderFingerprint`; aceeasi comanda reincercata pastreaza cheia, o comanda schimbata primeste cheie noua, cheia se sterge dupa succes).
+- Teste noi Playwright: retry dupa eroare de retea trimite aceeasi cheie; o comanda modificata dupa eroare primeste cheie noua.
+- Verificari rulate de Claude: `npm run build` a trecut; dupa `npm ci` si `npx playwright install chromium`, `npm run test:e2e` a trecut cu 34/34 (desktop si mobil, raspunsuri api controlate).
+- Limitare: `crypto.randomUUID()` exista doar in context securizat (https sau localhost); deschiderea aplicatiei prin IP local pe http nu este acoperita. Fara commit sau push din partea Claude.
+
 ## 2026-12-07 - parola uitata (branch change-password)
 
 - Prompt: „cum fac sa am sectiune pentru parola uitata”, apoi explicatii pentru `ChangePassword` si textele emailului, apoi „ok, adauga le tu”.
@@ -1842,3 +1860,20 @@ prompt: "am task-ul lista de asteptare pentru preparatele epuizate, pe branch-ul
 implementare directa, fara skill: am regenerat migrarea addstockwaitlist cu ef core 11, pastrand identificatorul 20261209170000, inclusiv designer si snapshot. am rescris doua interogari care necesitau apply si am mutat sortarea datetimeoffset in memorie, dupa filtrarea listei pentru preparat. am adaugat un test sqlite pentru ordinea cronologica cu offset-uri diferite si izolarea listelor.
 
 verificari locale: initial 12 teste esuate din 779; dupa reparatii, 780 teste trecute, 0 esuate, 0 ignorate, release net11.0. git diff --check fara erori. logurile github au confirmat tabela lipsa si modelul nesincronizat; celelalte erori sqlite au fost reproduse local. fara commit, push sau modificarea bazei locale prin migrare.
+## 2026-12-09 - task-ul 4: merge main in t4/duplicate-command
+
+- Prompt: conflict la `LastMigrationId` in `CampusCanteenDbContextModelSnapshot.cs` („pe care il aleg? amandoua sunt importante”), apoi „am dat merge la main, rezolva conflictul”. O prima rezolvare a fost anulata prin abandonarea merge-ului; aceasta este a doua.
+- Skill: niciun skill al echipei nu descrie conflictele de migrari; am urmat indicatia EF din comentariul snapshot-ului (o ramura de migrari se recreeaza peste cealalta). Fisierele skill nu au fost modificate.
+- Rezolvare facuta de Claude: snapshot-ul luat integral din main; sterse `20261207135248_AddOrderIdempotencyKeys(.Designer).cs`; migrarea regenerata cu `dotnet ef migrations add AddOrderIdempotencyKeys` ca `20261209182118_AddOrderIdempotencyKeys`, dupa `AddWebPush` si `ReplaceWebPushWithEmailNotifications`. Migrarea creeaza doar tabelul `OrderIdempotencyKeys`, ca inainte. In `PROMPTS.md` s-au pastrat intrarile din ambele ramuri.
+- Baza locala `campuscanteen-dev.db`: in `__EFMigrationsHistory` id-ul vechi al migrarii a fost redenumit in cel nou (tabelul exista deja); migrarile din main se aplica la urmatoarea pornire a API-ului.
+- Verificari rulate de Claude: `dotnet ef migrations has-pending-model-changes` fara modificari; suita backend 802/802 (build intr-un folder separat, deoarece API-ul local rula); `tsc -b` fara erori. Nerulat: testele Playwright si pornirea API-ului cu migrarile din main.
+- Fara commit sau push din partea Claude.
+
+
+## integrare main in waitlist - 9 decembrie 2026
+
+prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapshot, program si prompts.
+
+rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
+
+verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.

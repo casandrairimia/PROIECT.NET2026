@@ -1,5 +1,16 @@
 # CampusCanteen Web
 
+## Order notification emails
+
+Students with a verified email address receive an email when an order is placed,
+ready for pickup, cancelled, picked up, or marked as a no-show. These messages
+follow the **Vreau notificări despre comenzile mele în aplicație și prin email**
+profile preference; in-app notifications remain available.
+
+Configure `Email:Host`, `Email:Port`, `Email:From` and, when required by the SMTP
+server, `Email:UserName` and `Email:Password`. In development, the API can log
+emails when `Email:Host` is not configured.
+
 Starter project for the student frontend, built with React, TypeScript, and Vite.
 
 ## Run locally
@@ -19,9 +30,9 @@ Override the target in `.env.local` using `CAMPUSCANTEEN_API_TARGET` if needed.
 The menu, item details, stock, order cutoff, and pickup windows are read from
 the API. Student registration and login use the API; the access token is kept
 in the current browser session and sent as a Bearer token when placing orders.
-Email verification/OTP delivery is not implemented by the backend. Order
-placement uses the authenticated student's identity from the token and does
-not send a `StudentId` in the request. If the order contains allergens saved
-in the student's profile, the API returns the matching dishes and a
-confirmation token; the student can review the warning and explicitly confirm
-before the unchanged order is retried.
+Email verification, password-reset OTPs and order notification emails use the
+API's configured email sender. Order placement uses the authenticated student's
+identity from the token and does not send a `StudentId` in the request. If the
+order contains allergens saved in the student's profile, the API returns the
+matching dishes and a confirmation token; the student can review the warning
+and explicitly confirm before the unchanged order is retried.

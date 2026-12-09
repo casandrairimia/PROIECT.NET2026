@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(CampusCanteenDbContext))]
-[Migration("20261209170000_AddStockWaitlist")]
-partial class _20261209170000_AddStockWaitlist
+[Migration("20261208143307_ReplaceWebPushWithEmailNotifications")]
+partial class _20261208143307_ReplaceWebPushWithEmailNotifications
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -367,32 +367,44 @@ partial class _20261209170000_AddStockWaitlist
                 b.ToTable("StudentProfiles");
             });
 
-        modelBuilder.Entity("CampusCanteen.Api.Domain.Waitlist.StockWaitlistEntry", b =>
+        modelBuilder.Entity("CampusCanteen.Api.Features.Notifications.EmailDelivery", b =>
             {
-                b.Property<Guid>("Id")
+                b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Body")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("DailyMenuEntryId")
+                b.Property<long>("DueAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("NotificationId")
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("EnrolledAt")
+                b.Property<string>("Subject")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateOnly>("MenuDate")
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid>("StudentId")
+                b.Property<string>("To")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
 
-                b.HasIndex("DailyMenuEntryId");
-
-                b.HasIndex("StudentId", "DailyMenuEntryId")
+                b.HasIndex("NotificationId")
                     .IsUnique();
 
-                b.ToTable("StockWaitlist");
+                b.HasIndex("DueAt", "Id");
+
+                b.ToTable("EmailDeliveries");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Infrastructure.Persistence.SyntheticDemandObservation", b =>

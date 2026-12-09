@@ -1,4 +1,6 @@
-﻿using CampusCanteen.Api.Common.Cqrs;
+﻿using System.Security.Cryptography;
+using System.Text.Json;
+using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
@@ -22,6 +24,47 @@ public sealed class PlaceOrderHandler(
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (command.IdempotencyKey is null)
+            return await PlaceNewAsync(command, null, cancellationToken);
+
+        var requestHash = ComputeRequestHash(command);
+        var replay = await TryReplayAsync(command, requestHash, cancellationToken);
+        if (replay is not null)
+            return replay;
+
+        var result = await PlaceNewAsync(command, requestHash, cancellationToken);
+
+        // A concurrent request with the same key may have committed first; return its order.
+        if (result.IsFailure)
+            return await TryReplayAsync(command, requestHash, cancellationToken) ?? result;
+
+        return result;
+    }
+
+    private async Task<Result<PlaceOrderResponse>?> TryReplayAsync(
+        PlaceOrderCommand command, string requestHash, CancellationToken cancellationToken)
+    {
+        var existing = await orderRepository.GetIdempotencyKeyAsync(
+            command.StudentId, command.IdempotencyKey!, cancellationToken);
+        if (existing is null)
+            return null;
+
+        if (existing.RequestHash != requestHash)
+            return Result<PlaceOrderResponse>.Failure(Error.Conflict(
+                "Order.IdempotencyKeyReused",
+                "Cheia a fost folosită pentru o altă comandă."));
+
+        return Result<PlaceOrderResponse>.Success(new PlaceOrderResponse(existing.OrderId));
+    }
+
+    // The key and the allergen confirmation do not change which order is requested.
+    private static string ComputeRequestHash(PlaceOrderCommand command) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            command with { IdempotencyKey = null, AllergenConfirmation = null })));
+
+    private async Task<Result<PlaceOrderResponse>> PlaceNewAsync(PlaceOrderCommand command,
+        string? requestHash, CancellationToken cancellationToken)
+    {
         if (command.Lines is null)
         {
             return Result<PlaceOrderResponse>.Failure(Error.Validation("Order.EmptyLines",
@@ -131,6 +174,17 @@ public sealed class PlaceOrderHandler(
 
         var order = orderResult.Value;
 
+        OrderIdempotencyKey? idempotencyKey = null;
+        if (requestHash is not null)
+        {
+            var keyResult = OrderIdempotencyKey.Create(command.StudentId, command.IdempotencyKey!,
+                requestHash, order.Id, timeProvider.GetUtcNow());
+            if (keyResult.IsFailure)
+                return Result<PlaceOrderResponse>.Failure(keyResult.Error);
+
+            idempotencyKey = keyResult.Value;
+        }
+
         var committed = false;
         try
         {
@@ -149,7 +203,7 @@ public sealed class PlaceOrderHandler(
                 return Result<PlaceOrderResponse>.Failure(pickupReservation.Error);
 
             var saved = await orderRepository.SaveAsync(
-                order, menu, pickupWindow, cancellationToken);
+                order, menu, pickupWindow, idempotencyKey, cancellationToken);
 
             if (saved.IsFailure)
                 return Result<PlaceOrderResponse>.Failure(saved.Error);

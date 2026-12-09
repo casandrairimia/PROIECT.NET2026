@@ -184,7 +184,7 @@ public sealed class OrderPlacementTests : IDisposable
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new EfOrderRepository(db).SaveAsync(
-                state.Order, state.Menu, state.Window, cancellation.Token));
+                state.Order, state.Menu, state.Window, cancellationToken: cancellation.Token));
         Assert.Empty(db.ChangeTracker.Entries());
         await db.SaveChangesAsync();
         await AssertUnchangedAsync(seed);

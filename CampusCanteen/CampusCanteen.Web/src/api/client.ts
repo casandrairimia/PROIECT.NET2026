@@ -14,8 +14,12 @@ async function requestJson<T>(
   method: "GET" | "POST" | "PATCH",
   body?: unknown,
   accessToken?: string,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...extraHeaders,
+  };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
@@ -66,8 +70,9 @@ export function postJson<T>(
   path: string,
   body: unknown,
   accessToken?: string,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
-  return requestJson<T>(path, "POST", body, accessToken);
+  return requestJson<T>(path, "POST", body, accessToken, extraHeaders);
 }
 
 export function getJson<T>(path: string, accessToken?: string): Promise<T> {
