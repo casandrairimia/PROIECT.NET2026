@@ -1852,6 +1852,14 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - Verificari rulate de Claude: backend 788/788; `tsc -b` fara erori; `npm run test:e2e` 36/36; colectia Postman se citeste ca JSON valid.
 - Nerulat: testare manuala in browser.
 
+
+## reparatii locale waitlist - 9 decembrie 2026
+
+prompt: "am task-ul lista de asteptare pentru preparatele epuizate, pe branch-ul feature/waitlist-out-of-stock. repara codul local" (cu capturile erorilor ci si ale migrarii).
+
+implementare directa, fara skill: am regenerat migrarea addstockwaitlist cu ef core 11, pastrand identificatorul 20261209170000, inclusiv designer si snapshot. am rescris doua interogari care necesitau apply si am mutat sortarea datetimeoffset in memorie, dupa filtrarea listei pentru preparat. am adaugat un test sqlite pentru ordinea cronologica cu offset-uri diferite si izolarea listelor.
+
+verificari locale: initial 12 teste esuate din 779; dupa reparatii, 780 teste trecute, 0 esuate, 0 ignorate, release net11.0. git diff --check fara erori. logurile github au confirmat tabela lipsa si modelul nesincronizat; celelalte erori sqlite au fost reproduse local. fara commit, push sau modificarea bazei locale prin migrare.
 ## 2026-12-09 - task-ul 4: merge main in t4/duplicate-command
 
 - Prompt: conflict la `LastMigrationId` in `CampusCanteenDbContextModelSnapshot.cs` („pe care il aleg? amandoua sunt importante”), apoi „am dat merge la main, rezolva conflictul”. O prima rezolvare a fost anulata prin abandonarea merge-ului; aceasta este a doua.
@@ -1860,3 +1868,12 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - Baza locala `campuscanteen-dev.db`: in `__EFMigrationsHistory` id-ul vechi al migrarii a fost redenumit in cel nou (tabelul exista deja); migrarile din main se aplica la urmatoarea pornire a API-ului.
 - Verificari rulate de Claude: `dotnet ef migrations has-pending-model-changes` fara modificari; suita backend 802/802 (build intr-un folder separat, deoarece API-ul local rula); `tsc -b` fara erori. Nerulat: testele Playwright si pornirea API-ului cu migrarile din main.
 - Fara commit sau push din partea Claude.
+
+
+## integrare main in waitlist - 9 decembrie 2026
+
+prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapshot, program si prompts.
+
+rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
+
+verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.

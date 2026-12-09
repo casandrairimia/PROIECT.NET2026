@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209182118_AddOrderIdempotencyKeys";
+    public override string LastMigrationId => "20261209183511_AddStockWaitlist";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -395,6 +395,34 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("StudentId");
 
                 b.ToTable("StudentProfiles");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Waitlist.StockWaitlistEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("DailyMenuEntryId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTimeOffset>("EnrolledAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly>("MenuDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DailyMenuEntryId");
+
+                b.HasIndex("StudentId", "DailyMenuEntryId")
+                    .IsUnique();
+
+                b.ToTable("StockWaitlist");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Features.Notifications.EmailDelivery", b =>

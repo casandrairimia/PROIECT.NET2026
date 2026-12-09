@@ -20,7 +20,7 @@ public class UpdateDailyMenuHandlerTests
         var item = CreateItem();
         var menu = CreateMenu();
         var menus = new FakeDailyMenuRepository(menu);
-        var handler = new UpdateDailyMenuHandler(menus, new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(menus, new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
         var newDate = new DateOnly(2026, 10, 22);
         var newCutoff = new TimeOnly(11, 30);
 
@@ -44,7 +44,7 @@ public class UpdateDailyMenuHandlerTests
     public async Task Given_MissingMenu_When_Handling_Then_ReturnsNotFound()
     {
         var item = CreateItem();
-        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(), new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(), new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(
             new UpdateDailyMenuCommand(UnknownId, MenuDate, Cutoff, [new UpdateDailyMenuEntryCommand(item.Id, 15)]));
@@ -58,7 +58,7 @@ public class UpdateDailyMenuHandlerTests
     public async Task Given_NullEntries_When_Handling_Then_ReturnsValidationErrorAndKeepsMenu()
     {
         var menu = CreateMenu();
-        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository());
+        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new UpdateDailyMenuCommand(menu.Id, new DateOnly(2026, 10, 22), Cutoff, null));
 
@@ -74,7 +74,7 @@ public class UpdateDailyMenuHandlerTests
     {
         var item = CreateItem();
         var menu = CreateMenu();
-        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new UpdateDailyMenuCommand(
             menu.Id, new DateOnly(2026, 10, 22), Cutoff, [new UpdateDailyMenuEntryCommand(item.Id, 15), null]));
@@ -92,7 +92,7 @@ public class UpdateDailyMenuHandlerTests
     {
         var item = CreateItem();
         var menu = CreateMenu();
-        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new UpdateDailyMenuCommand(menu.Id, MenuDate, Cutoff,
             [new UpdateDailyMenuEntryCommand(item.Id, 15), new UpdateDailyMenuEntryCommand(UnknownId, 5)]));
@@ -110,7 +110,7 @@ public class UpdateDailyMenuHandlerTests
     {
         var item = CreateItem();
         var menu = CreateMenu();
-        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(new FakeDailyMenuRepository(menu), new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new UpdateDailyMenuCommand(menu.Id, new DateOnly(2026, 10, 22), Cutoff,
             [new UpdateDailyMenuEntryCommand(item.Id, 15), new UpdateDailyMenuEntryCommand(item.Id, 5)]));
@@ -129,7 +129,7 @@ public class UpdateDailyMenuHandlerTests
         var item = CreateItem();
         var menu = CreateMenu();
         var menus = new FakeDailyMenuRepository(menu) { UpdateFailure = failure };
-        var handler = new UpdateDailyMenuHandler(menus, new FakeMenuItemRepository(item));
+        var handler = new UpdateDailyMenuHandler(menus, new FakeMenuItemRepository(item), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(
             new UpdateDailyMenuCommand(menu.Id, MenuDate, Cutoff, [new UpdateDailyMenuEntryCommand(item.Id, 15)]));
