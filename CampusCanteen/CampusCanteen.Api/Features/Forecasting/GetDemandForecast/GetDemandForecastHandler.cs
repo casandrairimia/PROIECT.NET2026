@@ -34,6 +34,14 @@ public sealed class GetDemandForecastHandler(
                     "Days must be between 1 and 5."));
         }
 
+        if (query.MenuItemId == Guid.Empty)
+        {
+            return Result<GetDemandForecastResponse>.Failure(
+                Error.Validation(
+                    "Forecast.InvalidMenuItemId",
+                    "menuItemId must not be empty."));
+        }
+
         string? requestedModel =
             query.Model?.Trim().ToLowerInvariant() switch
             {
@@ -68,7 +76,7 @@ public sealed class GetDemandForecastHandler(
                 new GetDailyReportQuery(
                     From: historyFrom,
                     To: historyTo,
-                    MenuItemId: null,
+                    MenuItemId: query.MenuItemId,
                     Source: query.Source,
                     Scenario: query.Scenario),
                 cancellationToken);
