@@ -33,6 +33,9 @@ public sealed class FakeDailyMenuRepository : IDailyMenuRepository
     public Task<DailyMenu?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_menus.GetValueOrDefault(id));
 
+    public Task<bool> ExistsOnDateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_menus.Values.Any(menu => menu.Date == date));
+
     public Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<DailyMenu>>(_menus.Values.ToList());
 
