@@ -66,9 +66,9 @@ public sealed class GetDemandForecastEndpointTests
         await db.SaveChangesAsync();
 
         var total = await client.GetFromJsonAsync<GetDemandForecastResponse>(
-            "/api/v1/menu/forecast?source=synthetic&scenario=realistic&model=seasonalNaive");
+            "/api/v1/menu/forecast?source=synthetic&scenario=realistic&model=fourWeekAverage");
         var soup = await client.GetFromJsonAsync<GetDemandForecastResponse>(
-            $"/api/v1/menu/forecast?source=synthetic&scenario=realistic&model=seasonalNaive&menuItemId={soupId}");
+            $"/api/v1/menu/forecast?source=synthetic&scenario=realistic&model=fourWeekAverage&menuItemId={soupId}");
 
         Assert.NotNull(total);
         Assert.NotNull(soup);
