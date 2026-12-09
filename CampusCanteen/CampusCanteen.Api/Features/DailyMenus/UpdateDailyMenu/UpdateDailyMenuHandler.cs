@@ -2,12 +2,14 @@ using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
+using CampusCanteen.Api.Features.Waitlist;
 
 namespace CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
 
 public sealed class UpdateDailyMenuHandler(
     IDailyMenuRepository dailyMenus,
-    IMenuItemRepository menuItems)
+    IMenuItemRepository menuItems,
+    WaitlistNotificationService waitlistNotificationService)
     : ICommandHandler<UpdateDailyMenuCommand, Result<UpdateDailyMenuResponse>>
 {
     public async Task<Result<UpdateDailyMenuResponse>> HandleAsync(
@@ -59,6 +61,13 @@ public sealed class UpdateDailyMenuHandler(
         var saved = await dailyMenus.UpdateAsync(menu, cancellationToken);
         if (saved.IsFailure)
             return Result<UpdateDailyMenuResponse>.Failure(saved.Error);
+
+        // Notify waitlist for entries that had stock increased
+        foreach (var entry in menu.Entries)
+        {
+            if (entry.AvailableStock > 0)
+                await waitlistNotificationService.NotifyStockAvailableAsync(entry.Id, cancellationToken);
+        }
 
         var entries = menu.Entries
             .Select(e => new UpdateDailyMenuEntryResponse(

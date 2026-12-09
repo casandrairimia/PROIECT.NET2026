@@ -4,6 +4,7 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
+using CampusCanteen.Api.Domain.Waitlist;
 using CampusCanteen.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +24,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<SyntheticDemandObservation> SyntheticDemandObservations => Set<SyntheticDemandObservation>();
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
+    public DbSet<StockWaitlistEntry> StockWaitlist => Set<StockWaitlistEntry>();
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
 
 	public DbSet<OrderIdempotencyKey> OrderIdempotencyKeys => Set<OrderIdempotencyKey>();

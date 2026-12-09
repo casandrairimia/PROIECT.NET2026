@@ -5,6 +5,7 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
+using CampusCanteen.Api.Domain.Waitlist;
 using CampusCanteen.Api.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +37,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IOrderReadRepository, EfKitchenOrderReadRepository>();
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<INotificationRepository, EfNotificationRepository>();
+        services.AddScoped<IStockWaitlistRepository, StockWaitlistRepository>();
         return services;
     }
 
