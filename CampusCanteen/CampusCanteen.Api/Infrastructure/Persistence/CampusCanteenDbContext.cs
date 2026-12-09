@@ -4,6 +4,7 @@ using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
+using CampusCanteen.Api.Domain.Waitlist;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusCanteen.Api.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     public DbSet<SyntheticDemandObservation> SyntheticDemandObservations => Set<SyntheticDemandObservation>();
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
+    public DbSet<StockWaitlistEntry> StockWaitlist => Set<StockWaitlistEntry>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         SaveChangesAsync(true, cancellationToken);

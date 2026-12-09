@@ -12,6 +12,9 @@ using CampusCanteen.Api.Features.Reports;
 using CampusCanteen.Api.Features.StudentProfiles;
 using CampusCanteen.Api.Features.Forecasting;
 using CampusCanteen.Api.Features.Notifications;
+using CampusCanteen.Api.Features.Waitlist;
+using CampusCanteen.Api.Features.Waitlist.JoinWaitlist;
+using CampusCanteen.Api.Features.Waitlist.LeaveWaitlist;
 using Microsoft.EntityFrameworkCore;
 
 // Local settings such as Email__Password from a git-ignored .env in the working directory
@@ -35,6 +38,9 @@ builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environ
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 builder.Services.AddCanteenAdminSeeder();
 builder.Services.AddKitchenStaffSeeder();
+builder.Services.AddScoped<WaitlistNotificationService>();
+builder.Services.AddScoped<JoinWaitlistHandler>();
+builder.Services.AddScoped<LeaveWaitlistHandler>();
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
@@ -64,6 +70,8 @@ app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
 app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
+app.MapJoinWaitlist();
+app.MapLeaveWaitlist();
 
 var summaries = new[]
 {

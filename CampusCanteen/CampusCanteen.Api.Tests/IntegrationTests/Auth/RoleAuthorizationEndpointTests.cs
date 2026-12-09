@@ -27,7 +27,9 @@ public class RoleAuthorizationEndpointTests
         { "GET", "/api/v1/kitchen/orders", UserRole.Student },
         { "GET", "/api/kitchen/orders/summary", UserRole.CanteenAdmin },
         { "PATCH", $"/api/v1/kitchen/orders/{Id}/picked-up", UserRole.CanteenAdmin },
-        { "PATCH", $"/api/v1/kitchen/orders/{Id}/no-show", UserRole.Student }
+        { "PATCH", $"/api/v1/kitchen/orders/{Id}/no-show", UserRole.Student },
+        { "POST", "/api/v1/waitlist", UserRole.KitchenStaff },
+        { "DELETE", "/api/v1/waitlist", UserRole.CanteenAdmin }
     };
 
     [Theory]

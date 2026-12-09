@@ -15,7 +15,7 @@ public class CancelOrderHandlerTests
         var studentId = Guid.NewGuid();
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order),
-            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, studentId));
 
@@ -31,7 +31,7 @@ public class CancelOrderHandlerTests
     {
         var setup = OrderTestData.CreatePlacedOrder(Guid.NewGuid());
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order),
-            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, Guid.NewGuid()));
 
@@ -48,7 +48,7 @@ public class CancelOrderHandlerTests
     public async Task Given_UnknownOrder_When_Cancelling_Then_ReturnsNotFound()
     {
         var handler = new CancelOrderHandler(new FakeOrderRepository(),
-            new FakeDailyMenuRepository(), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(Guid.NewGuid(), Guid.NewGuid()));
 
@@ -64,7 +64,7 @@ public class CancelOrderHandlerTests
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var readFailure = Error.Conflict("Order.ReadFailed", "Read failed.");
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order) { ReadFailure = readFailure },
-            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, studentId));
 
@@ -79,7 +79,7 @@ public class CancelOrderHandlerTests
         var studentId = Guid.NewGuid();
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order),
-            new FakeDailyMenuRepository(), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, studentId));
 
@@ -96,7 +96,7 @@ public class CancelOrderHandlerTests
         var studentId = Guid.NewGuid();
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order),
-            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.AtDeadline));
+            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.AtDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, studentId));
 
@@ -115,7 +115,7 @@ public class CancelOrderHandlerTests
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var saveFailure = Error.Conflict("Order.ConcurrencyConflict", "The order was changed.");
         var handler = new CancelOrderHandler(new FakeOrderRepository(setup.Order) { UpdateFailure = saveFailure },
-            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline));
+            new FakeDailyMenuRepository(setup.Menu), new ManualTimeProvider(OrderTestData.BeforeDeadline), new NullWaitlistNotificationService());
 
         var result = await handler.HandleAsync(new CancelOrderCommand(setup.Order.Id, studentId));
 
