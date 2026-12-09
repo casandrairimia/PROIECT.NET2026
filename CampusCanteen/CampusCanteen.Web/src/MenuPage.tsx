@@ -16,6 +16,11 @@ import {
 } from "./api/menu";
 import { ApiError } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
+import {
+  getMyWaitlist,
+  joinWaitlist,
+  leaveWaitlist,
+} from "./api/waitlist";
 import { normalizeSearch } from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
@@ -169,6 +174,8 @@ export default function MenuPage({
   const [detailsDish, setDetailsDish] = useState<MenuDish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartFeedback, setCartFeedback] = useState("");
+  const [waitlistIds, setWaitlistIds] = useState<Set<string>>(() => new Set());
+  const [waitlistBusyId, setWaitlistBusyId] = useState<string | null>(null);
 
   const allergens = [
     ...new Set([...knownAllergens, ...excludedAllergens]),
@@ -253,6 +260,74 @@ export default function MenuPage({
 
     return () => controller.abort();
   }, [reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    getMyWaitlist(accessToken)
+      .then((ids) => {
+        if (active) setWaitlistIds(new Set(ids));
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          onSessionExpired();
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [accessToken, reloadKey, onSessionExpired]);
+
+  async function toggleWaitlist(dish: MenuDish) {
+    if (waitlistBusyId) return;
+    const isEnrolled = waitlistIds.has(dish.entryId);
+    setWaitlistBusyId(dish.entryId);
+    setMenuError("");
+    try {
+      if (isEnrolled) {
+        await leaveWaitlist(dish.entryId, accessToken);
+        setWaitlistIds((current) => {
+          const next = new Set(current);
+          next.delete(dish.entryId);
+          return next;
+        });
+        setCartFeedback(
+          `Dezabonat de la lista de așteptare: ${displayDishName(dish.item.title)}`,
+        );
+      } else {
+        await joinWaitlist(dish.entryId, accessToken);
+        setWaitlistIds((current) => new Set(current).add(dish.entryId));
+        setCartFeedback(
+          `Înscris în lista de așteptare: ${displayDishName(dish.item.title)}`,
+        );
+      }
+    } catch (error: unknown) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          onSessionExpired();
+          return;
+        }
+        if (isEnrolled && error.status === 404) {
+          setWaitlistIds((current) => {
+            const next = new Set(current);
+            next.delete(dish.entryId);
+            return next;
+          });
+          return;
+        }
+        if (!isEnrolled && error.status === 409) {
+          if (error.message.toLowerCase().includes("already")) {
+            setWaitlistIds((current) => new Set(current).add(dish.entryId));
+            return;
+          }
+          setReloadKey((current) => current + 1);
+        }
+      }
+      setMenuError(getErrorMessage(error));
+    } finally {
+      setWaitlistBusyId(null);
+    }
+  }
 
   useEffect(() => {
     setCart([]);
@@ -811,8 +886,11 @@ export default function MenuPage({
                       }
                       price={formatPrice(dish.item.price)}
                       placingOrder={placingOrder || preparingReorder}
+                      onWaitlist={waitlistIds.has(dish.entryId)}
+                      waitlistBusy={waitlistBusyId === dish.entryId}
                       onDetails={setDetailsDish}
                       onQuantityChange={updateQuantity}
+                      onToggleWaitlist={toggleWaitlist}
                     />
                   ))}
                 </div>
@@ -1059,19 +1137,34 @@ export default function MenuPage({
                   ?.quantity ?? 0}{" "}
                 in cos
               </span>
-              <button
-                className="place-order-button"
-                type="button"
-                disabled={
-                  placingOrder ||
-                  (cart.find(
-                    (line) => line.dish.entryId === detailsDish.entryId,
-                  )?.quantity ?? 0) >= detailsDish.availableStock
-                }
-                onClick={() => updateQuantity(detailsDish, 1)}
-              >
-                Adauga in cos
-              </button>
+              {detailsDish.availableStock <= 0 ? (
+                <button
+                  className={`waitlist-button ${waitlistIds.has(detailsDish.entryId) ? "waitlist-active" : ""}`}
+                  type="button"
+                  disabled={waitlistBusyId === detailsDish.entryId}
+                  onClick={() => toggleWaitlist(detailsDish)}
+                >
+                  {waitlistBusyId === detailsDish.entryId
+                    ? "Se procesează..."
+                    : waitlistIds.has(detailsDish.entryId)
+                      ? "Dezabonează-te din lista de așteptare"
+                      : "Înscrie-te în lista de așteptare"}
+                </button>
+              ) : (
+                <button
+                  className="place-order-button"
+                  type="button"
+                  disabled={
+                    placingOrder ||
+                    (cart.find(
+                      (line) => line.dish.entryId === detailsDish.entryId,
+                    )?.quantity ?? 0) >= detailsDish.availableStock
+                  }
+                  onClick={() => updateQuantity(detailsDish, 1)}
+                >
+                  Adauga in cos
+                </button>
+              )}
             </div>
           </article>
         )}
