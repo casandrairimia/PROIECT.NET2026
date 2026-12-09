@@ -4,7 +4,7 @@ using CampusCanteen.Api.Domain.Common;
 
 namespace CampusCanteen.Api.Features.Auth;
 
-// Shared by verify-email and login/verify. A failed attempt is saved here; on success the
+// Shared by verify-email and password reset. A failed attempt is saved here; on success the
 // challenge is consumed in memory and the caller adds its own changes before saving once.
 public sealed class OtpChallengeVerifier(
     IOtpChallengeRepository challenges,

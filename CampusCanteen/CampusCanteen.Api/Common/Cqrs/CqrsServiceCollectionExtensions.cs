@@ -26,10 +26,11 @@ using CampusCanteen.Api.Features.Forecasting.Ssa;
 using CampusCanteen.Api.Common.KitchenOrders;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.Auth.Register;
+using CampusCanteen.Api.Features.Auth.ForgotPassword;
 using CampusCanteen.Api.Features.Auth.Login;
 using CampusCanteen.Api.Features.Auth.ResendOtp;
+using CampusCanteen.Api.Features.Auth.ResetPassword;
 using CampusCanteen.Api.Features.Auth.VerifyEmail;
-using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
@@ -84,8 +85,9 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>, RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
         services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();
-        services.AddScoped<ICommandHandler<VerifyLoginCommand, Result<VerifyLoginResponse>>, VerifyLoginHandler>();
         services.AddScoped<ICommandHandler<ResendOtpCommand, Result<ResendOtpResponse>>, ResendOtpHandler>();
+        services.AddScoped<ICommandHandler<ForgotPasswordCommand, Result<ForgotPasswordResponse>>, ForgotPasswordHandler>();
+        services.AddScoped<ICommandHandler<ResetPasswordCommand, Result<bool>>, ResetPasswordHandler>();
         
         services.AddScoped<IQueryHandler<GetDemandForecastQuery, Result<GetDemandForecastResponse>>, GetDemandForecastHandler>();
         services.AddScoped<IQueryHandler<EvaluateBaselinesQuery, Result<EvaluateBaselinesResponse>>, EvaluateBaselinesHandler>();

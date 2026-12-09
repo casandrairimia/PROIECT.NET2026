@@ -1,4 +1,5 @@
 import { displayDishName } from "./displayDishName";
+import KitchenStockPanel from "./KitchenStockPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getKitchenData,
@@ -266,7 +267,7 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
           </div>
         </div>
 
-        <p className="kitchen-date-label">{formatDate(date)}</p>
+        {date && <p className="kitchen-date-label">{formatDate(date)}</p>}
         {error && <div className="kitchen-error" role="alert">{error}</div>}
         {refreshError && <div className="kitchen-error" role="alert">{refreshError}</div>}
         <div className="kitchen-summary" aria-label="Sumar comenzi">
@@ -274,6 +275,8 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
           <article><span>De pregătit</span><strong>{loadingOrders ? "…" : activePortions}</strong><small>Porții din comenzile plasate</small></article>
           <article><span>Ridicate</span><strong>{loadingOrders ? "…" : pickedUpCount}</strong><small>Comenzi predate clientului</small></article>
         </div>
+
+        {date && <KitchenStockPanel key={date} accessToken={accessToken} date={date} />}
 
         {data && data.summary.items.length > 0 && <section className="kitchen-portions-card" aria-label="Sumar porții pe preparat">
           <h2>Porții pe preparat</h2>

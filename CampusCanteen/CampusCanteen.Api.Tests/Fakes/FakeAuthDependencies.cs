@@ -63,12 +63,28 @@ public sealed record SentEmail(string To, string Subject, string Body);
 public sealed class RecordingEmailSender : IEmailSender
 {
     private readonly List<SentEmail> _sent = [];
+    private readonly System.Threading.Channels.Channel<SentEmail> _channel =
+        System.Threading.Channels.Channel.CreateUnbounded<SentEmail>();
+    private readonly object _gate = new();
 
-    public IReadOnlyList<SentEmail> Sent => _sent;
+    public IReadOnlyList<SentEmail> Sent
+    {
+        get
+        {
+            lock (_gate)
+                return _sent.ToArray();
+        }
+    }
+
+    public ValueTask<SentEmail> ReadNextAsync(CancellationToken cancellationToken = default) =>
+        _channel.Reader.ReadAsync(cancellationToken);
 
     public Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken)
     {
-        _sent.Add(new SentEmail(to, subject, body));
+        var sent = new SentEmail(to, subject, body);
+        lock (_gate)
+            _sent.Add(sent);
+        _channel.Writer.TryWrite(sent);
         return Task.CompletedTask;
     }
 }
