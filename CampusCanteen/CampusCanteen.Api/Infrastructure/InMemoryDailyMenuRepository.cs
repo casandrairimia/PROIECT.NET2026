@@ -19,6 +19,9 @@ public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 
     public Task <DailyMenu?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_items.TryGetValue(id, out var item) ? item : null);
 
+    public Task<bool> ExistsOnDateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_items.Values.Any(menu => menu.Date == date));
+
     public Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>Task.FromResult<IReadOnlyList<DailyMenu>>(_items.Values.OrderBy(menu => menu.Date).ToArray());
 
     public Task <Result<bool>> UpdateAsync(DailyMenu menu, CancellationToken cancellationToken = default)
