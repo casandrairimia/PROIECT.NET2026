@@ -39,6 +39,11 @@ export interface DemandForecast {
   validationScores: ModelEvaluationScore[];
 }
 
+export interface ForecastMenuItem {
+  id: string;
+  name: string;
+}
+
 export class ForecastError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -64,8 +69,25 @@ async function request(url: string, headers: HeadersInit): Promise<Response> {
   }
 }
 
-export async function getForecast(accessToken: string, model: ForecastModel): Promise<DemandForecast> {
-  const url = `/api/v1/menu/forecast?days=5&model=${encodeURIComponent(model)}`;
+export async function getForecastMenuItems(accessToken: string): Promise<ForecastMenuItem[]> {
+  const response = await request("/api/v1/menu-items", {
+    Authorization: `Bearer ${accessToken}`,
+  });
+  if (!response.ok) {
+    const body = (await response.text()).replace(/^"|"$/g, "");
+    throw new ForecastError(response.status, body || `Cererea a eșuat (${response.status}).`);
+  }
+  return response.json() as Promise<ForecastMenuItem[]>;
+}
+
+export async function getForecast(
+  accessToken: string,
+  model: ForecastModel,
+  menuItemId?: string,
+): Promise<DemandForecast> {
+  const query = new URLSearchParams({ days: "5", model });
+  if (menuItemId) query.set("menuItemId", menuItemId);
+  const url = `/api/v1/menu/forecast?${query}`;
   const headers = { Authorization: `Bearer ${accessToken}` };
   let response = await request(url, headers);
   if (!response.ok) {
