@@ -14,8 +14,9 @@ public class WaitlistNotificationService(
     {
         // Get dish name and all waiting students
         var dishInfo = await db.DailyMenus
-            .SelectMany(m => m.Entries.Where(e => e.Id == dailyMenuEntryId)
-                .Join(db.MenuItems, e => e.MenuItemId, mi => mi.Id, (e, mi) => new { DishName = mi.Title }))
+            .SelectMany(m => m.Entries)
+            .Where(e => e.Id == dailyMenuEntryId)
+            .Join(db.MenuItems, e => e.MenuItemId, mi => mi.Id, (e, mi) => new { DishName = mi.Title })
             .FirstOrDefaultAsync(cancellationToken);
 
         if (dishInfo is null)

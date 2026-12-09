@@ -1833,3 +1833,12 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - `OtpPurpose.Login` ramane in enum, pentru codurile deja salvate; nu e nevoie de migrare.
 - Verificari rulate de Claude: backend 788/788; `tsc -b` fara erori; `npm run test:e2e` 36/36; colectia Postman se citeste ca JSON valid.
 - Nerulat: testare manuala in browser.
+
+
+## reparatii locale waitlist - 9 decembrie 2026
+
+prompt: "am task-ul lista de asteptare pentru preparatele epuizate, pe branch-ul feature/waitlist-out-of-stock. repara codul local" (cu capturile erorilor ci si ale migrarii).
+
+implementare directa, fara skill: am regenerat migrarea addstockwaitlist cu ef core 11, pastrand identificatorul 20261209170000, inclusiv designer si snapshot. am rescris doua interogari care necesitau apply si am mutat sortarea datetimeoffset in memorie, dupa filtrarea listei pentru preparat. am adaugat un test sqlite pentru ordinea cronologica cu offset-uri diferite si izolarea listelor.
+
+verificari locale: initial 12 teste esuate din 779; dupa reparatii, 780 teste trecute, 0 esuate, 0 ignorate, release net11.0. git diff --check fara erori. logurile github au confirmat tabela lipsa si modelul nesincronizat; celelalte erori sqlite au fost reproduse local. fara commit, push sau modificarea bazei locale prin migrare.
