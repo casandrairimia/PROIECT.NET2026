@@ -2,13 +2,15 @@
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Features.Waitlist;
 
 namespace CampusCanteen.Api.Features.Orders.CancelOrder;
 
 public class CancelOrderHandler(
     IOrderRepository repository,
     IDailyMenuRepository menuRepository,
-    TimeProvider timeProvider): ICommandHandler<CancelOrderCommand, Result<CancelOrderResponse>>
+    TimeProvider timeProvider,
+    WaitlistNotificationService waitlistNotificationService): ICommandHandler<CancelOrderCommand, Result<CancelOrderResponse>>
 {
     public async Task<Result<CancelOrderResponse>> HandleAsync(CancelOrderCommand command,
         CancellationToken cancellationToken=default)
@@ -68,6 +70,12 @@ public class CancelOrderHandler(
                 return Result<CancelOrderResponse>.Failure(saved.Error);
 
             committed = true;
+
+            // Notify waitlist after successful commit
+            foreach (var line in order.Lines)
+            {
+                await waitlistNotificationService.NotifyStockAvailableAsync(line.DailyMenuEntryId, cancellationToken);
+            }
 
             return Result<CancelOrderResponse>.Success(
                 new CancelOrderResponse(
