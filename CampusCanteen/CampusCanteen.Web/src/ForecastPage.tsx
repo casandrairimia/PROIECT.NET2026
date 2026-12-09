@@ -3,8 +3,10 @@ import {
   availableModels,
   ForecastError,
   getForecast,
+  getForecastMenuItems,
   type ConcreteForecastModel,
   type DemandForecast,
+  type ForecastMenuItem,
   type ForecastModel,
 } from "./api/forecast";
 import ForecastChart from "./ForecastChart";
@@ -78,12 +80,22 @@ export default function ForecastPage({ accessToken }: ForecastPageProps) {
   const [available, setAvailable] = useState<Set<ConcreteForecastModel> | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [menuItems, setMenuItems] = useState<ForecastMenuItem[]>([]);
+  const [menuItemId, setMenuItemId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getForecastMenuItems(accessToken)
+      .then((items) => { if (active) setMenuItems(items); })
+      .catch(() => { if (active) setMenuItems([]); });
+    return () => { active = false; };
+  }, [accessToken]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
-    getForecast(accessToken, model)
+    getForecast(accessToken, model, menuItemId || undefined)
       .then((result) => {
         if (!active) return;
         setForecast(result);
@@ -97,7 +109,7 @@ export default function ForecastPage({ accessToken }: ForecastPageProps) {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [accessToken, model]);
+  }, [accessToken, model, menuItemId]);
 
   function chooseModel(next: ForecastModel) {
     setModel(next);
@@ -106,12 +118,21 @@ export default function ForecastPage({ accessToken }: ForecastPageProps) {
 
   // Keep the previous forecast on screen (dimmed) while another model loads.
   const firstLoad = loading && forecast === null && !error;
+  const selectedMenuItem = menuItems.find((item) => item.id === menuItemId);
 
   return (
     <section className="forecast-content" aria-labelledby="forecast-title">
         <div className="kitchen-eyebrow">PLANIFICARE · CERERE ESTIMATĂ</div>
         <div className="forecast-heading">
-          <div><h1 id="forecast-title">Forecast pentru bucătărie</h1><p>Estimarea porțiilor pentru următoarele 5 zile lucrătoare.</p></div>
+          <div><h1 id="forecast-title">Forecast pentru bucătărie</h1><p>{selectedMenuItem ? `Estimarea cererii pentru ${selectedMenuItem.name}.` : "Estimarea porțiilor pentru următoarele 5 zile lucrătoare."}</p></div>
+        </div>
+
+        <div className="forecast-dish-filter">
+          <label htmlFor="forecast-menu-item">Preparat</label>
+          <select id="forecast-menu-item" value={menuItemId} onChange={(event) => setMenuItemId(event.target.value)} disabled={loading && menuItems.length === 0}>
+            <option value="">Toate preparatele · forecast total</option>
+            {menuItems.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
         </div>
 
         <fieldset className="forecast-models" disabled={firstLoad}>

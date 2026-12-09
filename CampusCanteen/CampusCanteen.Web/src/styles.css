@@ -3202,6 +3202,10 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { .report-chart, .report-bar { transition: none; } }
 /* Forecast model selection */
+.forecast-dish-filter { display: grid; gap: 7px; max-width: 420px; margin: 0 0 20px; }
+.forecast-dish-filter label { color: #6f665a; font-size: 13px; font-weight: 700; }
+.forecast-dish-filter select { min-height: 42px; padding: 8px 12px; border: 1px solid #eadfce; border-radius: 10px; background: #fffdfa; color: #292722; font: inherit; }
+.forecast-dish-filter select:focus-visible { outline: 2px solid #d18a39; outline-offset: 2px; }
 .forecast-models { margin: 0 0 20px; padding: 0; border: 0; }
 .forecast-models legend { margin-bottom: 10px; padding: 0; color: #6f665a; font-size: 13px; font-weight: 700; }
 .forecast-model-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
