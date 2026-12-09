@@ -43,6 +43,20 @@ export interface KitchenData {
   summary: KitchenSummary;
 }
 
+export interface KitchenLowStock {
+  threshold: number;
+  items: Array<{ entryId: string; name: string; availableStock: number }>;
+}
+
+export async function getKitchenLowStock(accessToken: string, date: string, signal: AbortSignal): Promise<KitchenLowStock> {
+  const response = await fetch(`/api/v1/kitchen/stock/low?date=${encodeURIComponent(date)}`, {
+    headers: authHeaders(accessToken),
+    signal,
+  });
+  await ensureOk(response);
+  return response.json();
+}
+
 async function ensureOk(response: Response): Promise<void> {
   if (response.ok) return;
   const text = await response.text();
