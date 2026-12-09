@@ -7,6 +7,7 @@ namespace CampusCanteen.Api.Tests.Fakes;
 public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepository
 {
     private readonly Dictionary<Guid, Order> _orders = orders.ToDictionary(order => order.Id);
+    private readonly Dictionary<(Guid StudentId, string Key), OrderIdempotencyKey> _idempotencyKeys = new();
     public Error? UpdateFailure { get; init; }
     public Error? ReadFailure { get; init; }
     public IReadOnlyList<Order> Orders => Array.AsReadOnly(_orders.Values.ToArray());
@@ -31,7 +32,19 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
         GetByIdAsync(id, cancellationToken);
 
     public Task<Result<bool>> SaveAsync(Order order, DailyMenu menu, PickupWindow window,
-        CancellationToken cancellationToken = default) => AddAsync(order, cancellationToken);
+        OrderIdempotencyKey? idempotencyKey = null, CancellationToken cancellationToken = default)
+    {
+        if (idempotencyKey is not null)
+            _idempotencyKeys[(idempotencyKey.StudentId, idempotencyKey.Key)] = idempotencyKey;
+        return AddAsync(order, cancellationToken);
+    }
+
+    public Task<OrderIdempotencyKey?> GetIdempotencyKeyAsync(Guid studentId, string key,
+        CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(_idempotencyKeys.GetValueOrDefault((studentId, key)));
+    }
 
     public Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
         Guid studentId, OrderStatus? status, int page, int pageSize, CancellationToken cancellationToken = default)

@@ -5,11 +5,9 @@ namespace CampusCanteen.Api.Domain.Orders;
 
 public interface IOrderRepository
 {
-    // Menu and window must be loaded by repositories sharing the same unit of work.
-    Task<Result<bool>> SaveAsync(
-        Order order,
-        DailyMenu menu,
+    Task<Result<bool>> SaveAsync(Order order, DailyMenu menu,
         PickupWindow pickupWindow,
+        OrderIdempotencyKey? idempotencyKey = null, 
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
@@ -24,6 +22,7 @@ public interface IOrderRepository
     Task<Result<bool>> SaveChangesAsync(
         CancellationToken cancellationToken = default);
     
-    // Abandons unsaved reservations when any step of placement fails.
+    Task<OrderIdempotencyKey?> GetIdempotencyKeyAsync(Guid studentId, string key, CancellationToken ct = default);
+    
     void DiscardChanges();
 }
