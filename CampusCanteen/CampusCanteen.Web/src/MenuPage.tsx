@@ -2,7 +2,7 @@ import { displayDishName } from "./displayDishName";
 import CampusNavigation, {
   type CampusNavigationContext,
 } from "./CampusNavigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getDailyMenus,
   getDailyMenuItems,
@@ -148,6 +148,10 @@ export default function MenuPage({
   const [pickupWindows, setPickupWindows] = useState<PickupWindow[]>([]);
   const [selectedWindowId, setSelectedWindowId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
+  // The same order keeps its idempotency key across retries; a changed order gets a new one.
+  const pendingOrder = useRef<{ fingerprint: string; key: string } | null>(
+    null,
+  );
   const [loadingMenus, setLoadingMenus] = useState(true);
   const [loadingDishes, setLoadingDishes] = useState(false);
   const [loadingWindows, setLoadingWindows] = useState(false);
@@ -514,12 +518,24 @@ export default function MenuPage({
       setPlacingOrder(false);
       return;
     }
+    if (pendingOrder.current?.fingerprint !== orderFingerprint) {
+      pendingOrder.current = {
+        fingerprint: orderFingerprint,
+        key: crypto.randomUUID(),
+      };
+    }
+    const idempotencyKey = pendingOrder.current.key;
 
     try {
-      const response = await placeOrder(accessToken, {
-        ...request,
-        ...(allergenConfirmation ? { allergenConfirmation } : {}),
-      });
+      const response = await placeOrder(
+        accessToken,
+        {
+          ...request,
+          ...(allergenConfirmation ? { allergenConfirmation } : {}),
+        },
+        idempotencyKey,
+      );
+      pendingOrder.current = null;
       setCart([]);
       setSelectedWindowId("");
       setCartFeedback("Comanda a fost plasata cu succes.");
