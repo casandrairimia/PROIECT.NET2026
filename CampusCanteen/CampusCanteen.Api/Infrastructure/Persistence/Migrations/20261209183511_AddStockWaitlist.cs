@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261209170000_AddStockWaitlist : Migration
+public partial class _20261209183511_AddStockWaitlist : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

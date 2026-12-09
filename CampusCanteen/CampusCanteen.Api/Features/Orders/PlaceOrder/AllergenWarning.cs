@@ -11,7 +11,7 @@ public sealed record AllergenWarning(IReadOnlyDictionary<string, string[]> Match
     {
         var payload = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            Order = command with { AllergenConfirmation = null },
+            Order = command with { AllergenConfirmation = null,  IdempotencyKey = null },
             Matches = matches
         });
 

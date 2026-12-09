@@ -221,6 +221,55 @@ test("placing an order sends selected quantities and clears the cart on success"
   await expect(cart.locator(".order-line")).toHaveCount(0);
 });
 
+test("a retried order reuses its idempotency key", async ({
+  page,
+  isMobile,
+}) => {
+  const keys: string[] = [];
+  await page.route("**/api/v1/orders", async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort("failed");
+    return route.fulfill({ status: 201, json: { orderId: `order-${keys.length}` } });
+  });
+  const soupCard = page.locator(".dish-card").first();
+  await soupCard.getByRole("button", { name: /Adaugă Supa/ }).click();
+  const cart = await openCart(page, isMobile);
+  await cart.getByLabel("Ora ridicării").selectOption("window-1");
+
+  await cart.getByRole("button", { name: "Plasează comanda" }).click();
+  await expect(cart.locator(".order-line")).toHaveCount(1);
+  await cart.getByRole("button", { name: "Plasează comanda" }).click();
+  await expect(cart.locator(".order-message")).toContainText("order-2");
+
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test("a changed order after a failed attempt gets a new idempotency key", async ({
+  page,
+  isMobile,
+}) => {
+  const keys: string[] = [];
+  await page.route("**/api/v1/orders", async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort("failed");
+    return route.fulfill({ status: 201, json: { orderId: "changed-order" } });
+  });
+  const soupCard = page.locator(".dish-card").first();
+  await soupCard.getByRole("button", { name: /Adaugă Supa/ }).click();
+  const cart = await openCart(page, isMobile);
+  await cart.getByLabel("Ora ridicării").selectOption("window-1");
+
+  await cart.getByRole("button", { name: "Plasează comanda" }).click();
+  await expect(cart.locator(".order-line")).toHaveCount(1);
+  await cart.getByRole("button", { name: /Adaugă o porție/ }).first().click();
+  await cart.getByRole("button", { name: "Plasează comanda" }).click();
+  await expect(cart.locator(".order-message")).toContainText("changed-order");
+
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).not.toBe(keys[0]);
+});
+
 test("allergen confirmation is required and sends the confirmation token", async ({
   page,
   isMobile,

@@ -29,9 +29,14 @@ Search and allergen comparisons normalize Unicode text on both stored values and
 
 In the local comparison test with 100 dishes, reading each dish separately took 101 HTTP requests and 966.2 ms; the catalog took one request and 85.2 ms. These are local test measurements, not a production performance guarantee. Run the comparison with `dotnet test CampusCanteen/CampusCanteen.Api.Tests/CampusCanteen.Api.Tests.csproj --filter "FullyQualifiedName~Given_LargeMenu_When_ComparingCatalogRequests" --logger "console;verbosity=detailed"`.
 
-## Local email and OTP testing
+## Local email notifications and OTP testing
 
-In Development, when `Email__Host` is not configured, OTP messages are written to the API console instead of being sent. To inspect them in a local inbox, use Mailpit; its default SMTP port is `1025` and its web inbox is at `http://localhost:8025`.
+Order notification emails go to verified student accounts when the profile's
+order-notification preference is enabled. OTP and order notification emails use
+the same configured sender. In Development, when `Email__Host` is not
+configured, OTP messages are written to the API console instead of being sent.
+To inspect emails in a local inbox, use Mailpit; its default SMTP port is `1025`
+and its web inbox is at `http://localhost:8025`.
 
 With Docker Desktop running, start Mailpit:
 
@@ -55,7 +60,11 @@ Set-Location CampusCanteen\CampusCanteen.Api
 dotnet run --launch-profile http
 ```
 
-Register or log in, then open `http://localhost:8025` to read the OTP. Mailpit captures local messages; it does not deliver them to the recipient's real mailbox. If the API is configured for Mailpit while Mailpit is stopped, SMTP sending fails.
+Register or log in, then open `http://localhost:8025` to read the OTP. A verified
+student can also place or update an order to test order notifications. Mailpit
+captures local messages; it does not deliver them to the recipient's real
+mailbox. If the API is configured for Mailpit while Mailpit is stopped, SMTP
+sending fails and order notifications remain queued for retry.
 
 Seeded admin and kitchen-staff accounts are optional. Configure both email and password settings for each account, or leave both unset. Seeded passwords must be 12–128 characters and contain an uppercase letter and a special character. For kitchen staff, use `Kitchen__Accounts__0__Email` and `Kitchen__Accounts__0__Password`; further entries use indexes `1`, `2`, and so on. For the canteen admin, use `Admin__Email` and `Admin__Password`. Store these local credentials in the ignored API `.env` file; do not commit them.
 

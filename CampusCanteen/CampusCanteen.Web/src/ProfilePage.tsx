@@ -276,7 +276,7 @@ export default function ProfilePage({ session, navigation }: {
                                 }
                                 type="checkbox"
                             />
-                            Vreau notificări despre comenzile mele
+                            Vreau notificări despre comenzile mele în aplicație și prin email
                         </label>
                     </fieldset>
 
