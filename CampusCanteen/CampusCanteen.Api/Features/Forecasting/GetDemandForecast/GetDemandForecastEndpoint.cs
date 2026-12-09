@@ -21,6 +21,7 @@ public static class GetDemandForecastEndpoint
         string? source,
         string? scenario,
         string? model,
+        Guid? menuItemId,
         IQueryHandler<
             GetDemandForecastQuery,
             Result<GetDemandForecastResponse>> handler,
@@ -30,7 +31,8 @@ public static class GetDemandForecastEndpoint
             Days: days ?? 5,
             Source: source,
             Scenario: scenario,
-            Model: model);
+            Model: model,
+            MenuItemId: menuItemId);
 
         var result = await handler.HandleAsync(
             query,
