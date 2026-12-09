@@ -5,7 +5,6 @@ using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Features.Auth.Login;
 using CampusCanteen.Api.Features.Auth.Register;
 using CampusCanteen.Api.Features.Auth.VerifyEmail;
-using CampusCanteen.Api.Features.Auth.VerifyLogin;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
@@ -48,7 +47,7 @@ internal static class IntegrationTestData
 
     public const string TestPassword = "Test-only-password-123!";
 
-    // Full real flow: register, verify-email, login, login/verify. The code comes from the factory's fixed generator.
+    // Full real flow: register, verify-email, login. The code comes from the factory's fixed generator.
     public static async Task<Guid> SignInStudentAsync(
         SqliteWebApplicationFactory factory, HttpClient client, string email)
     {
@@ -60,10 +59,7 @@ internal static class IntegrationTestData
         verified.EnsureSuccessStatusCode();
 
         using var loggedIn = await client.PostAsJsonAsync("/api/v1/auth/login", credentials);
-        var login = (await loggedIn.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<LoginResponse>())!;
-        using var confirmed = await client.PostAsJsonAsync("/api/v1/auth/login/verify",
-            new VerifyLoginRequest(login.ChallengeId, SqliteWebApplicationFactory.OtpCode));
-        var token = (await confirmed.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<VerifyLoginResponse>())!;
+        var token = (await loggedIn.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<LoginResponse>())!;
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
         return account.StudentId;
@@ -113,7 +109,7 @@ internal static class IntegrationTestData
 
     public static async Task<OrderSeed> SeedOrderingDataAsync(
         SqliteWebApplicationFactory factory, int stock = 5, int capacity = 5,
-        bool published = true, int bookings = 0, int minute = 0)
+        bool published = true, int bookings = 0, int minute = 0, Guid? studentId = null)
     {
         var item = await SeedMenuItemAsync(factory);
         var menu = await SeedDailyMenuAsync(factory, new DateOnly(2026, 11, 3), (item.Id, stock));
@@ -126,7 +122,7 @@ internal static class IntegrationTestData
         }
         var pickup = OrderNow.AddHours(3).AddMinutes(minute);
         await SeedPickupWindowAsync(factory, pickup, capacity, bookings);
-        return new(Guid.NewGuid(), menu.Id, menu.Entries.Single().Id, pickup);
+        return new(studentId ?? Guid.NewGuid(), menu.Id, menu.Entries.Single().Id, pickup);
     }
 
     public static async Task<Order> SeedOrderAsync(SqliteWebApplicationFactory factory,

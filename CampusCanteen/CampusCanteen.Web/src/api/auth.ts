@@ -1,8 +1,7 @@
 import { postJson } from "./client";
 
 export interface LoginResponse {
-  challengeId: string;
-  expiresAt: string;
+  accessToken: string;
 }
 
 export interface RegisterResponse {
@@ -10,10 +9,6 @@ export interface RegisterResponse {
   emailVerified: boolean;
   verificationChallengeId: string;
   verificationExpiresAt: string;
-}
-
-export interface VerifyLoginResponse {
-  accessToken: string;
 }
 
 export interface ResendOtpResponse {
@@ -39,13 +34,26 @@ export function verifyEmail(challengeId: string, code: string): Promise<void> {
   return postJson<void>("/api/v1/auth/verify-email", { challengeId, code });
 }
 
-export function verifyLogin(
+export interface ForgotPasswordResponse {
+  challengeId: string;
+  expiresAt: string;
+}
+
+export function forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+  return postJson<ForgotPasswordResponse>("/api/v1/auth/password/forgot", {
+    email,
+  });
+}
+
+export function resetPassword(
   challengeId: string,
   code: string,
-): Promise<VerifyLoginResponse> {
-  return postJson<VerifyLoginResponse>("/api/v1/auth/login/verify", {
+  newPassword: string,
+): Promise<void> {
+  return postJson<void>("/api/v1/auth/password/reset", {
     challengeId,
     code,
+    newPassword,
   });
 }
 

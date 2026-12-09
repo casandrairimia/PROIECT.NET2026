@@ -32,25 +32,11 @@ public sealed class RegisterHandler(
                 Error.Validation("Auth.InvalidEmailDomain", "Folosește o adresă de email @student.uaic.ro."));
         }
 
-        var password = command.Password;
-        if (password is null || password.Length is < 12 or > 128)
-        {
-            return Result<RegisterResponse>.Failure(
-                Error.Validation(
-                    "Auth.InvalidPassword",
-                    "Parola trebuie să aibă între 12 și 128 de caractere."));
-        }
+        var passwordValid = PasswordPolicy.Validate(command.Password);
+        if (passwordValid.IsFailure)
+            return Result<RegisterResponse>.Failure(passwordValid.Error);
 
-        if (!password.Any(char.IsUpper) ||
-            !password.Any(character => char.IsPunctuation(character) || char.IsSymbol(character)))
-        {
-            return Result<RegisterResponse>.Failure(
-                Error.Validation(
-                    "Auth.InvalidPassword",
-                    "Parola trebuie să conțină cel puțin o majusculă și un caracter special (de exemplu, !, @ sau #)."));
-        }
-
-        var passwordHash = passwordHasher.HashPassword(email, password);
+        var passwordHash = passwordHasher.HashPassword(email, command.Password!);
         var account = new StudentAccount(email, passwordHash);
         var saved = await accounts.AddAsync(account, cancellationToken);
         if (saved.IsFailure)

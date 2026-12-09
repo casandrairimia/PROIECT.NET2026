@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207135248_AddOrderIdempotencyKeys";
+    public override string LastMigrationId => "20261209182118_AddOrderIdempotencyKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -395,6 +395,46 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("StudentId");
 
                 b.ToTable("StudentProfiles");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Features.Notifications.EmailDelivery", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("DueAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("NotificationId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("To")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NotificationId")
+                    .IsUnique();
+
+                b.HasIndex("DueAt", "Id");
+
+                b.ToTable("EmailDeliveries");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Infrastructure.Persistence.SyntheticDemandObservation", b =>

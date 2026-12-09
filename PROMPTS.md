@@ -1822,3 +1822,41 @@ ocupa-te de observatia din code review: catalogul trebuie sa trimita direct iden
 - Teste noi Playwright: retry dupa eroare de retea trimite aceeasi cheie; o comanda modificata dupa eroare primeste cheie noua.
 - Verificari rulate de Claude: `npm run build` a trecut; dupa `npm ci` si `npx playwright install chromium`, `npm run test:e2e` a trecut cu 34/34 (desktop si mobil, raspunsuri api controlate).
 - Limitare: `crypto.randomUUID()` exista doar in context securizat (https sau localhost); deschiderea aplicatiei prin IP local pe http nu este acoperita. Fara commit sau push din partea Claude.
+
+## 2026-12-07 - parola uitata (branch change-password)
+
+- Prompt: „cum fac sa am sectiune pentru parola uitata”, apoi explicatii pentru `ChangePassword` si textele emailului, apoi „ok, adauga le tu”.
+- Skill-uri urmate: `cqrs` (slice-uri, Result, maparea 400/401/409 ca la login), `unit-testing`, `integration-testing`. Fisierele skill nu au fost modificate.
+- Scris de utilizator: `OtpPurpose.PasswordChange`, `StudentAccount.ChangePasswordHash`, textele din `OtpChallengeIssuer` (Claude a corectat un `?` ramas si o acolada in plus, care opreau compilarea).
+- Scris de Claude: `Domain/Auth/PasswordPolicy` (regulile mutate din `RegisterHandler`, aceleasi mesaje), slice-urile `ForgotPassword` (`POST /api/v1/auth/password/forgot`) si `ResetPassword` (`POST /api/v1/auth/password/reset`), inregistrarea in `AuthEndpoints` si DI, teste unitare (politica de parola, `ChangePasswordHash`, cele doua handlere) si teste de integrare.
+- Decizii: `forgot` raspunde la fel pentru email inexistent sau neverificat, fara email trimis; `reset` valideaza parola inainte de cod, ca o parola slaba sa nu consume o incercare; codul consumat si hash-ul nou se salveaza impreuna; enumul se salveaza ca numar, deci nu e nevoie de migrare (`has-pending-model-changes` confirma).
+- Verificari rulate de Claude: un test de handler a picat initial din cauza testului (email de 253 de caractere, sub limita de 254) si a fost corectat; suita backend completa de doua ori, 797/797.
+- Ramas: frontendul nu are inca ecranele pentru parola uitata; la pasul `reset`, un `challengeId` fals primeste alt mesaj decat un cod gresit, deci limitarea enumerarii nu e completa; tokenurile deja emise raman valabile pana expira (30 minute).
+
+## 2026-12-07 - parola uitata, frontend (branch change-password)
+
+- Prompt: „lasa asta momentan. modifica mi frontendul pentru forgot password”.
+- Skill: niciun skill al echipei nu acopera frontendul; am urmat stilul existent din `App.tsx` si testele Playwright existente.
+- Scris de Claude: `forgotPassword` si `resetPassword` in `src/api/auth.ts`; in `App.tsx` doua pagini noi (`forgot-password`, `reset-password`), linkul „Ai uitat parola?” sub parola la login, butoanele „Retrimite codul” si „Înapoi la autentificare”; un test Playwright pentru tot fluxul, inclusiv parole care nu coincid.
+- Mesajul dupa „Trimite codul” e neutru („Dacă adresa are un cont confirmat...”), ca backendul sa nu dezvaluie ce emailuri exista.
+- Verificari rulate de Claude: `tsc -b` fara erori; `npm run test:e2e` 36/36 (desktop si mobil).
+- Nerulat: testarea manuala in browser cu API-ul pornit si Mailpit.
+
+## 2026-12-07 - login fara OTP (branch remove-OTP-login)
+
+- Prompt: „cum scot otp ul de la login?”, apoi „fa tu modificarile”.
+- Skill-uri urmate: `cqrs`, `unit-testing`, `integration-testing`. Fisierele skill nu au fost modificate.
+- Scris de utilizator (commit `removed verify login with otp`): `LoginHandler` intoarce direct tokenul, `LoginResponse(AccessToken)`, sters folderul `VerifyLogin` si inregistrarile lui.
+- Scris de Claude: scoase doua `using`-uri ramase spre `VerifyLogin`, care opreau compilarea; comentarii actualizate; sterse `VerifyLoginHandlerTests` si `VerifyLoginEndpointTests`; actualizate testele de login (token direct, fara email), `SignInStudentAsync`, testul pentru contul de bucatarie; test nou ca `/login/verify` intoarce 404; frontend: login salveaza direct tokenul, scos ecranul „Confirmă autentificarea”; testul Playwright rescris; colectia Postman: un singur pas de login, plus cererile pentru parola uitata.
+- `OtpPurpose.Login` ramane in enum, pentru codurile deja salvate; nu e nevoie de migrare.
+- Verificari rulate de Claude: backend 788/788; `tsc -b` fara erori; `npm run test:e2e` 36/36; colectia Postman se citeste ca JSON valid.
+- Nerulat: testare manuala in browser.
+
+## 2026-12-09 - task-ul 4: merge main in t4/duplicate-command
+
+- Prompt: conflict la `LastMigrationId` in `CampusCanteenDbContextModelSnapshot.cs` („pe care il aleg? amandoua sunt importante”), apoi „am dat merge la main, rezolva conflictul”. O prima rezolvare a fost anulata prin abandonarea merge-ului; aceasta este a doua.
+- Skill: niciun skill al echipei nu descrie conflictele de migrari; am urmat indicatia EF din comentariul snapshot-ului (o ramura de migrari se recreeaza peste cealalta). Fisierele skill nu au fost modificate.
+- Rezolvare facuta de Claude: snapshot-ul luat integral din main; sterse `20261207135248_AddOrderIdempotencyKeys(.Designer).cs`; migrarea regenerata cu `dotnet ef migrations add AddOrderIdempotencyKeys` ca `20261209182118_AddOrderIdempotencyKeys`, dupa `AddWebPush` si `ReplaceWebPushWithEmailNotifications`. Migrarea creeaza doar tabelul `OrderIdempotencyKeys`, ca inainte. In `PROMPTS.md` s-au pastrat intrarile din ambele ramuri.
+- Baza locala `campuscanteen-dev.db`: in `__EFMigrationsHistory` id-ul vechi al migrarii a fost redenumit in cel nou (tabelul exista deja); migrarile din main se aplica la urmatoarea pornire a API-ului.
+- Verificari rulate de Claude: `dotnet ef migrations has-pending-model-changes` fara modificari; suita backend 802/802 (build intr-un folder separat, deoarece API-ul local rula); `tsc -b` fara erori. Nerulat: testele Playwright si pornirea API-ului cu migrarile din main.
+- Fara commit sau push din partea Claude.

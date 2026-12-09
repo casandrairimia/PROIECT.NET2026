@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261207135248_AddOrderIdempotencyKeys : Migration
+public partial class _20261209182118_AddOrderIdempotencyKeys : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

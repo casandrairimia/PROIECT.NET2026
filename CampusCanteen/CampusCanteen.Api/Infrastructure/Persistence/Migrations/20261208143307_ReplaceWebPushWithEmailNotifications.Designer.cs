@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(CampusCanteenDbContext))]
-[Migration("20261207135248_AddOrderIdempotencyKeys")]
-partial class _20261207135248_AddOrderIdempotencyKeys
+[Migration("20261208143307_ReplaceWebPushWithEmailNotifications")]
+partial class _20261208143307_ReplaceWebPushWithEmailNotifications
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -264,34 +264,6 @@ partial class _20261207135248_AddOrderIdempotencyKeys
                 b.ToTable("Orders");
             });
 
-        modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderIdempotencyKey", b =>
-            {
-                b.Property<Guid>("StudentId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("Key")
-                    .HasMaxLength(100)
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("CreatedAt")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid>("OrderId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("RequestHash")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("TEXT");
-
-                b.HasKey("StudentId", "Key");
-
-                b.HasIndex("OrderId");
-
-                b.ToTable("OrderIdempotencyKeys");
-            });
-
         modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderLine", b =>
             {
                 b.Property<Guid>("Id")
@@ -395,6 +367,46 @@ partial class _20261207135248_AddOrderIdempotencyKeys
                 b.ToTable("StudentProfiles");
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Features.Notifications.EmailDelivery", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("DueAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("NotificationId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("To")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NotificationId")
+                    .IsUnique();
+
+                b.HasIndex("DueAt", "Id");
+
+                b.ToTable("EmailDeliveries");
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Infrastructure.Persistence.SyntheticDemandObservation", b =>
             {
                 b.Property<string>("Scenario")
@@ -468,15 +480,6 @@ partial class _20261207135248_AddOrderIdempotencyKeys
                     .IsRequired();
 
                 b.Navigation("PickupWindow");
-            });
-
-        modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderIdempotencyKey", b =>
-            {
-                b.HasOne("CampusCanteen.Api.Domain.Orders.Order", null)
-                    .WithMany()
-                    .HasForeignKey("OrderId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.Orders.OrderLine", b =>

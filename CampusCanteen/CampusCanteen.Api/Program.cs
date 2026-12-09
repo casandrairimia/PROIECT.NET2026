@@ -7,6 +7,7 @@ using CampusCanteen.Api.Features.MenuItems;
 using CampusCanteen.Api.Features.Orders;
 using CampusCanteen.Api.Features.PickupWindows;
 using CampusCanteen.Api.Features.KitchenOrders;
+using CampusCanteen.Api.Features.KitchenStock;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Features.Reports;
 using CampusCanteen.Api.Features.StudentProfiles;
@@ -35,6 +36,11 @@ builder.Services.AddStudentAuthentication(builder.Configuration, builder.Environ
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 builder.Services.AddCanteenAdminSeeder();
 builder.Services.AddKitchenStaffSeeder();
+builder.Services.AddHostedService<EmailNotificationDispatcher>();
+builder.Services.AddOptions<KitchenStockOptions>()
+    .BindConfiguration("Kitchen")
+    .Validate(options => options.LowStockThreshold > 0, "Kitchen:LowStockThreshold must be positive.")
+    .ValidateOnStart();
 var app = builder.Build();
 
 // Apply pending schema migrations without recreating or reseeding existing data.
@@ -58,6 +64,7 @@ app.MapMenuItemEndpoints();
 app.MapDailyMenuEndpoints();
 app.MapPickupWindowEndpoints();
 app.MapKitchenOrderEndpoints();
+app.MapKitchenStockEndpoints();
 app.MapOrderEndpoints();
 app.MapReportEndpoints();
 app.MapAuthEndpoints();
