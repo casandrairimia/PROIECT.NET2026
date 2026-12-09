@@ -109,7 +109,7 @@ internal static class IntegrationTestData
 
     public static async Task<OrderSeed> SeedOrderingDataAsync(
         SqliteWebApplicationFactory factory, int stock = 5, int capacity = 5,
-        bool published = true, int bookings = 0, int minute = 0)
+        bool published = true, int bookings = 0, int minute = 0, Guid? studentId = null)
     {
         var item = await SeedMenuItemAsync(factory);
         var menu = await SeedDailyMenuAsync(factory, new DateOnly(2026, 11, 3), (item.Id, stock));
@@ -122,7 +122,7 @@ internal static class IntegrationTestData
         }
         var pickup = OrderNow.AddHours(3).AddMinutes(minute);
         await SeedPickupWindowAsync(factory, pickup, capacity, bookings);
-        return new(Guid.NewGuid(), menu.Id, menu.Entries.Single().Id, pickup);
+        return new(studentId ?? Guid.NewGuid(), menu.Id, menu.Entries.Single().Id, pickup);
     }
 
     public static async Task<Order> SeedOrderAsync(SqliteWebApplicationFactory factory,

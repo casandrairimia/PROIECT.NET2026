@@ -36,7 +36,13 @@ public sealed class PersistenceMigrationTests
         menu.Id.Should().Be(menuId);
         menu.Entries.Should().ContainSingle(entry =>
             entry.Id == entryId && entry.AvailableStock == 4 && entry.InitialStock == 7);
-        tables.Should().Contain(new[] { "Orders", "OrderLines", "StudentProfiles", "SyntheticDemandObservations", "OrderNotifications" });
+        tables.Should().Contain(new[]
+        {
+            "Orders", "OrderLines", "StudentProfiles", "SyntheticDemandObservations",
+            "OrderNotifications", "EmailDeliveries"
+        });
+        tables.Should().NotContain("PushDevices");
+        tables.Should().NotContain("PushDeliveries");
         appliedMigrations.Should().Equal(db.Database.GetMigrations());
         db.Database.HasPendingModelChanges().Should().BeFalse();
     }
