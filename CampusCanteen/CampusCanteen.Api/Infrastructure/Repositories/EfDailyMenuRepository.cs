@@ -50,6 +50,9 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
             .SingleOrDefaultAsync(menu => menu.Id == id, cancellationToken);
     }
 
+    public Task<bool> ExistsOnDateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        db.DailyMenus.AsNoTracking().AnyAsync(menu => menu.Date == date, cancellationToken);
+
     public async Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.DailyMenus
             .AsNoTracking()

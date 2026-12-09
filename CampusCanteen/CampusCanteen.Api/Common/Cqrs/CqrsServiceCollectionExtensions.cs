@@ -6,6 +6,7 @@ using CampusCanteen.Api.Features.MenuItems.GetMenuItems;
 using CampusCanteen.Api.Features.MenuItems.UpdateMenuItem;
 using CampusCanteen.Api.Features.MenuItems.DeleteMenuItem;
 using CampusCanteen.Api.Features.DailyMenus.CreateDailyMenu;
+using CampusCanteen.Api.Features.DailyMenus.DuplicateDailyMenu;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.UpdateDailyMenu;
@@ -62,6 +63,7 @@ public static class CqrsServiceCollectionExtensions
         services.AddScoped<ICommandHandler<DeleteMenuItemCommand, Result<bool>>, DeleteMenuItemHandler>();
 
         services.AddScoped<ICommandHandler<CreateDailyMenuCommand, Result<CreateDailyMenuResponse>>, CreateDailyMenuHandler>();
+        services.AddScoped<ICommandHandler<DuplicateDailyMenuCommand, Result<GetDailyMenuByIdResponse>>, DuplicateDailyMenuHandler>();
         services.AddScoped<IQueryHandler<GetDailyMenuByIdQuery, Result<GetDailyMenuByIdResponse>>, GetDailyMenuByIdHandler>();
         services.AddScoped<IQueryHandler<GetDailyMenuItemsQuery, Result<GetDailyMenuItemsResponse>>, GetDailyMenuItemsHandler>();
         services.AddScoped<IQueryHandler<GetDailyMenusQuery, Result<GetDailyMenusListResponse>>, GetDailyMenusHandler>();
