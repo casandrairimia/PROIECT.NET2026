@@ -10,11 +10,15 @@ public sealed class StockWaitlistRepository(CampusCanteenDbContext db) : IStockW
         db.StockWaitlist
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.DailyMenuEntryId == dailyMenuEntryId, cancellationToken);
 
-    public Task<List<StockWaitlistEntry>> GetAllForEntryAsync(Guid dailyMenuEntryId, CancellationToken cancellationToken) =>
-        db.StockWaitlist
+    public async Task<List<StockWaitlistEntry>> GetAllForEntryAsync(Guid dailyMenuEntryId, CancellationToken cancellationToken)
+    {
+        var entries = await db.StockWaitlist
             .Where(e => e.DailyMenuEntryId == dailyMenuEntryId)
-            .OrderBy(e => e.EnrolledAt)
             .ToListAsync(cancellationToken);
+
+        // SQLite cannot sort DateTimeOffset; compare actual instants after loading this entry's queue.
+        return entries.OrderBy(e => e.EnrolledAt).ThenBy(e => e.Id).ToList();
+    }
 
     public async Task AddAsync(StockWaitlistEntry entry, CancellationToken cancellationToken)
     {

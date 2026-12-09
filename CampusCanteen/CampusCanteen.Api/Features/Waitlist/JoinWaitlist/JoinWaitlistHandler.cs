@@ -14,8 +14,8 @@ public sealed class JoinWaitlistHandler(
     {
         // Check if entry exists and get menu date
         var entry = await db.DailyMenus
-            .SelectMany(m => m.Entries.Where(e => e.Id == command.DailyMenuEntryId)
-                .Select(e => new { e.Id, m.Date, e.AvailableStock }))
+            .SelectMany(m => m.Entries, (m, e) => new { e.Id, m.Date, e.AvailableStock })
+            .Where(e => e.Id == command.DailyMenuEntryId)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (entry is null)
