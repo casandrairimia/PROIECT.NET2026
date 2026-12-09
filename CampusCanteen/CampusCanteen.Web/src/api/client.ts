@@ -11,7 +11,7 @@ export class ApiError extends Error {
 
 async function requestJson<T>(
   path: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   body?: unknown,
   accessToken?: string,
   extraHeaders?: Record<string, string>,
@@ -85,4 +85,12 @@ export function patchJson<T>(
   accessToken?: string,
 ): Promise<T> {
   return requestJson<T>(path, "PATCH", body, accessToken);
+}
+
+export function deleteJson<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  return requestJson<T>(path, "DELETE", body, accessToken);
 }

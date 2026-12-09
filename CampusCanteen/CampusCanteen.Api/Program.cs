@@ -14,6 +14,7 @@ using CampusCanteen.Api.Features.StudentProfiles;
 using CampusCanteen.Api.Features.Forecasting;
 using CampusCanteen.Api.Features.Notifications;
 using CampusCanteen.Api.Features.Waitlist;
+using CampusCanteen.Api.Features.Waitlist.GetMyWaitlist;
 using CampusCanteen.Api.Features.Waitlist.JoinWaitlist;
 using CampusCanteen.Api.Features.Waitlist.LeaveWaitlist;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,7 @@ app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
 app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
+app.MapGetMyWaitlist();
 app.MapJoinWaitlist();
 app.MapLeaveWaitlist();
 

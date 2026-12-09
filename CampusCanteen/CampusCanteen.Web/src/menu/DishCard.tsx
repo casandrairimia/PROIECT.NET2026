@@ -7,8 +7,11 @@ interface DishCardProps {
   quantity: number;
   price: string;
   placingOrder: boolean;
+  onWaitlist?: boolean;
+  waitlistBusy?: boolean;
   onDetails: (dish: MenuDish) => void;
   onQuantityChange: (dish: MenuDish, change: 1 | -1) => void;
+  onToggleWaitlist?: (dish: MenuDish) => void;
 }
 
 export function DishCard({
@@ -16,8 +19,11 @@ export function DishCard({
   quantity,
   price,
   placingOrder,
+  onWaitlist = false,
+  waitlistBusy = false,
   onDetails,
   onQuantityChange,
+  onToggleWaitlist,
 }: DishCardProps) {
   return (
     <article className={`dish-card ${quantity > 0 ? "dish-in-cart" : ""}`}>
@@ -59,15 +65,31 @@ export function DishCard({
       <div className="dish-purchase">
         <strong>{price}</strong>
         {quantity === 0 ? (
-          <button
-            aria-label={`Adaugă ${dish.item.title} în comandă`}
-            className="add-dish-button"
-            disabled={placingOrder || dish.availableStock <= 0}
-            onClick={() => onQuantityChange(dish, 1)}
-            type="button"
-          >
-            +
-          </button>
+          dish.availableStock <= 0 && onToggleWaitlist ? (
+            <button
+              aria-label={
+                onWaitlist
+                  ? `Dezabonează-te de la lista de așteptare pentru ${dish.item.title}`
+                  : `Înscrie-te în lista de așteptare pentru ${dish.item.title}`
+              }
+              className={`waitlist-button ${onWaitlist ? "waitlist-active" : ""}`}
+              disabled={waitlistBusy}
+              onClick={() => onToggleWaitlist(dish)}
+              type="button"
+            >
+              {waitlistBusy ? "..." : onWaitlist ? "Dezabonare" : "Anunță-mă"}
+            </button>
+          ) : (
+            <button
+              aria-label={`Adaugă ${dish.item.title} în comandă`}
+              className="add-dish-button"
+              disabled={placingOrder || dish.availableStock <= 0}
+              onClick={() => onQuantityChange(dish, 1)}
+              type="button"
+            >
+              +
+            </button>
+          )
         ) : (
           <div
             aria-label={`${quantity} porții: ${dish.item.title}`}
