@@ -165,6 +165,13 @@
   transform: translateY(-3px);
   box-shadow: 0 10px 24px #68472819;
 }
+.ordering-page .dish-card::before {
+  content: none;
+  display: none;
+}
+.ordering-page .dish-list-grid .dish-card:nth-child(3n + 2) {
+  padding-top: 22px;
+}
 .ordering-page .dish-card.dish-in-cart {
   border-color: #bd684a;
 }
@@ -268,6 +275,34 @@
   min-width: 36px;
   min-height: 36px;
 }
+.waitlist-control {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  max-width: 180px;
+}
+.ordering-page .dish-purchase .waitlist-button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #b75a36;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #8f3f25;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ordering-page .dish-purchase .waitlist-button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.waitlist-message {
+  max-width: 180px;
+  color: #6b5544;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+}
 .ordering-page .dish-list-list {
   gap: 12px;
   border: 0;
@@ -317,8 +352,12 @@
 }
 .ordering-page .order-card {
   top: 95px;
+  padding-inline: 28px;
   border-radius: 20px;
   box-shadow: 0 14px 38px #61422312;
+}
+.ordering-page .menu-dialog-content {
+  box-sizing: border-box;
 }
 .ordering-page .order-line {
   gap: 10px;
@@ -335,7 +374,11 @@
 }
 .menu-dialog {
   position: fixed;
-  width: min(540px, calc(100% - 24px));
+  left: 0;
+  right: 0;
+  width: min(540px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  margin-inline: auto;
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid #eadbc6;
@@ -354,6 +397,7 @@
 }
 .menu-dialog-content {
   position: relative;
+  width: 100%;
   padding: 28px;
 }
 .menu-dialog-close {

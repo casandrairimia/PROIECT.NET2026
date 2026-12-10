@@ -73,6 +73,36 @@ public class InMemoryDailyMenuRepositoryTests
         Assert.Null(await repository.GetByIdAsync(menu.Id));
     }
 
+    [Fact]
+    public async Task GivenConcurrentMenusForSameDate_WhenAdding_ThenOnlyOneIsStored()
+    {
+        var repository = new InMemoryDailyMenuRepository();
+        var menus = new[] { CreateMenu(), CreateMenu() };
+
+        var results = await Task.WhenAll(menus.Select(menu => repository.AddAsync(menu)));
+
+        Assert.Single(results, result => result.IsSuccess);
+        Assert.Single(results, result => result.IsFailure && result.Error.Code == "DailyMenu.DateAlreadyExists");
+        Assert.Single(await repository.GetAllAsync());
+    }
+
+    [Fact]
+    public async Task GivenAnotherMenuOnTargetDate_WhenUpdating_ThenReturnsConflict()
+    {
+        var repository = new InMemoryDailyMenuRepository();
+        var menu = CreateMenu();
+        var other = CreateMenu(1);
+        await repository.AddAsync(menu);
+        await repository.AddAsync(other);
+
+        menu.UpdateMenu(other.Date, menu.OrderCutoff, []);
+        var result = await repository.UpdateAsync(menu);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("DailyMenu.DateAlreadyExists", result.Error.Code);
+        Assert.Equal(2, (await repository.GetAllAsync()).Count);
+    }
+
     private static DailyMenu CreateMenu(int offset = 0) =>
         DailyMenu.Create(new DateOnly(2026, 10, 21).AddDays(offset), new TimeOnly(10, 0)).Value;
 }
