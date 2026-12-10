@@ -1,3 +1,5 @@
+import { fetchWithSession } from "./client";
+
 export type ForecastModel = "auto" | "fourWeekAverage" | "seasonalNaive" | "ssa";
 export type ConcreteForecastModel = Exclude<ForecastModel, "auto">;
 
@@ -61,9 +63,9 @@ export function availableModels(forecast: DemandForecast): Set<ConcreteForecastM
   return models;
 }
 
-async function request(url: string, headers: HeadersInit): Promise<Response> {
+async function request(url: string, headers: HeadersInit, accessToken: string): Promise<Response> {
   try {
-    return await fetch(url, { headers });
+    return await fetchWithSession(url, { headers }, accessToken);
   } catch {
     throw new ForecastError(0, "Serverul nu a putut fi contactat.");
   }
@@ -72,7 +74,7 @@ async function request(url: string, headers: HeadersInit): Promise<Response> {
 export async function getForecastMenuItems(accessToken: string): Promise<ForecastMenuItem[]> {
   const response = await request("/api/v1/menu-items", {
     Authorization: `Bearer ${accessToken}`,
-  });
+  }, accessToken);
   if (!response.ok) {
     const body = (await response.text()).replace(/^"|"$/g, "");
     throw new ForecastError(response.status, body || `Cererea a eșuat (${response.status}).`);
@@ -89,13 +91,13 @@ export async function getForecast(
   if (menuItemId) query.set("menuItemId", menuItemId);
   const url = `/api/v1/menu/forecast?${query}`;
   const headers = { Authorization: `Bearer ${accessToken}` };
-  let response = await request(url, headers);
+  let response = await request(url, headers, accessToken);
   if (!response.ok) {
     const body = (await response.text()).replace(/^"|"$/g, "");
     // Development has no real sales yet; fall back to synthetic history only when the real
     // history is missing, never to hide that the chosen model cannot cover the horizon.
     if (import.meta.env.DEV && response.status === 422 && !body.includes("requested model")) {
-      response = await request(`${url}&source=synthetic&scenario=realistic`, headers);
+      response = await request(`${url}&source=synthetic&scenario=realistic`, headers, accessToken);
       if (response.ok) return response.json() as Promise<DemandForecast>;
       const retryBody = (await response.text()).replace(/^"|"$/g, "");
       throw new ForecastError(response.status, retryBody || `Cererea a eșuat (${response.status}).`);
@@ -104,3 +106,4 @@ export async function getForecast(
   }
   return response.json() as Promise<DemandForecast>;
 }
+

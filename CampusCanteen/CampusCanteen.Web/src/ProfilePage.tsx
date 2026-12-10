@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { fetchWithSession } from "./api/client";
 import { readApiError } from "./api/menu";
 import { ActionButton, EmptyState, FeedbackMessage, FormField, LoadingState } from "./components/Ui";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
@@ -53,10 +54,10 @@ export default function ProfilePage({ session, navigation }: {
 
         async function loadProfile(accessToken: string) {
             try {
-                const response = await fetch(profilePath, {
+                const response = await fetchWithSession(profilePath, {
                     headers: { Authorization: `Bearer ${accessToken}` },
                     signal: controller.signal,
-                });
+                }, accessToken);
                 if (response.status === 404) {
                     setProfileExists(false);
                     return;
@@ -88,7 +89,7 @@ export default function ProfilePage({ session, navigation }: {
         setSaving(true);
         setMessage("");
         try {
-            const response = await fetch(profilePath, {
+            const response = await fetchWithSession(profilePath, {
                 method: profileExists ? "PUT" : "POST",
                 headers: {
                     Authorization: `Bearer ${session.accessToken}`,
@@ -98,7 +99,7 @@ export default function ProfilePage({ session, navigation }: {
                     ...profile,
                     allergens: allergensInput.split(",").map((value) => value.trim()).filter(Boolean),
                 }),
-            });
+            }, session.accessToken);
             if (!response.ok) throw await readApiError(response);
 
             const saved = await response.json() as Profile;
@@ -122,7 +123,7 @@ export default function ProfilePage({ session, navigation }: {
     }
 
     return (
-        <main className="menu-page">
+        <main className="menu-page profile-page">
             <header className="menu-header">
                 <a
                     aria-label="Cantina Campus"

@@ -14,8 +14,9 @@ import {
   type MenuDish,
   type PickupWindow,
 } from "./api/menu";
-import { ApiError } from "./api/client";
+import { ApiError, fetchWithSession } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
+import { getMyWaitlist, joinWaitlist } from "./api/waitlist";
 import { normalizeSearch } from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
@@ -169,6 +170,36 @@ export default function MenuPage({
   const [detailsDish, setDetailsDish] = useState<MenuDish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartFeedback, setCartFeedback] = useState("");
+  const [waitlistStates, setWaitlistStates] = useState<
+    Record<string, { status: "idle" | "pending" | "joined"; message: string }>
+  >({});
+
+  useEffect(() => {
+    if (!accessToken) {
+      setWaitlistStates({});
+      return;
+    }
+
+    const controller = new AbortController();
+    setWaitlistStates({});
+    getMyWaitlist(accessToken, controller.signal)
+      .then((entryIds) => {
+        if (controller.signal.aborted) return;
+        setWaitlistStates(Object.fromEntries(entryIds.map((entryId) => [
+          entryId,
+          {
+            status: "joined" as const,
+            message: "Alertă activă. Te vom anunța prin e-mail când revine stocul.",
+          },
+        ])));
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 401) onSessionExpired();
+      });
+
+    return () => controller.abort();
+  }, [accessToken, onSessionExpired]);
 
   const allergens = [
     ...new Set([...knownAllergens, ...excludedAllergens]),
@@ -365,7 +396,7 @@ export default function MenuPage({
       );
 
       try {
-        const response = await fetch(
+        const response = await fetchWithSession(
           `/api/v1/orders/${encodeURIComponent(orderId)}/reorder-preview`,
           {
             method: "POST",
@@ -376,6 +407,7 @@ export default function MenuPage({
             body: JSON.stringify({ dailyMenuId: currentMenu.id }),
             signal: controller.signal,
           },
+          accessToken,
         );
 
         if (!response.ok) throw await readApiError(response);
@@ -470,6 +502,52 @@ export default function MenuPage({
         })
         .filter((item) => item.quantity > 0);
     });
+  }
+
+  async function handleJoinWaitlist(dish: MenuDish) {
+    const current = waitlistStates[dish.entryId];
+    if (current?.status === "pending" || current?.status === "joined") return;
+
+    setWaitlistStates((states) => ({
+      ...states,
+      [dish.entryId]: { status: "pending", message: "" },
+    }));
+
+    try {
+      await joinWaitlist(accessToken, dish.entryId);
+      setWaitlistStates((states) => ({
+        ...states,
+        [dish.entryId]: {
+          status: "joined",
+          message: "Te-am înscris. Vei primi un e-mail când revine stocul.",
+        },
+      }));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+      }
+
+      const alreadyEnrolled =
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.message.toLowerCase().includes("already enrolled");
+
+      setWaitlistStates((states) => ({
+        ...states,
+        [dish.entryId]: alreadyEnrolled
+          ? {
+              status: "joined",
+              message: "Ești deja înscris pe lista de așteptare.",
+            }
+          : {
+              status: "idle",
+              message:
+                error instanceof ApiError && error.status === 409
+                  ? "Stocul s-a actualizat. Reîncarcă meniul și încearcă din nou."
+                  : getErrorMessage(error),
+            },
+      }));
+    }
   }
 
   async function handlePlaceOrder(
@@ -811,8 +889,11 @@ export default function MenuPage({
                       }
                       price={formatPrice(dish.item.price)}
                       placingOrder={placingOrder || preparingReorder}
+                      waitlistState={waitlistStates[dish.entryId]?.status ?? "idle"}
+                      waitlistMessage={waitlistStates[dish.entryId]?.message ?? ""}
                       onDetails={setDetailsDish}
                       onQuantityChange={updateQuantity}
+                      onJoinWaitlist={handleJoinWaitlist}
                     />
                   ))}
                 </div>
