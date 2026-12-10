@@ -10,6 +10,13 @@ public sealed class StockWaitlistRepository(CampusCanteenDbContext db) : IStockW
         db.StockWaitlist
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.DailyMenuEntryId == dailyMenuEntryId, cancellationToken);
 
+    public Task<List<StockWaitlistEntry>> GetAllForStudentAsync(Guid studentId, CancellationToken cancellationToken) =>
+        db.StockWaitlist
+            .Where(e => e.StudentId == studentId)
+            .OrderBy(e => e.MenuDate)
+            .ThenBy(e => e.EnrolledAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<List<StockWaitlistEntry>> GetAllForEntryAsync(Guid dailyMenuEntryId, CancellationToken cancellationToken)
     {
         var entries = await db.StockWaitlist

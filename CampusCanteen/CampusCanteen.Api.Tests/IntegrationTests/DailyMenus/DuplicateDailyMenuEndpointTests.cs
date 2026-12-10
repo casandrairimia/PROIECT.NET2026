@@ -94,6 +94,31 @@ public class DuplicateDailyMenuEndpointTests
     }
 
     [Fact]
+    public async Task GivenConcurrentRequestsForSameTargetDate_WhenDuplicating_ThenOnlyOneMenuIsCreated()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        using var client = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, client, UserRole.CanteenAdmin);
+        var source = await IntegrationTestData.SeedDailyMenuAsync(
+            factory,
+            SourceDate,
+            (Guid.NewGuid(), 8));
+
+        var requests = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ =>
+            client.PostAsJsonAsync(
+                $"/api/v1/daily-menus/{source.Id}/duplicate",
+                new { date = TargetDate })));
+
+        var statuses = requests.Select(response => response.StatusCode).ToArray();
+        statuses.Count(status => status == HttpStatusCode.Created).Should().Be(1);
+        statuses.Count(status => status == HttpStatusCode.Conflict).Should().Be(1);
+        (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().HaveCount(2);
+
+        foreach (var response in requests)
+            response.Dispose();
+    }
+
+    [Fact]
     public async Task GivenStudent_WhenDuplicatingMenu_ThenReturnsForbidden()
     {
         using var factory = new SqliteWebApplicationFactory();

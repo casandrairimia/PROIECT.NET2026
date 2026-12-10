@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209183511_AddStockWaitlist";
+    public override string LastMigrationId => "20261209203000_EnforceUniqueDailyMenuDate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -117,6 +117,9 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Date")
+                    .IsUnique();
 
                 b.ToTable("DailyMenus");
             });

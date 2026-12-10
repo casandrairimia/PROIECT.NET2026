@@ -11,6 +11,7 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
 {
     private const int SqliteConstraint = 19;
     private const int SqliteConstraintPrimaryKey = 1555;
+    private const int SqliteConstraintUnique = 2067;
 
     public async Task<Result<bool>> AddAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
@@ -19,6 +20,9 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
 
         if (await ExistsAsync(menu.Id, cancellationToken))
             return DuplicateId();
+
+        if (await ExistsOnDateAsync(menu.Date, cancellationToken))
+            return DateAlreadyExists();
 
         // The menu and its entries are inserted by a single SaveChanges transaction.
         db.DailyMenus.Add(menu);
@@ -33,6 +37,12 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
             // Another writer inserted the same ID between the pre-check and the save.
             db.ChangeTracker.Clear();
             return DuplicateId();
+        }
+        catch (DbUpdateException exception) when (IsDuplicateDate(exception))
+        {
+            // The unique date index closes the race between the pre-check and the save.
+            db.ChangeTracker.Clear();
+            return DateAlreadyExists();
         }
         catch
         {
@@ -65,16 +75,24 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
         if (menu is null)
             return Required();
 
-        if (db.Entry(menu).State == EntityState.Detached)
+        var isDetached = db.Entry(menu).State == EntityState.Detached;
+        if (!await ExistsAsync(menu.Id, cancellationToken))
         {
-            if (!await AttachDetachedAsync(menu, cancellationToken))
-                return NotFound();
-        }
-        else if (!await ExistsAsync(menu.Id, cancellationToken))
-        {
-            DetachTracked(menu.Id);
+            if (!isDetached)
+                DetachTracked(menu.Id);
             return NotFound();
         }
+
+        if (await db.DailyMenus.AsNoTracking()
+                .AnyAsync(existing => existing.Id != menu.Id && existing.Date == menu.Date, cancellationToken))
+        {
+            if (isDetached)
+                DetachTracked(menu.Id);
+            return DateAlreadyExists();
+        }
+
+        if (isDetached && !await AttachDetachedAsync(menu, cancellationToken))
+            return NotFound();
 
         // Tracked menus: EF detects added entries and deletes entries removed from _entries (required FK orphans).
         return await SaveAsync(menu.Id, cancellationToken);
@@ -140,6 +158,11 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
             db.ChangeTracker.Clear();
             return await ExistsAsync(id, cancellationToken) ? ConcurrencyConflict() : NotFound();
         }
+        catch (DbUpdateException exception) when (IsDuplicateDate(exception))
+        {
+            db.ChangeTracker.Clear();
+            return DateAlreadyExists();
+        }
         catch
         {
             db.ChangeTracker.Clear();
@@ -172,11 +195,22 @@ public sealed class EfDailyMenuRepository(CampusCanteenDbContext db) : IDailyMen
         } sqlite
         && sqlite.Message.Contains("DailyMenus.Id", StringComparison.Ordinal);
 
+    private static bool IsDuplicateDate(DbUpdateException exception) =>
+        exception.InnerException is SqliteException
+        {
+            SqliteErrorCode: SqliteConstraint,
+            SqliteExtendedErrorCode: SqliteConstraintUnique
+        } sqlite
+        && sqlite.Message.Contains("DailyMenus.Date", StringComparison.Ordinal);
+
     private static Result<bool> Required() =>
         Result<bool>.Failure(Error.Validation("DailyMenu.Required", "DailyMenu is required."));
 
     private static Result<bool> DuplicateId() =>
         Result<bool>.Failure(Error.Conflict("DailyMenu.DuplicateId", "DailyMenu with this ID already exists."));
+
+    private static Result<bool> DateAlreadyExists() =>
+        Result<bool>.Failure(Error.Conflict("DailyMenu.DateAlreadyExists", "A daily menu already exists for the selected date."));
 
     private static Result<bool> NotFound() =>
         Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));

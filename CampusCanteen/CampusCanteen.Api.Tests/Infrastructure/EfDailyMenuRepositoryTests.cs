@@ -186,6 +186,38 @@ public class EfDailyMenuRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GivenDifferentMenuWithExistingDate_WhenAdding_ThenReturnsDateConflict()
+    {
+        await AddAsync(CreateMenu(Day, (SoupId, 10)));
+
+        var result = await AddAsync(CreateMenu(Day, (PastaId, 5)));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("DailyMenu.DateAlreadyExists");
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        await using var db = _database.CreateContext();
+        (await db.DailyMenus.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GivenAnotherMenuOnTargetDate_WhenUpdating_ThenReturnsDateConflict()
+    {
+        var existing = CreateMenu(Day, (SoupId, 10));
+        var changing = CreateMenu(Day.AddDays(1), (PastaId, 5));
+        await AddAsync(existing);
+        await AddAsync(changing);
+        changing.UpdateMenu(Day, changing.OrderCutoff, [(PastaId, 5)]);
+
+        await using var db = _database.CreateContext();
+        var result = await new EfDailyMenuRepository(db).UpdateAsync(changing);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("DailyMenu.DateAlreadyExists");
+        result.Error.Type.Should().Be(ErrorType.Conflict);
+        (await db.DailyMenus.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
     public async Task GivenMissingOrNullMenu_WhenWriting_ThenReturnsExistingErrors()
     {
         // Arrange

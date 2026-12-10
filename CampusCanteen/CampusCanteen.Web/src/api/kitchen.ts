@@ -1,3 +1,5 @@
+import { fetchWithSession } from "./client";
+
 export interface PickupWindow {
   id: string;
   startsAt: string;
@@ -49,10 +51,10 @@ export interface KitchenLowStock {
 }
 
 export async function getKitchenLowStock(accessToken: string, date: string, signal: AbortSignal): Promise<KitchenLowStock> {
-  const response = await fetch(`/api/v1/kitchen/stock/low?date=${encodeURIComponent(date)}`, {
+  const response = await fetchWithSession(`/api/v1/kitchen/stock/low?date=${encodeURIComponent(date)}`, {
     headers: authHeaders(accessToken),
     signal,
-  });
+  }, accessToken);
   await ensureOk(response);
   return response.json();
 }
@@ -74,9 +76,9 @@ function authHeaders(accessToken: string): HeadersInit {
 }
 
 export async function getPickupWindows(accessToken: string, date: string): Promise<PickupWindow[]> {
-  const response = await fetch(`/api/pickup-windows?date=${encodeURIComponent(date)}`, {
+  const response = await fetchWithSession(`/api/pickup-windows?date=${encodeURIComponent(date)}`, {
     headers: authHeaders(accessToken),
-  });
+  }, accessToken);
   await ensureOk(response);
   return response.json() as Promise<PickupWindow[]>;
 }
@@ -84,8 +86,8 @@ export async function getPickupWindows(accessToken: string, date: string): Promi
 export async function getKitchenData(accessToken: string, startsAt: string): Promise<KitchenData> {
   const query = `startsAt=${encodeURIComponent(startsAt)}`;
   const [ordersResponse, summaryResponse] = await Promise.all([
-    fetch(`/api/v1/kitchen/orders?${query}`, { headers: authHeaders(accessToken) }),
-    fetch(`/api/v1/kitchen/orders/summary?${query}`, { headers: authHeaders(accessToken) }),
+    fetchWithSession(`/api/v1/kitchen/orders?${query}`, { headers: authHeaders(accessToken) }, accessToken),
+    fetchWithSession(`/api/v1/kitchen/orders/summary?${query}`, { headers: authHeaders(accessToken) }, accessToken),
   ]);
   await Promise.all([ensureOk(ordersResponse), ensureOk(summaryResponse)]);
   const [orders, summary] = await Promise.all([
@@ -109,10 +111,10 @@ export class KitchenActionError extends Error {
 export async function markKitchenOrder(accessToken: string, orderId: string, action: KitchenAction): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/kitchen/orders/${encodeURIComponent(orderId)}/${action}`, {
+    response = await fetchWithSession(`/api/v1/kitchen/orders/${encodeURIComponent(orderId)}/${action}`, {
       method: "PATCH",
       headers: authHeaders(accessToken),
-    });
+    }, accessToken);
   } catch {
     throw new KitchenActionError(0, "");
   }
