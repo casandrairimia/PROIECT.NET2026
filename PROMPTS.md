@@ -1887,3 +1887,7 @@ implementare directa cu codex, fara skill separat. am adaugat salvarea pe cont i
 prompt: pune si la sectiunea "profil si preferinte" preparatele favorite
 
 codex, fara skill separat. am adaugat lista si eliminarea favoritelor in profil, cu stare comuna cu meniul. am grupat formularul si mesajele in aceeasi coloana. build frontend reusit si 40 de teste playwright trecute cu api simulat.
+
+prompt: adauga si o notificare pe email pe care o primeste studentul cand un produs favorit al lui se afla in meniul zilei
+
+codex, fara skill separat. am reutilizat coada de emailuri si preferinta de notificari. verific meniul publicat la fiecare minut de la ora 7 pana la limita de comanda si grupez favoritele in stoc. am testat deduplicarea, preferintele si livrarea simulata. 828 de teste backend trecute si build frontend reusit. mailpit nu era pornit.

@@ -44,6 +44,8 @@ builder.Services.AddScoped<WaitlistNotificationService>();
 builder.Services.AddScoped<JoinWaitlistHandler>();
 builder.Services.AddScoped<LeaveWaitlistHandler>();
 builder.Services.AddHostedService<EmailNotificationDispatcher>();
+builder.Services.AddScoped<FavoriteMenuEmails>();
+builder.Services.AddHostedService<FavoriteMenuWorker>();
 builder.Services.AddOptions<KitchenStockOptions>()
     .BindConfiguration("Kitchen")
     .Validate(options => options.LowStockThreshold > 0, "Kitchen:LowStockThreshold must be positive.")

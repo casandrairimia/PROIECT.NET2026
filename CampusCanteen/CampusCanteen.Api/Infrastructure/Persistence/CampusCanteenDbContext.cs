@@ -15,6 +15,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
     : DbContext(options)
 {
     public DbSet<StudentFavorite> StudentFavorites => Set<StudentFavorite>();
+    public DbSet<FavoriteMenuAlert> FavoriteMenuAlerts => Set<FavoriteMenuAlert>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<DailyMenu> DailyMenus => Set<DailyMenu>();
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
