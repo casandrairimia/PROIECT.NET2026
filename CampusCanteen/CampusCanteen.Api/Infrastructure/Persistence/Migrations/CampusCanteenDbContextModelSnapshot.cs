@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214111352_AddStudentFavorites";
+    public override string LastMigrationId => "20261214121830_AddFavoriteMenuAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -147,6 +147,22 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DailyMenuId");
 
                 b.ToTable("DailyMenuEntries");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.FavoriteMenuAlert", b =>
+            {
+                b.Property<DateOnly>("MenuDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("MenuDate", "StudentId", "MenuItemId");
+
+                b.ToTable("FavoriteMenuAlerts");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>

@@ -304,7 +304,7 @@ export default function ProfilePage({ session, navigation, favorites }: {
                                 }
                                 type="checkbox"
                             />
-                            Vreau notificări despre comenzile mele în aplicație și prin email
+                            Vreau notificări despre comenzi în aplicație și prin email, plus emailuri când favoritele mele apar în meniul zilei
                         </label>
                     </fieldset>
 
