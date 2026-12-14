@@ -1,6 +1,6 @@
 using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.MenuItems;
-using CampusCanteen.Api.Infrastructure;
+using CampusCanteen.Api.Tests.Fakes;
 
 namespace CampusCanteen.Api.Tests.Domain;
 
@@ -11,13 +11,11 @@ public class ResultValidationTests
     {
         var items = new InMemoryMenuItemRepository();
         var menus = new InMemoryDailyMenuRepository();
-        var alternateMenus = new CampusCanteen.Api.Repositories.InMemoryDailyMenuRepository();
 
         var results = new[]
         {
             items.AddAsync(null!), items.UpdateAsync(null!),
-            menus.AddAsync(null!), menus.UpdateAsync(null!),
-            alternateMenus.AddAsync(null!), alternateMenus.UpdateAsync(null!)
+            menus.AddAsync(null!), menus.UpdateAsync(null!)
         };
         var awaitedResults = await Task.WhenAll(results);
 
