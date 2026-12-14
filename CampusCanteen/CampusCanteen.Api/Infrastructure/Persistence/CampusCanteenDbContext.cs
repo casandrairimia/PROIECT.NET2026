@@ -1,5 +1,6 @@
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Favorites;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Domain.StudentProfiles;
@@ -13,6 +14,7 @@ namespace CampusCanteen.Api.Infrastructure.Persistence;
 public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbContext> options, TimeProvider? timeProvider = null)
     : DbContext(options)
 {
+    public DbSet<StudentFavorite> StudentFavorites => Set<StudentFavorite>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<DailyMenu> DailyMenus => Set<DailyMenu>();
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();

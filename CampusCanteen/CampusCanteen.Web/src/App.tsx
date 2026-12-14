@@ -1,3 +1,4 @@
+import { useFavorites } from "./menu/useFavorites";
 import { useCallback, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
@@ -121,6 +122,8 @@ export default function App() {
     setMessage("Sesiunea a expirat. Autentifică-te din nou.");
     setPage("login");
   }, []);
+  const favorites = useFavorites(isKitchenStaff ? "" : accessToken, handleSessionExpired);
+
   function handleSignOut() {
     sessionStorage.removeItem("campusCanteenAccessToken");
     setAccessToken("");
@@ -314,6 +317,7 @@ export default function App() {
       <PageTransition>
       <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
       <MenuPage
+        favorites={favorites}
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
         onReorderHandled={clearReorder}
@@ -332,6 +336,7 @@ export default function App() {
       )}
       {page === "profile" && (
         <ProfilePage
+          favorites={favorites}
           session={session}
           navigation={navigation}
         />
