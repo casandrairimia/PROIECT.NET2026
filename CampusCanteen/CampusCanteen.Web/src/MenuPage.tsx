@@ -1,3 +1,4 @@
+import type { Favorites } from "./menu/useFavorites";
 import { displayDishName } from "./displayDishName";
 import CampusNavigation, {
   type CampusNavigationContext,
@@ -23,6 +24,7 @@ import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
 import "./menu/menu-ordering.css";
 
 interface MenuPageProps {
+  favorites: Favorites;
   accessToken: string;
   reorderOrderId: string | null;
   onReorderHandled: () => void;
@@ -130,12 +132,14 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function MenuPage({
+  favorites,
   accessToken,
   reorderOrderId,
   onReorderHandled,
   navigation,
   onSessionExpired,
 }: MenuPageProps) {
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -615,6 +619,41 @@ export default function MenuPage({
             <p className="catalog-intro">
               Alege ceva pe gustul tau. Noi pregatim, tu te bucuri de pauza.
             </p>
+            {accessToken && (
+              <div className="favorites-section">
+                <button type="button" className="favorites-link"
+                  aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(!favoritesOpen)}>
+                  ♥ Favorite ({favorites.items.length})
+                </button>
+                {favorites.error && (
+                  <p role="alert">{favorites.error} <button type="button" onClick={favorites.retry}>Reîncearcă</button></p>
+                )}
+                {favoritesOpen && (
+                  <div className="favorites-panel">
+                    {favorites.items.length === 0 && !favorites.disabled && (
+                      <p>Apasă pe inima unui preparat pentru a-l salva aici.</p>
+                    )}
+                    {favorites.items.map((item) => (
+                      <div className="favorite-row" key={item.id}>
+                        <button type="button" className="favorite-search"
+                          title="Caută în meniul selectat"
+                          onClick={() => {
+                            setPage(1);
+                            setSearch(item.title);
+                            setQuerySearch(item.title);
+                            setFavoritesOpen(false);
+                          }}>
+                          {displayDishName(item.title)} · Caută în meniu
+                        </button>
+                        <button type="button" className="favorite-remove"
+                          aria-label={`Elimină ${item.title} din favorite`}
+                          disabled={favorites.disabled} onClick={() => favorites.toggle(item)}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="menu-date-row">
               {selectedMenu && <span>{formatMenuDate(selectedMenu.date)}</span>}
               {selectedMenu && (
@@ -805,6 +844,9 @@ export default function MenuPage({
                     <DishCard
                       key={dish.entryId}
                       dish={dish}
+                      favorite={favorites.contains(dish.item.id)}
+                      savingFavorite={favorites.disabled}
+                      onFavorite={accessToken ? () => favorites.toggle(dish.item) : undefined}
                       quantity={
                         cart.find((line) => line.dish.entryId === dish.entryId)
                           ?.quantity ?? 0

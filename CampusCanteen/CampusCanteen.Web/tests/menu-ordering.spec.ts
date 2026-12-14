@@ -72,6 +72,7 @@ function catalogResponse(
 }
 
 async function prepareMenu(page: Page) {
+  let saved = false;
   await page.addInitScript(() =>
     sessionStorage.setItem("campusCanteenAccessToken", "test.student.token"),
   );
@@ -79,6 +80,12 @@ async function prepareMenu(page: Page) {
     (url) => url.pathname.startsWith("/api/"),
     async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path === "/api/v1/student/favorites")
+        return route.fulfill({ json: saved ? [dishes[0]] : [] });
+      if (path === "/api/v1/student/favorites/dish-0") {
+        saved = route.request().method() === "PUT";
+        return route.fulfill({ status: 204 });
+      }
       if (path === "/api/v1/daily-menus")
         return route.fulfill({ json: [menu] });
       if (path === "/api/v2/daily-menus/menu-1/items") {
@@ -667,4 +674,29 @@ test("catalog entry IDs allow placing an order without looking up menu entries",
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },
   ]);
+});
+
+test("favorite dishes survive reload and can be removed", async ({ page }) => {
+  const heart = page.getByRole("button", { name: "Favorit: Supa de legume" });
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /Favorite \(1\)/ }).click();
+  await page.getByRole("button", { name: "Elimină Supa de legume din favorite" }).click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+});
+
+test("profile shares favorites with menu before a profile is created", async ({ page }) => {
+  await page.route("**/api/v1/student/profile", route => route.fulfill({ status: 404 }));
+  const heart = page.getByRole("button", { name: "Favorit: Supa de legume" });
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Profil și preferințe" }).click();
+  const panel = page.getByRole("region", { name: "Preparate favorite (1)" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Elimină Supa de legume din favorite" }).click();
+  await expect(page.getByText(/Apasă pe inima unui preparat din meniu/)).toBeVisible();
+  await page.getByRole("button", { name: "Meniu", exact: true }).click();
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
 });

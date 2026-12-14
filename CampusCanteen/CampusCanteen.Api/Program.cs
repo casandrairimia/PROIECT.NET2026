@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Features.Favorites;
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.Auth;
 using CampusCanteen.Api.Infrastructure.Auth;
@@ -75,6 +76,7 @@ app.MapOrderEndpoints();
 app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
+app.MapFavoriteEndpoints();
 app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
 app.MapJoinWaitlist();

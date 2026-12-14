@@ -1877,3 +1877,13 @@ prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapsh
 rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
+
+## produse favorite pentru studenti
+
+prompt: poti adauga si optiunea de produse favorite in cazul studentului ?
+
+implementare directa cu codex, fara skill separat. am adaugat salvarea pe cont in sqlite, endpointurile pentru favorite si accesul din meniu. prima verificare a aratat ca la reconectare se golea cosul. am separat resetarea favoritelor de starea meniului. am verificat local testele backend, build-ul frontend si scenariile playwright cu api simulat pe desktop si mobil.
+
+prompt: pune si la sectiunea "profil si preferinte" preparatele favorite
+
+codex, fara skill separat. am adaugat lista si eliminarea favoritelor in profil, cu stare comuna cu meniul. am grupat formularul si mesajele in aceeasi coloana. build frontend reusit si 40 de teste playwright trecute cu api simulat.
