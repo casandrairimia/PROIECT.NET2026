@@ -12,3 +12,20 @@ hs_err_pid*.log
 /CampusCanteen/CampusCanteen.Web/.env
 /CampusCanteen/CampusCanteen.Web/.env.local
 /CampusCanteen/CampusCanteen.Api/.env
+# Local databases, backups and generated results
+*.db.*
+*.db-*
+*.sqlite*
+*.sqlite3*
+**/coverage/
+**/coverage-report/
+**/CoverageReport/
+**/test-results/
+**/playwright-report/
+*.trx
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+coverage.opencover.xml
+**/.nuget/
+**/.local/

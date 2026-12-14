@@ -1,5 +1,5 @@
 using CampusCanteen.Api.Domain.DailyMenus;
-using CampusCanteen.Api.Infrastructure;
+using CampusCanteen.Api.Tests.Fakes;
 
 namespace CampusCanteen.Api.Tests.Infrastructure;
 
