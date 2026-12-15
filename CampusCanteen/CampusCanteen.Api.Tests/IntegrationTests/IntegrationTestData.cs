@@ -12,6 +12,7 @@ using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Infrastructure.Persistence.Configurations;
 using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Tests.Infrastructure;
+using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,19 @@ internal sealed record ValidationProblemBody(int Status, Dictionary<string, stri
 
 internal static class IntegrationTestData
 {
+    public static async Task AssertProblemDetailsOrEmptyAsync(HttpResponseMessage response)
+    {
+        if ((int)response.StatusCode >= 400)
+        {
+            response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+            var body = await response.Content.ReadAsStringAsync();
+            body.Should().Contain($"\"status\":{(int)response.StatusCode}");
+            return;
+        }
+
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+    }
+
     public static readonly DateTimeOffset OrderNow = new(2026, 11, 3, 7, 0, 0, TimeSpan.Zero);
     public sealed record OrderSeed(Guid StudentId, Guid MenuId, Guid EntryId, DateTimeOffset Pickup);
 

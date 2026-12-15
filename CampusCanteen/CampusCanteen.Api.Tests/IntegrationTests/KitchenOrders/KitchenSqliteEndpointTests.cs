@@ -80,7 +80,7 @@ public class KitchenSqliteEndpointTests
         using var response = await client.PatchAsync($"{route}/{order.Id}/{action}", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         var stored = await ReadOrderAsync(factory, order.Id);
         stored.Status.Should().Be(expected);
         stored.Version.Should().Be(1);
