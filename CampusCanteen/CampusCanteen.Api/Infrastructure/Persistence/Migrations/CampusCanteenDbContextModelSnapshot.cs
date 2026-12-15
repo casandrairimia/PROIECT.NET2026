@@ -118,6 +118,9 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Date")
+                    .IsUnique();
+
                 b.ToTable("DailyMenus");
             });
 

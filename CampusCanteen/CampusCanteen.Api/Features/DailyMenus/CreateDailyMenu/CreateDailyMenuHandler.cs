@@ -21,6 +21,9 @@ public sealed class CreateDailyMenuHandler(IDailyMenuRepository repository)
         var added = await repository.AddAsync(created.Value, cancellationToken);
         if (added.IsFailure)
         {
+            if (added.Error.Code == "DailyMenu.DateAlreadyExists")
+                return Result<CreateDailyMenuResponse>.Failure(added.Error);
+
             if (added.Error.Type == ErrorType.Conflict)
                 return Result<CreateDailyMenuResponse>.Failure(
                     Error.Conflict("DailyMenu.AlreadyExists", "A daily menu with this ID already exists."));

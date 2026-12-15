@@ -10,8 +10,11 @@ interface DishCardProps {
   quantity: number;
   price: string;
   placingOrder: boolean;
+  waitlistState: "idle" | "pending" | "joined";
+  waitlistMessage: string;
   onDetails: (dish: MenuDish) => void;
   onQuantityChange: (dish: MenuDish, change: 1 | -1) => void;
+  onJoinWaitlist: (dish: MenuDish) => void;
 }
 
 export function DishCard({
@@ -22,8 +25,11 @@ export function DishCard({
   quantity,
   price,
   placingOrder,
+  waitlistState,
+  waitlistMessage,
   onDetails,
   onQuantityChange,
+  onJoinWaitlist,
 }: DishCardProps) {
   return (
     <article className={`dish-card ${quantity > 0 ? "dish-in-cart" : ""}`}>
@@ -71,17 +77,7 @@ export function DishCard({
       </div>
       <div className="dish-purchase">
         <strong>{price}</strong>
-        {quantity === 0 ? (
-          <button
-            aria-label={`Adaugă ${dish.item.title} în comandă`}
-            className="add-dish-button"
-            disabled={placingOrder || dish.availableStock <= 0}
-            onClick={() => onQuantityChange(dish, 1)}
-            type="button"
-          >
-            +
-          </button>
-        ) : (
+        {quantity > 0 ? (
           <div
             aria-label={`${quantity} porții: ${dish.item.title}`}
             className="quantity-control"
@@ -104,6 +100,36 @@ export function DishCard({
               +
             </button>
           </div>
+        ) : dish.availableStock <= 0 ? (
+          <div className="waitlist-control">
+            <button
+              className="waitlist-button"
+              type="button"
+              disabled={placingOrder || waitlistState !== "idle"}
+              onClick={() => onJoinWaitlist(dish)}
+            >
+              {waitlistState === "pending"
+                ? "Se înscrie..."
+                : waitlistState === "joined"
+                  ? "Ești pe listă"
+                  : "Anunță-mă când revine"}
+            </button>
+            {waitlistMessage && (
+              <span className="waitlist-message" role="status">
+                {waitlistMessage}
+              </span>
+            )}
+          </div>
+        ) : (
+          <button
+            aria-label={`Adaugă ${dish.item.title} în comandă`}
+            className="add-dish-button"
+            disabled={placingOrder || dish.availableStock <= 0}
+            onClick={() => onQuantityChange(dish, 1)}
+            type="button"
+          >
+            +
+          </button>
         )}
       </div>
     </article>

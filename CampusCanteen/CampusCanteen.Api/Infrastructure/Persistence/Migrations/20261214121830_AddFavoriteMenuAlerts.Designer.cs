@@ -116,6 +116,9 @@ partial class _20261214121830_AddFavoriteMenuAlerts
 
                 b.HasKey("Id");
 
+                b.HasIndex("Date")
+                    .IsUnique();
+
                 b.ToTable("DailyMenus");
             });
 
