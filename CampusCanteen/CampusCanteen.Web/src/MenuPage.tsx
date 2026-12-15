@@ -185,17 +185,30 @@ export default function MenuPage({
     getMyWaitlist(accessToken, controller.signal)
       .then((entryIds) => {
         if (controller.signal.aborted) return;
-        setWaitlistStates(Object.fromEntries(entryIds.map((entryId) => [
-          entryId,
-          {
-            status: "joined" as const,
-            message: "Alertă activă. Te vom anunța prin e-mail când revine stocul.",
-          },
-        ])));
+        const savedStates = Object.fromEntries(
+          entryIds.map((entryId) => [
+            entryId,
+            {
+              status: "joined" as const,
+              message:
+                "Alertă activă. Te vom anunța prin e-mail când revine stocul.",
+            },
+          ]),
+        );
+        setWaitlistStates((currentStates) => ({
+          ...savedStates,
+          ...currentStates,
+        }));
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.status === 401) onSessionExpired();
+        if (
+          error instanceof ApiError &&
+          error.status === 401 &&
+          sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+        ) {
+          onSessionExpired();
+        }
       });
 
     return () => controller.abort();
