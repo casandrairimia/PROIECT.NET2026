@@ -10,6 +10,20 @@ public sealed class StockWaitlistRepository(CampusCanteenDbContext db) : IStockW
         db.StockWaitlist
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.DailyMenuEntryId == dailyMenuEntryId, cancellationToken);
 
+    public async Task<List<StockWaitlistEntry>> GetAllForStudentAsync(Guid studentId, CancellationToken cancellationToken)
+    {
+        var entries = await db.StockWaitlist
+            .Where(e => e.StudentId == studentId)
+            .ToListAsync(cancellationToken);
+
+        // SQLite cannot sort DateTimeOffset through EF Core; sort after loading this student's entries.
+        return entries
+            .OrderBy(e => e.MenuDate)
+            .ThenBy(e => e.EnrolledAt)
+            .ThenBy(e => e.Id)
+            .ToList();
+    }
+
     public async Task<List<StockWaitlistEntry>> GetAllForEntryAsync(Guid dailyMenuEntryId, CancellationToken cancellationToken)
     {
         var entries = await db.StockWaitlist
