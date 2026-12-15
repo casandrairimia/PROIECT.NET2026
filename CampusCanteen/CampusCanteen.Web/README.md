@@ -25,6 +25,14 @@ npm run dev
 Open the local URL printed by Vite. Run `npm run build` to type-check and create
 a production build.
 
+Run `npm run lint` for ESLint checks and `npm run test:e2e` for the Playwright
+desktop and mobile browser tests. Install the Playwright Chromium browser first
+with `npx playwright install chromium`.
+
+CI requires at least 90% line coverage and 65% branch coverage for the API tests.
+It publishes the Cobertura and HTML coverage reports, and runs frontend lint,
+build and Playwright checks.
+
 The development server proxies `/api` requests to `http://localhost:5045`.
 Override the target in `.env.local` using `CAMPUSCANTEEN_API_TARGET` if needed.
 The menu, item details, stock, order cutoff, and pickup windows are read from
