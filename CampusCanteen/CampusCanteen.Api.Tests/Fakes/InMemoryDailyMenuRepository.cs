@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 
-namespace CampusCanteen.Api.Repositories;
+namespace CampusCanteen.Api.Tests.Fakes;
 
 public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
 {
@@ -32,7 +32,7 @@ public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
     public Task<bool> ExistsOnDateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
         Task.FromResult(_items.Values.Any(menu => menu.Date == date));
 
-    public Task <IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<DailyMenu>>(_items.Values.OrderBy(menu => menu.Date).ToArray());
+    public Task<IReadOnlyList<DailyMenu>> GetAllAsync(CancellationToken cancellationToken = default) =>Task.FromResult<IReadOnlyList<DailyMenu>>(_items.Values.OrderBy(menu => menu.Date).ToArray());
 
     public Task <Result<bool>> UpdateAsync(DailyMenu menu, CancellationToken cancellationToken = default)
     {
@@ -55,9 +55,10 @@ public sealed class InMemoryDailyMenuRepository : IDailyMenuRepository
     {
         lock (_writeLock)
         {
-            return Task.FromResult(_items.TryRemove(id, out _)
-                ? Result<bool>.Success(true)
-                : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found.")));
+            var result = _items.TryRemove(id, out _)
+            ? Result<bool>.Success(true)
+            : Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "DailyMenu not found."));
+            return Task.FromResult(result);
         }
     }
 
