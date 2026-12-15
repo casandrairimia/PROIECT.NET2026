@@ -97,7 +97,15 @@ public sealed class FixedOtpGenerator(string code) : IOtpGenerator
 // Deterministic stand-in for hashing and tokens: the hash and token encode their inputs.
 public sealed class FakeLoginSecurity : IStudentLoginSecurity
 {
+    public int UnknownAccountPasswordChecks { get; private set; }
+
     public bool VerifyPassword(StudentAccount account, string password) => account.PasswordHash == password;
+
+    public bool VerifyUnknownAccountPassword(string password)
+    {
+        UnknownAccountPasswordChecks++;
+        return false;
+    }
 
     public string IssueAccessToken(Guid studentId, UserRole role = UserRole.Student) => $"token:{studentId}:{role}";
 

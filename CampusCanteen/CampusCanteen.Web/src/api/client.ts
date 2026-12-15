@@ -3,6 +3,7 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly responseBody?: unknown,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -82,9 +83,20 @@ async function requestJson<T>(
       message =
         response.status === 401
           ? "Sesiunea a expirat sau datele de autentificare nu sunt valide."
+          : response.status === 429
+            ? "Ai făcut prea multe încercări. Încearcă din nou mai târziu."
           : `Cererea către API a eșuat (${response.status}).`;
     }
-    throw new ApiError(message, response.status, responseBody);
+    const retryAfterHeader = response.headers.get("Retry-After");
+    const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+    throw new ApiError(
+      message,
+      response.status,
+      responseBody,
+      retryAfterSeconds !== undefined && Number.isFinite(retryAfterSeconds)
+        ? retryAfterSeconds
+        : undefined,
+    );
   }
 
   if (response.status === 204) return undefined as T;
