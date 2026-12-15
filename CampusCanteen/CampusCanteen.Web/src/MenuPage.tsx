@@ -536,7 +536,11 @@ export default function MenuPage({
         },
       }));
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+      ) {
         onSessionExpired();
       }
 
@@ -636,9 +640,14 @@ export default function MenuPage({
       setReloadKey((key) => key + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
-        setCartOpen(false);
-        onSessionExpired();
+        if (
+          sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+        ) {
+          setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
+          setCartOpen(false);
+          onSessionExpired();
+        }
+        return;
       } else if (error instanceof ApiError && error.status === 409) {
         if (isAllergenWarning(error.responseBody)) {
           setAllergenWarning({
