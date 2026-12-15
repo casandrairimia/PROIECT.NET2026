@@ -10,6 +10,7 @@ export class ApiError extends Error {
 }
 
 export const SESSION_EXPIRED_EVENT = "campusCanteen:session-expired";
+const ACCESS_TOKEN_STORAGE_KEY = "campusCanteenAccessToken";
 
 export async function fetchWithSession(
   input: RequestInfo | URL,
@@ -17,7 +18,11 @@ export async function fetchWithSession(
   accessToken: string,
 ): Promise<Response> {
   const response = await fetch(input, init);
-  if (response.status === 401 && accessToken) {
+  if (
+    response.status === 401 &&
+    accessToken &&
+    sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) === accessToken
+  ) {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
   return response;
