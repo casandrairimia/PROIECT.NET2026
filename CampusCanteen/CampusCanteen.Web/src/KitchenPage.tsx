@@ -197,7 +197,8 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
     };
   }, [selectedStart]);
 
-  const orders = data?.orders.orders ?? [];
+  const orderData = data?.orders.orders;
+  const orders = useMemo(() => orderData ?? [], [orderData]);
   const activeOrders = useMemo(() => orders.filter((order) => statusKey(order.status) === "placed"), [orders]);
   const activePortions = activeOrders.reduce((total, order) => total + order.lines.reduce((sum, line) => sum + line.quantity, 0), 0);
   const pickedUpCount = orders.filter((order) => statusKey(order.status) === "picked-up").length;

@@ -1877,3 +1877,26 @@ prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapsh
 rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
+
+## 2026-12-15 - CI si calitate cod frontend
+
+- Prompt: "rezolva CI si calitatea codului: configureaza pragul de coverage, raportul ca artefact CI, testele Playwright si lint pentru frontend. CI-ul trebuie sa esueze cand o verificare nu trece."
+- Skill folosit: implementare directa; proiectul nu contine un skill dedicat CI sau configurarii frontendului.
+- Fisiere schimbate: `.github/workflows/ci.yml`, `CampusCanteen/CampusCanteen.Web/package.json`, `package-lock.json`, `eslint.config.js`, `playwright.config.ts`, `README.md`, `src/KitchenPage.tsx` si `tests/menu-ordering.spec.ts`.
+- Schimbari: backendul colecteaza Cobertura, impune minim 90% line coverage si 65% branch coverage, genereaza raport HTML pe Ubuntu si publica Cobertura/HTML ca artefacte. Frontendul are ESLint cu maxim zero warning-uri, build-ul si Playwright pe Chromium pentru desktop si mobile, un reporter HTML in CI si doua workers pentru stabilitate. Playwright are raport ca artefact. CI-ul are pasi separati, iar GitHub marcheaza jobul ca esuat cand testele, build-ul, lint-ul, coverage-ul sau Playwright-ul esueaza. A fost corectat testul sold-out pentru noul comportament cu butonul waitlist.
+- Verificari rulate local: backend 829/829 trecute; coverage final 90.65% linii si 65.12% ramuri, peste pragurile configurate. `npm run lint` trece cu zero avertismente; `npm run build` trece; Playwright 36/36 trece pe desktop si mobile; `git diff --check` trece.
+- Fara commit, push, pull request sau modificari ale configurarii de secret.
+
+## 2026-12-15 - Imbunatatiri ale workflow-ului CI
+
+- Prompt: "il pot face si mai bun ci ul ?" urmat de "cum crezi ca e mai bn".
+- Implementare directa: am adaugat anularea automata a rularilor CI inlocuite pe acelasi ref,
+  timeout-uri pentru joburile backend si frontend, cache NuGet si Playwright si rezultate TRX
+  alaturi de raportul de coverage. Pragurile de coverage sunt aplicate o singura data pe
+  runner-ul Ubuntu x64, iar celelalte variante continuam sa ruleze build-ul si testele.
+  Artefactele contin rezultate TRX, rapoarte Cobertura/HTML si fisierele Playwright de eroare.
+- Nu s-au modificat pragurile, testele sau contractele aplicatiei. N-au fost facute commit,
+  push sau pull request.
+- Verificare: `git diff --check` trece. Sintaxa workflow-ului nu poate fi executata integral
+  local fara GitHub Actions; modificarile au fost inspectate in YAML si pastele testate local
+  anterior raman valabile.

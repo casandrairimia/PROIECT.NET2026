@@ -5,8 +5,13 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -17,6 +22,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-${{ hashFiles('global.json', '**/*.csproj') }}
       - run: dotnet --info
       - name: Install OpenMP for ML.NET on Ubuntu x64
         if: matrix.os == 'ubuntu-24.04'
@@ -25,9 +35,47 @@ jobs:
           sudo apt-get install -y --no-install-recommends libomp-18-dev
       - run: dotnet restore CampusCanteen/CampusCanteen.sln
       - run: dotnet build CampusCanteen/CampusCanteen.sln -c Release --no-restore
-      - run: dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build
+      - name: Run tests with coverage
+        run: dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=backend.trx" --results-directory CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage
+      - name: Enforce coverage thresholds
+        if: matrix.os == 'ubuntu-24.04'
+        shell: pwsh
+        run: |
+          $reports = @(Get-ChildItem "CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage" -Filter "coverage.cobertura.xml" -Recurse)
+          if ($reports.Count -ne 1) {
+            throw "Expected one Cobertura report; found $($reports.Count)."
+          }
+
+          [xml]$coverage = Get-Content $reports[0].FullName
+          $lineCoverage = [double]$coverage.coverage.'line-rate' * 100
+          $branchCoverage = [double]$coverage.coverage.'branch-rate' * 100
+          Write-Host ("Line coverage: {0:N2}% (minimum 90%)" -f $lineCoverage)
+          Write-Host ("Branch coverage: {0:N2}% (minimum 65%)" -f $branchCoverage)
+
+          if ($lineCoverage -lt 90) {
+            throw "Line coverage is below the required 90%."
+          }
+          if ($branchCoverage -lt 65) {
+            throw "Branch coverage is below the required 65%."
+          }
+      - name: Generate coverage report
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator "-reports:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage/**/coverage.cobertura.xml" "-targetdir:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage-report" "-reporttypes:Html;Cobertura"
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-coverage-${{ matrix.os }}
+          path: |
+            CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage/**/*.xml
+            CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage/**/*.trx
+            CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage-report/**
+          if-no-files-found: error
 
   frontend:
+    timeout-minutes: 20
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -40,4 +88,23 @@ jobs:
           cache: npm
           cache-dependency-path: CampusCanteen/CampusCanteen.Web/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('CampusCanteen/CampusCanteen.Web/package-lock.json') }}
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report
+          path: |
+            CampusCanteen/CampusCanteen.Web/playwright-report/
+            CampusCanteen/CampusCanteen.Web/test-results/
+          if-no-files-found: warn

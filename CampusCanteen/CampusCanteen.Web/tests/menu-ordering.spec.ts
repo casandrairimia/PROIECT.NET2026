@@ -179,12 +179,11 @@ test("details expose ingredients, escape restores focus, broken images have a fa
 test("sold out dishes cannot be ordered and quantities stop at available stock", async ({
   page,
 }) => {
+  const soldOutCard = page.locator(".dish-card").nth(2);
+  await expect(soldOutCard).toContainText("Stoc epuizat");
   await expect(
-    page
-      .locator(".dish-card")
-      .nth(2)
-      .getByRole("button", { name: /Adaugă Preparat/ }),
-  ).toBeDisabled();
+    soldOutCard.getByRole("button", { name: "Anunță-mă când revine" }),
+  ).toBeEnabled();
   const card = page.locator(".dish-card").first();
   await card.getByRole("button", { name: /Adaugă Supa/ }).click();
   const increment = card.getByRole("button", { name: /Adaugă o porție/ });
