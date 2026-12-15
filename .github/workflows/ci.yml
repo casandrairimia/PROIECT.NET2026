@@ -37,16 +37,23 @@ jobs:
       - run: dotnet build CampusCanteen/CampusCanteen.sln -c Release --no-restore
       - name: Run tests with coverage
         run: dotnet test CampusCanteen/CampusCanteen.Api.Tests -c Release --no-build --collect:"XPlat Code Coverage" --logger "trx;LogFileName=backend.trx" --results-directory CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage
+        env:
+          VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: ${{ matrix.os == 'ubuntu-24.04-arm' && '1' || '' }}
       - name: Enforce coverage thresholds
         if: matrix.os == 'ubuntu-24.04'
         shell: pwsh
         run: |
-          $reports = @(Get-ChildItem "CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage" -Filter "coverage.cobertura.xml" -Recurse)
-          if ($reports.Count -ne 1) {
-            throw "Expected one Cobertura report; found $($reports.Count)."
+          $reports = @(Get-ChildItem "CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage" -Filter "coverage.cobertura.xml" -Recurse | Where-Object { $_.Directory.Name -match '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' })
+          if ($reports.Count -lt 1) {
+            throw "No Cobertura report was generated."
           }
 
-          [xml]$coverage = Get-Content $reports[0].FullName
+          if ($reports.Count -ne 1) {
+            throw "Expected one primary Cobertura report; found $($reports.Count)."
+          }
+
+          $report = $reports[0]
+          [xml]$coverage = Get-Content $report.FullName
           $lineCoverage = [double]$coverage.coverage.'line-rate' * 100
           $branchCoverage = [double]$coverage.coverage.'branch-rate' * 100
           Write-Host ("Line coverage: {0:N2}% (minimum 90%)" -f $lineCoverage)
@@ -62,7 +69,9 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
-          reportgenerator "-reports:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage/**/coverage.cobertura.xml" "-targetdir:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage-report" "-reporttypes:Html;Cobertura"
+          $report=$(find CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage -mindepth 2 -maxdepth 2 -name coverage.cobertura.xml -type f | head -n1)
+          if [ -z "$report" ]; then echo "No Cobertura report was generated."; exit 1; fi
+          reportgenerator "-reports:$report" "-targetdir:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage-report" "-reporttypes:Html;Cobertura"
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v6
