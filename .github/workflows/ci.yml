@@ -69,7 +69,7 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool
-          $report=$(find CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage -mindepth 2 -maxdepth 2 -name coverage.cobertura.xml -type f | head -n1)
+          report=$(find CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage -mindepth 2 -maxdepth 2 -name coverage.cobertura.xml -type f | head -n1)
           if [ -z "$report" ]; then echo "No Cobertura report was generated."; exit 1; fi
           reportgenerator "-reports:$report" "-targetdir:CampusCanteen/CampusCanteen.Api.Tests/TestResults/coverage-report" "-reporttypes:Html;Cobertura"
       - name: Upload coverage report
