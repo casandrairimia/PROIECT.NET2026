@@ -4,6 +4,7 @@ public interface IMenuCatalogRepository
 {
     Task<MenuCatalogPage?> GetDailyMenuItemsAsync(
         Guid dailyMenuId,
+        bool includeDrafts,
         string? search,
         bool availableOnly,
         IReadOnlyList<string> excludedAllergens,

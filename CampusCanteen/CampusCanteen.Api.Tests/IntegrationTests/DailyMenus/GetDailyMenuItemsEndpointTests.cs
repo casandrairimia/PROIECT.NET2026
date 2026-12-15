@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenuItems;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Tests.Infrastructure;
+using CampusCanteen.Api.Tests.IntegrationTests;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Xunit.Abstractions;
@@ -100,6 +102,34 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Given_DraftMenu_When_GettingCatalog_Then_OnlyAdminCanReadIt()
+    {
+        using var factory = new SqliteWebApplicationFactory();
+        var item = await CreateItemAsync(factory, "Draft dish", ["Rice"], [], 6m);
+        var draft = DailyMenu.Create(new DateOnly(2026, 12, 1), new TimeOnly(10, 0)).Value;
+        draft.AddEntry(DailyMenuEntry.Create(item.Id, 5).Value);
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.DailyMenus.Add(draft);
+        await db.SaveChangesAsync();
+
+        using var anonymousClient = factory.CreateClient();
+        using var studentClient = factory.CreateClient();
+        using var adminClient = factory.CreateClient();
+        IntegrationTestData.AuthenticateAs(factory, studentClient, UserRole.Student);
+        IntegrationTestData.AuthenticateAs(factory, adminClient, UserRole.CanteenAdmin);
+
+        using var anonymousResponse = await anonymousClient.GetAsync($"/api/v2/daily-menus/{draft.Id}/items");
+        using var studentResponse = await studentClient.GetAsync($"/api/v2/daily-menus/{draft.Id}/items");
+        using var adminResponse = await adminClient.GetAsync($"/api/v2/daily-menus/{draft.Id}/items");
+
+        anonymousResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        studentResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        adminResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await adminResponse.Content.ReadFromJsonAsync<GetDailyMenuItemsResponse>();
+        body!.Items.Should().ContainSingle(entry => entry.Id == item.Id);
+    }
+
+    [Fact]
     public async Task Given_RomanianDiacritics_When_SearchingAndFiltering_Then_MatchesWithoutDiacritics()
     {
         using var factory = new SqliteWebApplicationFactory();
@@ -154,6 +184,7 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         var menu = DailyMenu.Create(new DateOnly(2026, 12, 1), new TimeOnly(10, 0)).Value;
         foreach (var dish in dishes)
             menu.AddEntry(DailyMenuEntry.Create(dish.Id, 10).Value);
+        menu.Publish();
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
         db.MenuItems.AddRange(dishes);
         db.DailyMenus.Add(menu);
@@ -204,6 +235,8 @@ public sealed class GetDailyMenuItemsEndpointTests(ITestOutputHelper output)
         var menu = DailyMenu.Create(new DateOnly(2026, 12, 1), new TimeOnly(10, 0)).Value;
         foreach (var (item, stock) in items)
             menu.AddEntry(DailyMenuEntry.Create(item.Id, stock).Value);
+        if (menu.Entries.Count > 0)
+            menu.Publish();
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
         db.DailyMenus.Add(menu);
         await db.SaveChangesAsync();

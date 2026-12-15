@@ -24,6 +24,7 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
 
     public async Task<MenuCatalogPage?> GetDailyMenuItemsAsync(
         Guid dailyMenuId,
+        bool includeDrafts,
         string? search,
         bool availableOnly,
         IReadOnlyList<string> excludedAllergens,
@@ -31,7 +32,8 @@ public sealed class EfMenuCatalogRepository(CampusCanteenDbContext db) : IMenuCa
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        if (!await db.DailyMenus.AsNoTracking().AnyAsync(menu => menu.Id == dailyMenuId, cancellationToken))
+        if (!await db.DailyMenus.AsNoTracking()
+                .AnyAsync(menu => menu.Id == dailyMenuId && (includeDrafts || menu.IsPublished), cancellationToken))
             return null;
 
         var parameters = CreateParameters(dailyMenuId, search, availableOnly, excludedAllergens);

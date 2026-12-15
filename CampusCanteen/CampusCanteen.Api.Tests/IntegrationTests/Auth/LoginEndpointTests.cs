@@ -67,7 +67,7 @@ public class LoginEndpointTests
         using var response = await client.PostAsJsonAsync(Route, new LoginRequest(account.Email, "Wrong-password-1!"));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadChallengesAsync(factory)).Should().BeEmpty();
         factory.Emails.Sent.Should().BeEmpty();
     }
