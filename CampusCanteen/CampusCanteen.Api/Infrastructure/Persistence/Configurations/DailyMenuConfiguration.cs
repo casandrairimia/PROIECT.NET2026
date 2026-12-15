@@ -16,6 +16,7 @@ public sealed class DailyMenuConfiguration : IEntityTypeConfiguration<DailyMenu>
         builder.Property(menu => menu.Id).ValueGeneratedNever();
 
         builder.Property(menu => menu.Date).IsRequired();
+        builder.HasIndex(menu => menu.Date).IsUnique();
         builder.Property(menu => menu.OrderCutoff).IsRequired();
         builder.Property(menu => menu.IsPublished).IsRequired();
 
