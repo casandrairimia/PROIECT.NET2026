@@ -1,3 +1,5 @@
+import { fetchWithSession } from "./client";
+
 export interface DailyDemandItem {
   date: string;
   menuItemId: string;
@@ -16,9 +18,9 @@ export interface DailyReport {
 
 export async function getDailyReport(accessToken: string, date: string): Promise<DailyReport> {
   const query = new URLSearchParams({ from: date, to: date, source: "real" });
-  const response = await fetch(`/api/v1/reports/daily?${query}`, {
+  const response = await fetchWithSession(`/api/v1/reports/daily?${query}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  }, accessToken);
   if (!response.ok) {
     const text = await response.text();
     let message = text;

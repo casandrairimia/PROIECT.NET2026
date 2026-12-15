@@ -80,6 +80,8 @@ async function prepareMenu(page: Page) {
     (url) => url.pathname.startsWith("/api/"),
     async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path === "/api/v1/waitlist/mine")
+        return route.fulfill({ json: { dailyMenuEntryIds: [] } });
       if (path === "/api/v1/student/favorites")
         return route.fulfill({ json: saved ? [dishes[0]] : [] });
       if (path === "/api/v1/student/favorites/dish-0") {
@@ -186,12 +188,9 @@ test("details expose ingredients, escape restores focus, broken images have a fa
 test("sold out dishes cannot be ordered and quantities stop at available stock", async ({
   page,
 }) => {
-  await expect(
-    page
-      .locator(".dish-card")
-      .nth(2)
-      .getByRole("button", { name: /Adaugă Preparat/ }),
-  ).toBeDisabled();
+  const soldOut = page.locator(".dish-card").nth(2);
+  await expect(soldOut.getByRole("button", { name: /Anunță-mă când revine/ })).toBeVisible();
+  await expect(soldOut.getByRole("button", { name: /Adaugă Preparat/ })).toHaveCount(0);
   const card = page.locator(".dish-card").first();
   await card.getByRole("button", { name: /Adaugă Supa/ }).click();
   const increment = card.getByRole("button", { name: /Adaugă o porție/ });

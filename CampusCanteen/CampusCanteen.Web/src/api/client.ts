@@ -9,6 +9,25 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED_EVENT = "campusCanteen:session-expired";
+const ACCESS_TOKEN_STORAGE_KEY = "campusCanteenAccessToken";
+
+export async function fetchWithSession(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  accessToken: string,
+): Promise<Response> {
+  const response = await fetch(input, init);
+  if (
+    response.status === 401 &&
+    accessToken &&
+    sessionStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) === accessToken
+  ) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+  return response;
+}
+
 export async function requestJson<T>(
   path: string,
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
@@ -23,11 +42,17 @@ export async function requestJson<T>(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const response = await fetch(path, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  const response = accessToken
+    ? await fetchWithSession(path, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      }, accessToken)
+    : await fetch(path, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
 
   if (!response.ok) {
     const responseText = await response.text();
