@@ -79,6 +79,7 @@ app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
 app.MapJoinWaitlist();
 app.MapLeaveWaitlist();
+app.MapGetMyWaitlist();
 
 var summaries = new[]
 {

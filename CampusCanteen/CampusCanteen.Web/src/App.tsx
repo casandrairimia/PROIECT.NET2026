@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
@@ -10,7 +10,7 @@ import CampusNavigation, {
   type CampusNavigationContext,
   type MainNavigationPage,
 } from "./CampusNavigation";
-import { ApiError } from "./api/client";
+import { ApiError, SESSION_EXPIRED_EVENT } from "./api/client";
 import { ActionButton, FeedbackMessage, FormField, PageTransition } from "./components/Ui";
 import {
   forgotPassword,
@@ -51,6 +51,20 @@ function tokenHasKitchenStaffRole(token: string): boolean {
     return payload.role === "KitchenStaff";
   } catch {
     return false;
+  }
+}
+
+function getTokenExpiration(token: string): number | null {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return null;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(
+      window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")),
+    ) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
   }
 }
 
@@ -115,12 +129,46 @@ export default function App() {
 
   const clearReorder = useCallback(() => setReorderOrderId(null), []);
   const handleSessionExpired = useCallback(() => {
+    if (!sessionStorage.getItem("campusCanteenAccessToken")) return;
     sessionStorage.removeItem("campusCanteenAccessToken");
     setAccessToken("");
     setSession(null);
     setMessage("Sesiunea a expirat. Autentifică-te din nou.");
     setPage("login");
   }, []);
+
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [handleSessionExpired]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const expiresAt = getTokenExpiration(accessToken);
+    if (expiresAt === null) return;
+
+    let timerId: number | undefined;
+    const checkExpiration = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) {
+        handleSessionExpired();
+        return;
+      }
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      timerId = window.setTimeout(checkExpiration, Math.min(remaining, 2_147_000_000));
+    };
+    const checkWhenVisible = () => {
+      if (document.visibilityState === "visible") checkExpiration();
+    };
+
+    checkExpiration();
+    document.addEventListener("visibilitychange", checkWhenVisible);
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", checkWhenVisible);
+    };
+  }, [accessToken, handleSessionExpired]);
+
   function handleSignOut() {
     sessionStorage.removeItem("campusCanteenAccessToken");
     setAccessToken("");
