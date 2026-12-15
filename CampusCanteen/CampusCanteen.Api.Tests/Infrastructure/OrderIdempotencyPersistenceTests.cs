@@ -68,7 +68,11 @@ public sealed class OrderIdempotencyPersistenceTests : IDisposable
     public async Task Given_DuplicateKeyInsert_When_SavingSecondOrder_Then_ReturnsConflictAndKeepsFirstOrder()
     {
         var first = await SeedAsync();
-        var second = await SeedAsync(Pickup.AddMinutes(30));
+        var secondPickup = Pickup.AddMinutes(30);
+        await using (var setup = _database.CreateContext())
+            (await new EfPickupWindowRepository(setup).AddAsync(
+                PickupWindow.Create(secondPickup, secondPickup.AddMinutes(15), 5).Value)).IsSuccess.Should().BeTrue();
+        var second = first with { PickupStartsAt = secondPickup };
         await using var firstDb = _database.CreateContext();
         await using var secondDb = _database.CreateContext();
         var firstState = await LoadAndReserveAsync(firstDb, first);
@@ -85,7 +89,7 @@ public sealed class OrderIdempotencyPersistenceTests : IDisposable
         await using var read = _database.CreateContext();
         (await read.Orders.SingleAsync()).Id.Should().Be(firstState.Order.Id);
         (await read.OrderIdempotencyKeys.SingleAsync()).OrderId.Should().Be(firstState.Order.Id);
-        (await read.Set<DailyMenuEntry>().SingleAsync(e => e.Id == second.EntryId)).AvailableStock.Should().Be(5);
+        (await read.Set<DailyMenuEntry>().SingleAsync(e => e.Id == second.EntryId)).AvailableStock.Should().Be(4);
         (await read.PickupWindows.SingleAsync(w => w.StartsAt == second.PickupStartsAt)).BookedCount.Should().Be(0);
     }
 
