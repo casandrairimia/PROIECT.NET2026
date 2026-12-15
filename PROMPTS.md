@@ -1878,6 +1878,17 @@ rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fa
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
 
+
+## igiena repository - 14 decembrie 2026
+
+prompt: "backupul bazei de date: elimina backupul din repository si din istoricul git, adauga fisierele db in .gitignore si schimba parolele daca erau reale. repository in-memory: muta implementarea din proiectul api in proiectul de teste si actualizeaza configurarea testelor. igiena repository: scoate rapoartele vechi de coverage si rezultatele generate din git; adauga o licenta. fa un branch separat si implementeaza local, fara commit sau push pe github."
+
+implementare directa, fara skill: branch chore/repository-cleanup pornit din origin/main d52a503. doua repository-uri in-memory mutate in api.tests/fakes cu namespace de teste; duplicatul daily-menu eliminat si testele adaptate. eliminate patru fisiere db/backup si 49 rapoarte/asseturi coverage urmarite. reguli ignore extinse; licenta mit propusa pentru sursa.
+
+istoricul tuturor celor 67 de referinte a fost filtrat cu git-filter-repo intr-un mirror local separat, documentat in docs/repository-cleanup.md. istoricul clonei de lucru si cel de pe github raman neschimbate; mirror-ul nu include modificarile necomise. backupul continea sase conturi cu hashuri de parole; valorile nu au fost afisate si nu au fost schimbate conturi sau credentiale externe. confirmarea conturilor reale si resetarea de catre proprietari raman necesare.
+
+verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net11.0. zero cai db/coverage/rezultate in obiectele accesibile prin toate referintele mirror-ului. git check-ignore --no-index verifica bazele, backupurile, sidecarurile si rezultatele generate. git diff --check fara erori. fara commit sau push.
+
 ## produse favorite pentru studenti
 
 prompt: poti adauga si optiunea de produse favorite in cazul studentului ?
