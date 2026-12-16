@@ -1916,3 +1916,12 @@ verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net1
 - Skill: `cqrs`. Fisierele skill nu au fost modificate.
 - Generat: `GetOrderLineResponse` are in plus `MenuItemId`, optional; `GetMenuItemNamesAsync` a devenit `GetOrderedMenuItemsAsync` si intoarce ID-ul si titlul, din aceeasi interogare. Adaptate fake-ul si decoratorul din teste; doua teste de integrare verifica si ID-ul.
 - Verificari rulate de Claude: suita backend 829/829. Frontendul nu a fost modificat. Fara migrare, commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: teste backend
+
+- Prompt: „testele”.
+- Skill-uri urmate: `unit-testing` si `integration-testing`. Fisierele skill nu au fost modificate.
+- Generat: teste unitare pentru `MenuItemReview` si cele trei handlere, cu `FakeMenuItemReviewRepository`; teste de integrare pentru cele trei endpointuri, inclusiv cinci cereri simultane; un test de repository in care doar indexul unic respinge duplicatul. Helpere noi in `IntegrationTestData`. Codul de productie nu a fost modificat.
+- Verificari rulate de Claude: 59 de teste noi; suita completa de doua ori, 888/888; testul cu cereri simultane repetat de 10 ori, trecut de fiecare data; acoperire 100% linii si ramuri pentru domeniul si handlerele de review, masurata doar din testele unitare (Coverlet, XPlat Code Coverage, fara excluderi).
+- Raportul de acoperire a fost generat in afara proiectului, doar in format Cobertura, fara raport HTML. Fara commit sau push.
