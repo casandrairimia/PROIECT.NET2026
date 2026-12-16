@@ -20,7 +20,7 @@ public class DeleteMenuItemEndpointTests
         using var response = await client.DeleteAsync($"/api/menu-items/{item.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
     }
 

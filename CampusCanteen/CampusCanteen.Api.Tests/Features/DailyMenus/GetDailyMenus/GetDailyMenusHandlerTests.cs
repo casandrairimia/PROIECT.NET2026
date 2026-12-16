@@ -29,7 +29,7 @@ public class GetDailyMenusHandlerTests
         var repository = new FakeDailyMenuRepository(later, earlier);
         var handler = new GetDailyMenusHandler(repository);
 
-        var result = await handler.HandleAsync(new GetDailyMenusQuery());
+        var result = await handler.HandleAsync(new GetDailyMenusQuery(IncludeDrafts: true));
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Items.Select(menu => menu.Id).Should().Equal(earlier.Id, later.Id);
