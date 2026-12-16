@@ -12,7 +12,8 @@ public record GetOrderResponse (
     DateTimeOffset PlacedAt,
     string Status,
     decimal TotalPrice,
-    IEnumerable<GetOrderLineResponse> Lines
+    IEnumerable<GetOrderLineResponse> Lines,
+    string? PickupCode = null
     );
 public sealed record GetOrderLineResponse(
     Guid DailyMenuEntryId,

@@ -1,4 +1,5 @@
 using CampusCanteen.Api.Domain.Common;
+using System.Security.Cryptography;
 
 namespace CampusCanteen.Api.Domain.Orders;
 
@@ -16,6 +17,7 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public decimal TotalPrice { get; private set; }
     public long Version { get; private set; }
+    public string? PickupCode { get; private set; }
     public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();
 
     // EF Core materializes the persisted order and its relationships.
@@ -104,6 +106,7 @@ public sealed class Order
         CancellationDeadline = cancellationDeadline;
         TotalPrice = total;
         Status = OrderStatus.Placed;
+        PickupCode = RandomNumberGenerator.GetInt32(0, 1_000_000_000).ToString("D9");
     }
 
     public Result<bool> Cancel(TimeProvider timeProvider)
@@ -117,6 +120,7 @@ public sealed class Order
             return Result<bool>.Failure(Error.Conflict("Order.CancellationClosed", "Orders can only be cancelled before 10:00 on the menu date."));
 
         Status = OrderStatus.Cancelled;
+        PickupCode = null;
         Version++;
         return Result<bool>.Success(true);
     }
@@ -138,6 +142,7 @@ public sealed class Order
         if (placed.IsFailure)
             return placed;
         Status = OrderStatus.PickedUp;
+        PickupCode = null;
         Version++;
         return Result<bool>.Success(true);
     }
@@ -153,6 +158,7 @@ public sealed class Order
             return Result<bool>.Failure(Error.Conflict("Order.PickupNotEnded", "An order can be marked as no-show only after its pickup window ends."));
 
         Status = OrderStatus.NoShow;
+        PickupCode = null;
         Version++;
         return Result<bool>.Success(true);
     }
