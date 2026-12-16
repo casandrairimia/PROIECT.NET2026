@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.MenuItems;
 
-namespace CampusCanteen.Api.Infrastructure;
+namespace CampusCanteen.Api.Tests.Fakes;
 
 public sealed class InMemoryMenuItemRepository : IMenuItemRepository
 {

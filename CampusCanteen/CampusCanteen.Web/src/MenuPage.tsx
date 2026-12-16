@@ -1,3 +1,4 @@
+import type { Favorites } from "./menu/useFavorites";
 import { displayDishName } from "./displayDishName";
 import CampusNavigation, {
   type CampusNavigationContext,
@@ -14,8 +15,9 @@ import {
   type MenuDish,
   type PickupWindow,
 } from "./api/menu";
-import { ApiError } from "./api/client";
+import { ApiError, fetchWithSession } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
+import { getMyWaitlist, joinWaitlist } from "./api/waitlist";
 import { normalizeSearch } from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
@@ -23,6 +25,7 @@ import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
 import "./menu/menu-ordering.css";
 
 interface MenuPageProps {
+  favorites: Favorites;
   accessToken: string;
   reorderOrderId: string | null;
   onReorderHandled: () => void;
@@ -130,12 +133,14 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function MenuPage({
+  favorites,
   accessToken,
   reorderOrderId,
   onReorderHandled,
   navigation,
   onSessionExpired,
 }: MenuPageProps) {
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [menus, setMenus] = useState<DailyMenu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState("");
   const [dishes, setDishes] = useState<MenuDish[]>([]);
@@ -169,6 +174,49 @@ export default function MenuPage({
   const [detailsDish, setDetailsDish] = useState<MenuDish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartFeedback, setCartFeedback] = useState("");
+  const [waitlistStates, setWaitlistStates] = useState<
+    Record<string, { status: "idle" | "pending" | "joined"; message: string }>
+  >({});
+
+  useEffect(() => {
+    if (!accessToken) {
+      setWaitlistStates({});
+      return;
+    }
+
+    const controller = new AbortController();
+    setWaitlistStates({});
+    getMyWaitlist(accessToken, controller.signal)
+      .then((entryIds) => {
+        if (controller.signal.aborted) return;
+        const savedStates = Object.fromEntries(
+          entryIds.map((entryId) => [
+            entryId,
+            {
+              status: "joined" as const,
+              message:
+                "Alertă activă. Te vom anunța prin e-mail când revine stocul.",
+            },
+          ]),
+        );
+        setWaitlistStates((currentStates) => ({
+          ...savedStates,
+          ...currentStates,
+        }));
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (
+          error instanceof ApiError &&
+          error.status === 401 &&
+          sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+        ) {
+          onSessionExpired();
+        }
+      });
+
+    return () => controller.abort();
+  }, [accessToken, onSessionExpired]);
 
   const allergens = [
     ...new Set([...knownAllergens, ...excludedAllergens]),
@@ -365,7 +413,7 @@ export default function MenuPage({
       );
 
       try {
-        const response = await fetch(
+        const response = await fetchWithSession(
           `/api/v1/orders/${encodeURIComponent(orderId)}/reorder-preview`,
           {
             method: "POST",
@@ -376,6 +424,7 @@ export default function MenuPage({
             body: JSON.stringify({ dailyMenuId: currentMenu.id }),
             signal: controller.signal,
           },
+          accessToken,
         );
 
         if (!response.ok) throw await readApiError(response);
@@ -472,6 +521,56 @@ export default function MenuPage({
     });
   }
 
+  async function handleJoinWaitlist(dish: MenuDish) {
+    const current = waitlistStates[dish.entryId];
+    if (current?.status === "pending" || current?.status === "joined") return;
+
+    setWaitlistStates((states) => ({
+      ...states,
+      [dish.entryId]: { status: "pending", message: "" },
+    }));
+
+    try {
+      await joinWaitlist(accessToken, dish.entryId);
+      setWaitlistStates((states) => ({
+        ...states,
+        [dish.entryId]: {
+          status: "joined",
+          message: "Te-am înscris. Vei primi un e-mail când revine stocul.",
+        },
+      }));
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+      ) {
+        onSessionExpired();
+      }
+
+      const alreadyEnrolled =
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.message.toLowerCase().includes("already enrolled");
+
+      setWaitlistStates((states) => ({
+        ...states,
+        [dish.entryId]: alreadyEnrolled
+          ? {
+              status: "joined",
+              message: "Ești deja înscris pe lista de așteptare.",
+            }
+          : {
+              status: "idle",
+              message:
+                error instanceof ApiError && error.status === 409
+                  ? "Stocul s-a actualizat. Reîncarcă meniul și încearcă din nou."
+                  : getErrorMessage(error),
+            },
+      }));
+    }
+  }
+
   async function handlePlaceOrder(
     allergenConfirmation?: string,
     expectedFingerprint?: string,
@@ -545,9 +644,14 @@ export default function MenuPage({
       setReloadKey((key) => key + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
-        setCartOpen(false);
-        onSessionExpired();
+        if (
+          sessionStorage.getItem("campusCanteenAccessToken") === accessToken
+        ) {
+          setOrderMessage("Sesiunea a expirat. Autentifică-te din nou.");
+          setCartOpen(false);
+          onSessionExpired();
+        }
+        return;
       } else if (error instanceof ApiError && error.status === 409) {
         if (isAllergenWarning(error.responseBody)) {
           setAllergenWarning({
@@ -615,6 +719,41 @@ export default function MenuPage({
             <p className="catalog-intro">
               Alege ceva pe gustul tau. Noi pregatim, tu te bucuri de pauza.
             </p>
+            {accessToken && (
+              <div className="favorites-section">
+                <button type="button" className="favorites-link"
+                  aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(!favoritesOpen)}>
+                  ♥ Favorite ({favorites.items.length})
+                </button>
+                {favorites.error && (
+                  <p role="alert">{favorites.error} <button type="button" onClick={favorites.retry}>Reîncearcă</button></p>
+                )}
+                {favoritesOpen && (
+                  <div className="favorites-panel">
+                    {favorites.items.length === 0 && !favorites.disabled && (
+                      <p>Apasă pe inima unui preparat pentru a-l salva aici.</p>
+                    )}
+                    {favorites.items.map((item) => (
+                      <div className="favorite-row" key={item.id}>
+                        <button type="button" className="favorite-search"
+                          title="Caută în meniul selectat"
+                          onClick={() => {
+                            setPage(1);
+                            setSearch(item.title);
+                            setQuerySearch(item.title);
+                            setFavoritesOpen(false);
+                          }}>
+                          {displayDishName(item.title)} · Caută în meniu
+                        </button>
+                        <button type="button" className="favorite-remove"
+                          aria-label={`Elimină ${item.title} din favorite`}
+                          disabled={favorites.disabled} onClick={() => favorites.toggle(item)}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="menu-date-row">
               {selectedMenu && <span>{formatMenuDate(selectedMenu.date)}</span>}
               {selectedMenu && (
@@ -805,14 +944,20 @@ export default function MenuPage({
                     <DishCard
                       key={dish.entryId}
                       dish={dish}
+                      favorite={favorites.contains(dish.item.id)}
+                      savingFavorite={favorites.disabled}
+                      onFavorite={accessToken ? () => favorites.toggle(dish.item) : undefined}
                       quantity={
                         cart.find((line) => line.dish.entryId === dish.entryId)
                           ?.quantity ?? 0
                       }
                       price={formatPrice(dish.item.price)}
                       placingOrder={placingOrder || preparingReorder}
+                      waitlistState={waitlistStates[dish.entryId]?.status ?? "idle"}
+                      waitlistMessage={waitlistStates[dish.entryId]?.message ?? ""}
                       onDetails={setDetailsDish}
                       onQuantityChange={updateQuantity}
+                      onJoinWaitlist={handleJoinWaitlist}
                     />
                   ))}
                 </div>

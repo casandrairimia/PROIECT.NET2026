@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216091317_AddOrderPickupCode";
+    public override string LastMigrationId => "20261214121830_AddFavoriteMenuAlerts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -118,6 +118,9 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("Date")
+                    .IsUnique();
+
                 b.ToTable("DailyMenus");
             });
 
@@ -147,6 +150,37 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DailyMenuId");
 
                 b.ToTable("DailyMenuEntries");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.FavoriteMenuAlert", b =>
+            {
+                b.Property<DateOnly>("MenuDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("MenuDate", "StudentId", "MenuItemId");
+
+                b.ToTable("FavoriteMenuAlerts");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("StudentId", "MenuItemId");
+
+                b.HasIndex("MenuItemId");
+
+                b.ToTable("StudentFavorites");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.MenuItems.MenuItem", b =>
@@ -518,6 +552,21 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("CampusCanteen.Api.Domain.DailyMenus.DailyMenu", null)
                     .WithMany("Entries")
                     .HasForeignKey("DailyMenuId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.MenuItems.MenuItem", null)
+                    .WithMany()
+                    .HasForeignKey("MenuItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusCanteen.Api.Domain.Auth.StudentAccount", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
