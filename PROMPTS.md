@@ -1925,3 +1925,13 @@ verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net1
 - Generat: teste unitare pentru `MenuItemReview` si cele trei handlere, cu `FakeMenuItemReviewRepository`; teste de integrare pentru cele trei endpointuri, inclusiv cinci cereri simultane; un test de repository in care doar indexul unic respinge duplicatul. Helpere noi in `IntegrationTestData`. Codul de productie nu a fost modificat.
 - Verificari rulate de Claude: 59 de teste noi; suita completa de doua ori, 888/888; testul cu cereri simultane repetat de 10 ori, trecut de fiecare data; acoperire 100% linii si ramuri pentru domeniul si handlerele de review, masurata doar din testele unitare (Coverlet, XPlat Code Coverage, fara excluderi).
 - Raportul de acoperire a fost generat in afara proiectului, doar in format Cobertura, fara raport HTML. Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: frontend
+
+- Prompt: „fa frontendul”.
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa, cu componentele din `components/Ui`.
+- Generat: `api/reviews.ts`, `reviews/ReviewForm`, `DishReviews`, `RatingStars` si `reviews.css`; formularul apare in istoricul comenzilor, doar la comenzile ridicate si doar dupa incarcarea review-urilor proprii; media si lista apar in detaliile preparatului. Teste noi in `tests/reviews.spec.ts`; `prepareMenu` din `menu-ordering.spec.ts` raspunde acum si la rutele de review.
+- Problema observata si corectata: un selector de test prea larg; formularul era lipit de linia verticala a comenzii (vazut in capturi).
+- Verificari rulate de Claude: `npm run build` reusit; Playwright 50 trecute, 2 esuate, dintre care cele 16 teste de review (8 pe desktop, 8 pe mobil) trecute. Cele 2 esecuri sunt acelasi test, „sold out dishes cannot be ordered”, care pica si pe codul comis anterior: asteapta butonul „+” dezactivat, inlocuit intre timp de butonul listei de asteptare. Nu a fost modificat.
+- Testele Playwright folosesc raspunsuri API simulate; fluxul cu API-ul real nu a fost incercat in browser. Media pe cardurile din meniu nu a fost implementata. Fara commit sau push.
