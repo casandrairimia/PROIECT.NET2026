@@ -9,6 +9,7 @@ public sealed class FakeStudentAccountRepository(params StudentAccount[] account
     private readonly List<StudentAccount> _accounts = [.. accounts];
 
     public Error? AddFailure { get; init; }
+    public int FindByEmailCallCount { get; private set; }
     public IReadOnlyList<StudentAccount> Accounts => _accounts;
 
     public Task<Result<bool>> AddAsync(StudentAccount account, CancellationToken cancellationToken)
@@ -23,9 +24,12 @@ public sealed class FakeStudentAccountRepository(params StudentAccount[] account
     public Task<string?> FindEmailByIdAsync(Guid studentId, CancellationToken cancellationToken) =>
         Task.FromResult(_accounts.SingleOrDefault(account => account.Id == studentId)?.Email);
 
-    public Task<StudentAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
-        Task.FromResult(_accounts.SingleOrDefault(
+    public Task<StudentAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        FindByEmailCallCount++;
+        return Task.FromResult(_accounts.SingleOrDefault(
             account => account.NormalizedEmail == email.Trim().ToUpperInvariant()));
+    }
 
     public Task<StudentAccount?> FindByIdForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(_accounts.SingleOrDefault(account => account.Id == id));
@@ -97,7 +101,20 @@ public sealed class FixedOtpGenerator(string code) : IOtpGenerator
 // Deterministic stand-in for hashing and tokens: the hash and token encode their inputs.
 public sealed class FakeLoginSecurity : IStudentLoginSecurity
 {
-    public bool VerifyPassword(StudentAccount account, string password) => account.PasswordHash == password;
+    public int UnknownAccountPasswordChecks { get; private set; }
+    public int PasswordChecks { get; private set; }
+
+    public bool VerifyPassword(StudentAccount account, string password)
+    {
+        PasswordChecks++;
+        return account.PasswordHash == password;
+    }
+
+    public bool VerifyUnknownAccountPassword(string password)
+    {
+        UnknownAccountPasswordChecks++;
+        return false;
+    }
 
     public string IssueAccessToken(Guid studentId, UserRole role = UserRole.Student) => $"token:{studentId}:{role}";
 

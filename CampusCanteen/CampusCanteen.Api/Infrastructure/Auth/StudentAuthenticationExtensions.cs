@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
+using System.Threading.RateLimiting;
 using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Features.Auth;
+using CampusCanteen.Api.Features.Auth.Login;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -27,7 +29,33 @@ public static class StudentAuthenticationExtensions
 
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
-        services.AddScoped<IStudentLoginSecurity, StudentLoginSecurity>();
+        services.AddSingleton<IStudentLoginSecurity, StudentLoginSecurity>();
+        services.AddSingleton<ILoginAttemptLockout, LoginAttemptLockout>();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, _) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
+                            .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                return ValueTask.CompletedTask;
+            };
+            options.AddPolicy(LoginEndpoint.RateLimitPolicy, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+        });
         services.AddSingleton<IOtpGenerator, OtpGenerator>();
         services.AddScoped<OtpChallengeIssuer>();
         services.AddScoped<OtpChallengeVerifier>();
