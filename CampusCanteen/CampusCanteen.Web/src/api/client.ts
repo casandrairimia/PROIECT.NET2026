@@ -112,6 +112,10 @@ export function postJson<T>(
   return requestJson<T>(path, "POST", body, accessToken, extraHeaders);
 }
 
+export function postEmpty<T>(path: string, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "POST", undefined, accessToken);
+}
+
 export function getJson<T>(path: string, accessToken?: string): Promise<T> {
   return requestJson<T>(path, "GET", undefined, accessToken);
 }
@@ -122,4 +126,12 @@ export function patchJson<T>(
   accessToken?: string,
 ): Promise<T> {
   return requestJson<T>(path, "PATCH", body, accessToken);
+}
+
+export function putJson<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "PUT", body, accessToken);
+}
+
+export function deleteJson<T>(path: string, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "DELETE", undefined, accessToken);
 }

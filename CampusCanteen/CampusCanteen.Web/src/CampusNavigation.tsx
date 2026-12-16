@@ -6,11 +6,13 @@ export type MainNavigationPage =
   | "profile"
   | "kitchen"
   | "forecast"
-  | "daily-report";
+  | "daily-report"
+  | "admin";
 
 export interface CampusNavigationContext {
   accessToken: string;
   isKitchenStaff: boolean;
+  isCanteenAdmin: boolean;
   onNavigate: (page: MainNavigationPage) => void;
   onSignOut: () => void;
 }
@@ -24,6 +26,7 @@ export default function CampusNavigation({
   activePage,
   accessToken,
   isKitchenStaff,
+  isCanteenAdmin,
   onNavigate,
   onSignOut,
   unreadCount = 0,
@@ -49,6 +52,12 @@ export default function CampusNavigation({
           {navButton("kitchen", "Bucătărie")}
           {navButton("forecast", "Forecast")}
           {navButton("daily-report", "Raport zilnic")}
+          {navButton("account", "Deconectare", onSignOut)}
+        </>
+      ) : isCanteenAdmin ? (
+        <>
+          {navButton("menu", "Meniu")}
+          {navButton("admin", "Administrare")}
           {navButton("account", "Deconectare", onSignOut)}
         </>
       ) : (
