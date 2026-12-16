@@ -33,8 +33,8 @@ using CampusCanteen.Api.Features.Auth.ResendOtp;
 using CampusCanteen.Api.Features.Auth.ResetPassword;
 using CampusCanteen.Api.Features.Auth.VerifyEmail;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
+using CampusCanteen.Api.Features.KitchenOrders.PickupCode;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
-using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderReady;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 
@@ -49,6 +49,10 @@ using CampusCanteen.Api.Features.StudentProfiles.UpdateStudentProfile;
 
 using CampusCanteen.Api.Features.Notifications.GetNotifications;
 using CampusCanteen.Api.Features.Notifications.MarkNotificationRead;
+
+using CampusCanteen.Api.Features.Reviews.CreateReview;
+using CampusCanteen.Api.Features.Reviews.GetMenuItemReviews;
+using CampusCanteen.Api.Features.Reviews.GetMyReviews;
 
 namespace CampusCanteen.Api.Common.Cqrs;
 
@@ -83,7 +87,7 @@ public static class CqrsServiceCollectionExtensions
 
         services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
         services.AddScoped<IQueryHandler<GetDailyReportQuery, Result<GetDailyReportResponse>>, GetDailyReportHandler>();
-        services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
+        services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
         services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>, RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
         services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();
@@ -114,14 +118,14 @@ public static class CqrsServiceCollectionExtensions
         // The orders task supplies the read repository before CQRS registration.
         if (services.Any(service => service.ServiceType == typeof(IOrderReadRepository)))
         {
-            services.AddScoped<KitchenOrderMenuLookup>();
             services.AddScoped<IQueryHandler<GetKitchenOrdersQuery, Result<GetKitchenOrdersResponse>>, GetKitchenOrdersHandler>();
             services.AddScoped<IQueryHandler<GetKitchenPortionsSummaryQuery, Result<GetKitchenPortionsSummaryResponse>>, GetKitchenPortionsSummaryHandler>();
         }
 
         if (services.Any(service => service.ServiceType == typeof(IOrderRepository)))
         {
-            services.AddScoped<ICommandHandler<MarkOrderPickedUpCommand, Result<bool>>, MarkOrderPickedUpHandler>();
+            services.AddScoped<KitchenOrderMenuLookup>();
+            services.AddScoped<PickupCodeHandler>();
             services.AddScoped<ICommandHandler<MarkOrderReadyCommand, Result<bool>>, MarkOrderReadyHandler>();
             services.AddScoped<ICommandHandler<MarkOrderNoShowCommand, Result<bool>>, MarkOrderNoShowHandler>();
         }
@@ -133,6 +137,10 @@ public static class CqrsServiceCollectionExtensions
 
         services.AddScoped<IQueryHandler<GetNotificationsQuery, Result<GetNotificationsResponse>>, GetNotificationsHandler>();
         services.AddScoped<ICommandHandler<MarkNotificationReadCommand, Result<bool>>, MarkNotificationReadHandler>();
+
+        services.AddScoped<ICommandHandler<CreateReviewCommand, Result<CreateReviewResponse>>, CreateReviewHandler>();
+        services.AddScoped<IQueryHandler<GetMenuItemReviewsQuery, Result<GetMenuItemReviewsResponse>>, GetMenuItemReviewsHandler>();
+        services.AddScoped<IQueryHandler<GetMyReviewsQuery, Result<GetMyReviewsResponse>>, GetMyReviewsHandler>();
         return services;
     }
 }

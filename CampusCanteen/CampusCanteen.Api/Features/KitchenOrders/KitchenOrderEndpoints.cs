@@ -2,7 +2,7 @@ using CampusCanteen.Api.Common.Auth;
 using CampusCanteen.Api.Domain.Orders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenOrders;
 using CampusCanteen.Api.Features.KitchenOrders.GetKitchenPortionsSummary;
-using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
+using CampusCanteen.Api.Features.KitchenOrders.PickupCode;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderReady;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -38,13 +38,14 @@ public static class KitchenOrderEndpoints
 
         if (hasOrderRepository)
         {
-            MarkOrderPickedUpEndpoint.Map(group, prefix);
+            PickupCodeEndpoint.Map(group, prefix);
             MarkOrderReadyEndpoint.Map(group, prefix);
             MarkOrderNoShowEndpoint.Map(group, prefix);
         }
         else
         {
-            group.MapPatch("/{id:guid}/picked-up", WriteUnavailable).WithName($"{prefix}MarkOrderPickedUp");
+            group.MapPost("/verify-pickup", WriteUnavailable).WithName($"{prefix}VerifyPickupCode");
+            group.MapPost("/confirm-pickup", WriteUnavailable).WithName($"{prefix}ConfirmPickupCode");
             group.MapPatch("/{id:guid}/ready", WriteUnavailable).WithName($"{prefix}MarkOrderReady");
             group.MapPatch("/{id:guid}/no-show", WriteUnavailable).WithName($"{prefix}MarkOrderNoShow");
         }

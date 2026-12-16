@@ -1,14 +1,17 @@
 import { displayDishName } from "./displayDishName";
 import { useEffect, useState } from "react";
 import { fetchWithSession } from "./api/client";
+import { getMyReviews, type MyReview } from "./api/reviews";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 import { ActionButton, DisclosurePanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
+import { ReviewForm } from "./reviews/ReviewForm";
 
 interface OrderLine {
     dailyMenuEntryId: string;
     quantity: number;
     unitPrice: number;
     menuItemName?: string | null;
+    menuItemId?: string | null;
 }
 
 interface ApiOrder {
@@ -17,6 +20,9 @@ interface ApiOrder {
     status: string;
     totalPrice: number;
     lines: OrderLine[];
+    pickupCode?: string | null;
+    pickupStartsAt: string;
+    pickupEndsAt: string;
 }
 
 interface OrdersResponse {
@@ -64,6 +70,10 @@ export default function OrderHistoryPage({
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [retryCount, setRetryCount] = useState(0);
+    // null until loaded, so the form never appears for a dish that was already reviewed.
+    const [myReviews, setMyReviews] = useState<MyReview[] | null>(null);
+    const [reviewsFailed, setReviewsFailed] = useState(false);
+    const [reviewsReload, setReviewsReload] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -129,6 +139,32 @@ export default function OrderHistoryPage({
     }, [accessToken, focusOrderId, retryCount]);
 
     useEffect(() => {
+        const codeWillBecomeAvailable = orders.some((order) =>
+            (order.status === "Placed" || order.status === "Ready") &&
+            !order.pickupCode && Date.now() < new Date(order.pickupStartsAt).getTime() &&
+            Date.now() < new Date(order.pickupEndsAt).getTime());
+        if (!codeWillBecomeAvailable) return;
+        const timer = window.setInterval(() => setRetryCount((count) => count + 1), 15_000);
+        return () => window.clearInterval(timer);
+    }, [orders]);
+
+    useEffect(() => {
+        if (!accessToken) return;
+        const controller = new AbortController();
+        setReviewsFailed(false);
+
+        getMyReviews(accessToken, controller.signal)
+            .then((reviews) => {
+                if (!controller.signal.aborted) setMyReviews(reviews);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setReviewsFailed(true);
+            });
+
+        return () => controller.abort();
+    }, [accessToken, reviewsReload]);
+
+    useEffect(() => {
         if (!loading && focusOrderId) {
             document.getElementById(`order-${focusOrderId}`)?.scrollIntoView({
                 behavior: "smooth",
@@ -190,6 +226,22 @@ export default function OrderHistoryPage({
                         </EmptyState>
                     )}
 
+                    {!loading && !error && reviewsFailed
+                        && orders.some((order) => order.status === "PickedUp") && (
+                        <div>
+                            <FeedbackMessage kind="error">
+                                Review-urile tale nu au putut fi încărcate.
+                            </FeedbackMessage>
+                            <ActionButton
+                                appearance="secondary"
+                                onClick={() => setReviewsReload((count) => count + 1)}
+                                type="button"
+                            >
+                                Reîncarcă review-urile
+                            </ActionButton>
+                        </div>
+                    )}
+
                     {!loading && !error && orders.map((order) => {
                         const statusLabel = statusLabels[order.status] ?? order.status;
                         const statusClass = statusLabel
@@ -221,6 +273,18 @@ export default function OrderHistoryPage({
                                         <li key={line.dailyMenuEntryId}>
                                             {displayDishName(line.menuItemName ?? "Preparat indisponibil")}
                                             {` × ${line.quantity}`}
+                                            {accessToken && myReviews && line.menuItemId && order.status === "PickedUp" && (
+                                                <ReviewForm
+                                                    accessToken={accessToken}
+                                                    dishName={displayDishName(line.menuItemName ?? "preparat")}
+                                                    menuItemId={line.menuItemId}
+                                                    onConflict={() => setReviewsReload((count) => count + 1)}
+                                                    onCreated={(review) =>
+                                                        setMyReviews((current) => [...(current ?? []), review])}
+                                                    review={myReviews.find(
+                                                        (review) => review.menuItemId === line.menuItemId)}
+                                                />
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
@@ -238,6 +302,10 @@ export default function OrderHistoryPage({
                                         Comandă din nou
                                     </ActionButton>
                                 </div>
+                                {order.pickupCode && Date.now() >= new Date(order.pickupStartsAt).getTime() && Date.now() < new Date(order.pickupEndsAt).getTime() &&
+                                    (order.status === "Placed" || order.status === "Ready") && (
+                                    <p className="history-pickup-code">Cod de ridicare: <strong>{order.pickupCode}</strong></p>
+                                )}
                             </DisclosurePanel>
                         );
                     })}

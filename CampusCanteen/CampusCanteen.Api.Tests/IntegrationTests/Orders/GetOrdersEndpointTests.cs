@@ -17,7 +17,7 @@ public sealed class GetOrdersEndpointTests
     [Fact]
     public async Task Given_LegacyDateTextAndFractionalSeconds_When_PagingHistory_Then_OrdersByExactTimeWithoutChanges()
     {
-        using var factory = new SqliteWebApplicationFactory();
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow.AddHours(3)));
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         var oldest = await IntegrationTestData.SeedOrderAsync(factory, seed);
@@ -48,7 +48,7 @@ public sealed class GetOrdersEndpointTests
     [Fact]
     public async Task Given_NoOrders_When_GettingHistory_Then_ReturnsEmptyPageWithoutChanges()
     {
-        using var factory = new SqliteWebApplicationFactory();
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow.AddHours(3)));
         using var client = factory.CreateClient();
         var studentId = Guid.NewGuid();
         IntegrationTestData.AuthenticateAs(factory, client, studentId);
@@ -65,7 +65,7 @@ public sealed class GetOrdersEndpointTests
     [Fact]
     public async Task Given_MixedOrders_When_FilteringAndPagingHistory_Then_ReturnsOnlyStudentPageAndFilteredTotal()
     {
-        using var factory = new SqliteWebApplicationFactory();
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow.AddHours(3)));
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         var first = await IntegrationTestData.SeedOrderAsync(factory, seed);
@@ -79,13 +79,14 @@ public sealed class GetOrdersEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
+        var menuItemId = (await IntegrationTestData.ReadMenuItemsAsync(factory)).Single().Id;
         body!.StudentId.Should().Be(seed.StudentId);
         body.TotalCount.Should().Be(2);
         body.Page.Should().Be(2);
         body.PageSize.Should().Be(1);
         body.Orders.Should().ContainSingle().Which.Should().BeEquivalentTo(new GetOrderResponse(
             first.Id, seed.StudentId, seed.MenuId, first.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15),
-            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")]));
+            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup", menuItemId)], first.PickupCode));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 
@@ -138,7 +139,7 @@ public sealed class GetOrdersEndpointTests
         using var response = await client.GetAsync(route);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 

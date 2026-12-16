@@ -22,14 +22,23 @@ public sealed class NotificationTransactionTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         await IntegrationTestData.SeedOrderAsync(factory, seed);
-        var before = await IntegrationTestData.ReadOrderStateAsync(factory);
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        var orderBefore = await db.Orders.AsNoTracking().Include(value => value.Lines)
+            .Include(value => value.PickupWindow).SingleAsync();
+        var menusBefore = await db.DailyMenus.AsNoTracking().Include(value => value.Entries).ToListAsync();
+        var windowsBefore = await db.PickupWindows.AsNoTracking().ToListAsync();
         // Return this private test database to the exact schema deployed before notifications.
         await db.GetService<IMigrator>().MigrateAsync("20261122141450_AddSyntheticDemandObservations");
 
         await db.Database.MigrateAsync();
 
-        (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
+        var migratedDb = factory.CreateScopedService<CampusCanteenDbContext>();
+        var orderAfter = await migratedDb.Orders.AsNoTracking().Include(value => value.Lines)
+            .Include(value => value.PickupWindow).SingleAsync();
+        orderAfter.Should().BeEquivalentTo(orderBefore, options => options.Excluding(order => order.PickupCode));
+        orderAfter.PickupCode.Should().BeNull();
+        (await migratedDb.DailyMenus.AsNoTracking().Include(value => value.Entries).ToListAsync()).Should().BeEquivalentTo(menusBefore);
+        (await migratedDb.PickupWindows.AsNoTracking().ToListAsync()).Should().BeEquivalentTo(windowsBefore);
         (await factory.CreateScopedService<CampusCanteenDbContext>().OrderNotifications.CountAsync()).Should().Be(0);
     }
 

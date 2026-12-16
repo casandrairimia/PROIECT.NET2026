@@ -55,8 +55,8 @@ public class GetAvailablePickupWindowsEndpointTests
         using var response = await client.GetAsync(Route);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync())
-            .Should().Contain("Required parameter \"DateOnly date\" was not provided from query string.");
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        (await response.Content.ReadAsStringAsync()).Should().Contain("\"status\":400");
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(window);
     }

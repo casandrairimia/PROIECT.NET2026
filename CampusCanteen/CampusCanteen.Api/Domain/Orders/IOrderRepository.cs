@@ -10,7 +10,8 @@ public interface IOrderRepository
         OrderIdempotencyKey? idempotencyKey = null, 
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+    // Keyed by daily menu entry ID.
+    Task<IReadOnlyDictionary<Guid, OrderedMenuItem>> GetOrderedMenuItemsAsync(
         Guid[] entryIds, CancellationToken cancellationToken);
     Task<Result<Order?>> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default);
     Task<Result<(IReadOnlyList<Order> Orders, int TotalCount)>> GetOrdersByStudentIdAsync(
@@ -18,6 +19,8 @@ public interface IOrderRepository
         CancellationToken cancellationToken = default);
     Task<Result<Order?>> GetByIdForUpdateAsync(
         Guid orderId,
+        CancellationToken cancellationToken = default);
+    Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
         CancellationToken cancellationToken = default);
     Task<Result<bool>> SaveChangesAsync(
         CancellationToken cancellationToken = default);

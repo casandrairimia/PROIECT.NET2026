@@ -18,7 +18,7 @@ public sealed class GetDailyMenuByIdHandler(IDailyMenuRepository repository)
                 Error.Validation("DailyMenu.EmptyId", "Daily menu ID cannot be empty."));
 
         var menu = await repository.GetByIdAsync(query.Id, cancellationToken);
-        if (menu is null)
+        if (menu is null || (!menu.IsPublished && !query.IncludeDrafts))
             return Result<GetDailyMenuByIdResponse>.Failure(
                 Error.NotFound("DailyMenu.NotFound", "Daily menu not found."));
 

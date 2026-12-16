@@ -31,6 +31,15 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
     public Task<Result<Order?>> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         GetByIdAsync(id, cancellationToken);
 
+    public Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(ReadFailure is null
+            ? Result<Order?>.Success(_orders.Values.SingleOrDefault(order => order.PickupCode == pickupCode))
+            : Result<Order?>.Failure(ReadFailure));
+    }
+
     public Task<Result<bool>> SaveAsync(Order order, DailyMenu menu, PickupWindow window,
         OrderIdempotencyKey? idempotencyKey = null, CancellationToken cancellationToken = default)
     {
@@ -62,9 +71,9 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
         return Task.FromResult(UpdateFailure is null ? Result<bool>.Success(true) : Result<bool>.Failure(UpdateFailure));
     }
 
-    public Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+    public Task<IReadOnlyDictionary<Guid, OrderedMenuItem>> GetOrderedMenuItemsAsync(
         Guid[] entryIds, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
+        Task.FromResult<IReadOnlyDictionary<Guid, OrderedMenuItem>>(new Dictionary<Guid, OrderedMenuItem>());
 
     public void DiscardChanges() { }
 }

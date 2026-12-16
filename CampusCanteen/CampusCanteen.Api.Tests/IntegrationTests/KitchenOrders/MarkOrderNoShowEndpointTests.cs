@@ -30,7 +30,7 @@ public class MarkOrderNoShowEndpointTests
         using var response = await client.PatchAsync($"{route}/{order.Id}/no-show", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         repository.Orders.Should().ContainSingle().Which.Status.Should().Be(OrderStatus.NoShow);
         order.Version.Should().Be(1);
         order.TotalPrice.Should().Be(12m);
@@ -52,7 +52,7 @@ public class MarkOrderNoShowEndpointTests
         using var response = await client.PatchAsync($"/api/v1/kitchen/orders/{Guid.NewGuid()}/no-show", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         repository.Orders.Should().BeEmpty();
         (await KitchenOrderHttpTestData.ReadStockAsync(factory, menu.Id)).Should().Be(100);
     }
@@ -113,7 +113,7 @@ public class MarkOrderNoShowEndpointTests
         using var response = await client.PatchAsync($"{route}/{Guid.NewGuid()}/no-show", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await KitchenOrderHttpTestData.ReadStockAsync(factory, menu.Id)).Should().Be(100);
     }
 

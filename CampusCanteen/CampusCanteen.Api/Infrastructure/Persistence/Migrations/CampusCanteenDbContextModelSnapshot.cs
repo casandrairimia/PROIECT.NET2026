@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209203000_EnforceUniqueDailyMenuDate";
+    public override string LastMigrationId => "20261216134831_AddMenuItemReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -152,6 +152,37 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("DailyMenuEntries");
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.FavoriteMenuAlert", b =>
+            {
+                b.Property<DateOnly>("MenuDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("MenuDate", "StudentId", "MenuItemId");
+
+                b.ToTable("FavoriteMenuAlerts");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("StudentId", "MenuItemId");
+
+                b.HasIndex("MenuItemId");
+
+                b.ToTable("StudentFavorites");
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Domain.MenuItems.MenuItem", b =>
             {
                 b.Property<Guid>("Id")
@@ -238,6 +269,10 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("MenuDate")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("PickupCode")
+                    .HasMaxLength(9)
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid>("PickupWindowId")
                     .HasColumnType("TEXT");
 
@@ -261,6 +296,10 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("DailyMenuId");
+
+                b.HasIndex("PickupCode")
+                    .IsUnique()
+                    .HasFilter("\"PickupCode\" IS NOT NULL");
 
                 b.HasIndex("PickupWindowId");
 
@@ -357,6 +396,37 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("PickupWindows");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Reviews.MenuItemReview", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Rating")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MenuItemId", "CreatedAt");
+
+                b.HasIndex("StudentId", "MenuItemId")
+                    .IsUnique();
+
+                b.ToTable("MenuItemReviews");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.StudentProfiles.StudentProfile", b =>
@@ -517,6 +587,21 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.MenuItems.MenuItem", null)
+                    .WithMany()
+                    .HasForeignKey("MenuItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusCanteen.Api.Domain.Auth.StudentAccount", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Domain.Notifications.OrderNotification", b =>
             {
                 b.HasOne("CampusCanteen.Api.Domain.Orders.Order", null)
@@ -564,6 +649,15 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Lines")
                     .HasForeignKey("OrderId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Reviews.MenuItemReview", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.MenuItems.MenuItem", null)
+                    .WithMany()
+                    .HasForeignKey("MenuItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

@@ -158,9 +158,9 @@ public sealed class OrderIdempotencyPersistenceTests : IDisposable
             OrderIdempotencyKey? idempotencyKey = null, CancellationToken cancellationToken = default) =>
             inner.SaveAsync(order, menu, pickupWindow, idempotencyKey, cancellationToken);
 
-        public Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+        public Task<IReadOnlyDictionary<Guid, OrderedMenuItem>> GetOrderedMenuItemsAsync(
             Guid[] entryIds, CancellationToken cancellationToken) =>
-            inner.GetMenuItemNamesAsync(entryIds, cancellationToken);
+            inner.GetOrderedMenuItemsAsync(entryIds, cancellationToken);
 
         public Task<Result<Order?>> GetByIdAsync(Guid orderId, CancellationToken cancellationToken = default) =>
             inner.GetByIdAsync(orderId, cancellationToken);
@@ -171,6 +171,10 @@ public sealed class OrderIdempotencyPersistenceTests : IDisposable
 
         public Task<Result<Order?>> GetByIdForUpdateAsync(Guid orderId, CancellationToken cancellationToken = default) =>
             inner.GetByIdForUpdateAsync(orderId, cancellationToken);
+
+        public Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+            CancellationToken cancellationToken = default) =>
+            inner.GetByPickupCodeAsync(pickupCode, forUpdate, cancellationToken);
 
         public Task<Result<bool>> SaveChangesAsync(CancellationToken cancellationToken = default) =>
             inner.SaveChangesAsync(cancellationToken);

@@ -1,3 +1,3 @@
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenuById;
 
-public sealed record GetDailyMenuByIdQuery(Guid Id);
+public sealed record GetDailyMenuByIdQuery(Guid Id, bool IncludeDrafts = false);
