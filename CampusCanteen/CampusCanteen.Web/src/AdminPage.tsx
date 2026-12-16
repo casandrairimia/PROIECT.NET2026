@@ -225,6 +225,9 @@ export default function AdminPage({ accessToken }: AdminPageProps) {
   }
 
   async function handleDeleteItem(item: AdminMenuItem) {
+    const confirmed = window.confirm(`Sigur vrei să ștergi preparatul „${item.name}”?`);
+    if (!confirmed) return;
+
     await runAction(
       () => deleteMenuItem(accessToken, item.id),
       "Preparatul a fost șters.",
@@ -273,7 +276,24 @@ export default function AdminPage({ accessToken }: AdminPageProps) {
                 <FormField id="admin-dish-image" label="URL imagine (opțional)" className="admin-form__wide">
                   <input id="admin-dish-image" type="url" value={dishForm.imageUrl} onChange={(event) => setDishForm({ ...dishForm, imageUrl: event.target.value })} placeholder="https://…" />
                 </FormField>
-                {!editingItem && (
+                {editingItem ? (
+                  <>
+                    <FormField
+                      id="admin-dish-ingredients"
+                      label="Ingrediente, separate prin virgulă"
+                      hint="Ingredientele sunt doar pentru vizualizare; API-ul actual nu permite modificarea lor."
+                    >
+                      <input id="admin-dish-ingredients" readOnly value={dishForm.ingredients} />
+                    </FormField>
+                    <FormField
+                      id="admin-dish-allergens"
+                      label="Alergeni, separați prin virgulă"
+                      hint="Alergenii sunt doar pentru vizualizare; API-ul actual nu permite modificarea lor."
+                    >
+                      <input id="admin-dish-allergens" readOnly value={dishForm.allergens} />
+                    </FormField>
+                  </>
+                ) : (
                   <>
                     <FormField id="admin-dish-ingredients" label="Ingrediente, separate prin virgulă">
                       <input id="admin-dish-ingredients" value={dishForm.ingredients} onChange={(event) => setDishForm({ ...dishForm, ingredients: event.target.value })} />
