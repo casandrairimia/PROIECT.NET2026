@@ -3,11 +3,13 @@ import NotificationsPage from "./NotificationsPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
 import type { CampusNavigationContext } from "./CampusNavigation";
+import type { Favorites } from "./menu/useFavorites";
 
 type StudentPageContentProps = {
   page: string;
   accessToken: string;
   session: { accessToken: string; email: string } | null;
+  favorites: Favorites;
   reorderOrderId: string | null;
   notificationOrderId: string | null;
   navigation: CampusNavigationContext;
@@ -22,6 +24,7 @@ export default function StudentPageContent({
   page,
   accessToken,
   session,
+  favorites,
   reorderOrderId,
   notificationOrderId,
   navigation,
@@ -35,6 +38,7 @@ export default function StudentPageContent({
     <>
       <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
         <MenuPage
+          favorites={favorites}
           accessToken={accessToken}
           reorderOrderId={reorderOrderId}
           onReorderHandled={onReorderHandled}
@@ -51,7 +55,9 @@ export default function StudentPageContent({
           onReorder={onReorder}
         />
       )}
-      {page === "profile" && <ProfilePage session={session} navigation={navigation} />}
+      {page === "profile" && (
+        <ProfilePage favorites={favorites} session={session} navigation={navigation} />
+      )}
       {page === "notifications" && (
         <NotificationsPage
           accessToken={accessToken}

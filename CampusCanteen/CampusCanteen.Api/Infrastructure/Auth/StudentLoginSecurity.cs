@@ -14,10 +14,18 @@ public sealed class StudentLoginSecurity(
     internal const string Issuer = "CampusCanteen";
     internal const string Audience = "CampusCanteen.Api";
     private const string OtpHashUser = "otp";
+    private const string UnknownAccountHashUser = "unknown-login";
+    private readonly string _unknownAccountPasswordHash =
+        passwordHasher.HashPassword(UnknownAccountHashUser, "dummy-password-used-for-timing");
 
     public bool VerifyPassword(StudentAccount account, string password) =>
         passwordHasher.VerifyHashedPassword(account.Email, account.PasswordHash, password)
             != PasswordVerificationResult.Failed;
+
+    public bool VerifyUnknownAccountPassword(string password) =>
+        passwordHasher.VerifyHashedPassword(
+            UnknownAccountHashUser, _unknownAccountPasswordHash, password)
+        != PasswordVerificationResult.Failed;
 
     // Salted and slow, like passwords, so a leaked hash does not reveal a 6-digit code quickly.
     public string HashOtp(string code) => passwordHasher.HashPassword(OtpHashUser, code);

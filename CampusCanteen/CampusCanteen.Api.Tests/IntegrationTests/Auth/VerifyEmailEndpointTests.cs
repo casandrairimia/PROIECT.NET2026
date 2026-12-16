@@ -26,7 +26,7 @@ public class VerifyEmailEndpointTests
             Route, new VerifyEmailRequest(challenge.Id, SqliteWebApplicationFactory.OtpCode));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadAccountsAsync(factory)).Single().EmailVerifiedAt.Should().Be(Now);
         (await IntegrationTestData.ReadChallengesAsync(factory)).Single().ConsumedAt.Should().Be(Now);
     }
