@@ -54,7 +54,14 @@ public sealed class PlaceOrderHandler(
                 "Order.IdempotencyKeyReused",
                 "Cheia a fost folosită pentru o altă comandă."));
 
-        return Result<PlaceOrderResponse>.Success(new PlaceOrderResponse(existing.OrderId));
+        var existingOrder = await orderRepository.GetByIdAsync(existing.OrderId, cancellationToken);
+        if (existingOrder.IsFailure || existingOrder.Value is null)
+            return Result<PlaceOrderResponse>.Failure(Error.NotFound("Order.NotFound", "Comanda nu există."));
+        var existingPickupCode = existingOrder.Value.Status is OrderStatus.Placed or OrderStatus.Ready &&
+            existingOrder.Value.PickupWindow.StartsAt <= timeProvider.GetUtcNow() &&
+            existingOrder.Value.PickupWindow.EndsAt > timeProvider.GetUtcNow()
+                ? existingOrder.Value.PickupCode : null;
+        return Result<PlaceOrderResponse>.Success(new PlaceOrderResponse(existing.OrderId, existingPickupCode));
     }
 
     // The key and the allergen confirmation do not change which order is requested.
@@ -209,8 +216,9 @@ public sealed class PlaceOrderHandler(
                 return Result<PlaceOrderResponse>.Failure(saved.Error);
 
             committed = true;
-            return Result<PlaceOrderResponse>.Success(
-                new PlaceOrderResponse(order.Id));
+            var pickupCode = order.PickupWindow.StartsAt <= timeProvider.GetUtcNow()
+                && order.PickupWindow.EndsAt > timeProvider.GetUtcNow() ? order.PickupCode : null;
+            return Result<PlaceOrderResponse>.Success(new PlaceOrderResponse(order.Id, pickupCode));
         }
         finally
         {

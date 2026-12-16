@@ -64,8 +64,6 @@ public class KitchenSqliteEndpointTests
     }
 
     [Theory]
-    [InlineData("/api/v1/kitchen/orders", "picked-up", OrderStatus.PickedUp)]
-    [InlineData("/api/kitchen/orders", "picked-up", OrderStatus.PickedUp)]
     [InlineData("/api/v1/kitchen/orders", "no-show", OrderStatus.NoShow)]
     [InlineData("/api/kitchen/orders", "no-show", OrderStatus.NoShow)]
     public async Task Given_StoredOrder_When_Marking_Then_PersistsStatusWithoutReleasingReservations(
@@ -91,9 +89,6 @@ public class KitchenSqliteEndpointTests
     }
 
     [Theory]
-    [InlineData("picked-up", OrderStatus.Cancelled)]
-    [InlineData("picked-up", OrderStatus.PickedUp)]
-    [InlineData("picked-up", OrderStatus.NoShow)]
     [InlineData("no-show", OrderStatus.Cancelled)]
     [InlineData("no-show", OrderStatus.PickedUp)]
     [InlineData("no-show", OrderStatus.NoShow)]

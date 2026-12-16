@@ -31,6 +31,15 @@ public sealed class FakeOrderRepository(params Order[] orders) : IOrderRepositor
     public Task<Result<Order?>> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
         GetByIdAsync(id, cancellationToken);
 
+    public Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(ReadFailure is null
+            ? Result<Order?>.Success(_orders.Values.SingleOrDefault(order => order.PickupCode == pickupCode))
+            : Result<Order?>.Failure(ReadFailure));
+    }
+
     public Task<Result<bool>> SaveAsync(Order order, DailyMenu menu, PickupWindow window,
         OrderIdempotencyKey? idempotencyKey = null, CancellationToken cancellationToken = default)
     {

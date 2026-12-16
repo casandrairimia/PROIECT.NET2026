@@ -1,6 +1,5 @@
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Domain.Common;
-using CampusCanteen.Api.Features.KitchenOrders.MarkOrderPickedUp;
 using CampusCanteen.Api.Features.KitchenOrders.MarkOrderNoShow;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
