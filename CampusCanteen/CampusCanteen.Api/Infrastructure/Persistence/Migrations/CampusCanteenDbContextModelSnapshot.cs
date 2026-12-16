@@ -15,7 +15,7 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214121830_AddFavoriteMenuAlerts";
+    public override string LastMigrationId => "20261216134831_AddMenuItemReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -390,6 +390,37 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("PickupWindows");
             });
 
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Reviews.MenuItemReview", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Rating")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MenuItemId", "CreatedAt");
+
+                b.HasIndex("StudentId", "MenuItemId")
+                    .IsUnique();
+
+                b.ToTable("MenuItemReviews");
+            });
+
         modelBuilder.Entity("CampusCanteen.Api.Domain.StudentProfiles.StudentProfile", b =>
             {
                 b.Property<Guid>("StudentId")
@@ -610,6 +641,15 @@ partial class CampusCanteenDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Lines")
                     .HasForeignKey("OrderId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Reviews.MenuItemReview", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.MenuItems.MenuItem", null)
+                    .WithMany()
+                    .HasForeignKey("MenuItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

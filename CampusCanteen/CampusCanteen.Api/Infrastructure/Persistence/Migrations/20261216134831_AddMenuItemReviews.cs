@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261216090326_AddMenuItemReviews : Migration
+public partial class _20261216134831_AddMenuItemReviews : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

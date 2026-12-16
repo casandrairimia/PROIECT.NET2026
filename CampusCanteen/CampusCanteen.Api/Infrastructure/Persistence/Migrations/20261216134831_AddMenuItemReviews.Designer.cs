@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CampusCanteen.Api.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(CampusCanteenDbContext))]
-[Migration("20261216090326_AddMenuItemReviews")]
-partial class _20261216090326_AddMenuItemReviews
+[Migration("20261216134831_AddMenuItemReviews")]
+partial class _20261216134831_AddMenuItemReviews
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -148,6 +148,37 @@ partial class _20261216090326_AddMenuItemReviews
                 b.HasIndex("DailyMenuId");
 
                 b.ToTable("DailyMenuEntries");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.FavoriteMenuAlert", b =>
+            {
+                b.Property<DateOnly>("MenuDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("MenuDate", "StudentId", "MenuItemId");
+
+                b.ToTable("FavoriteMenuAlerts");
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.Property<Guid>("StudentId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("MenuItemId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("StudentId", "MenuItemId");
+
+                b.HasIndex("MenuItemId");
+
+                b.ToTable("StudentFavorites");
             });
 
         modelBuilder.Entity("CampusCanteen.Api.Domain.MenuItems.MenuItem", b =>
@@ -542,6 +573,21 @@ partial class _20261216090326_AddMenuItemReviews
                 b.HasOne("CampusCanteen.Api.Domain.DailyMenus.DailyMenu", null)
                     .WithMany("Entries")
                     .HasForeignKey("DailyMenuId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("CampusCanteen.Api.Domain.Favorites.StudentFavorite", b =>
+            {
+                b.HasOne("CampusCanteen.Api.Domain.MenuItems.MenuItem", null)
+                    .WithMany()
+                    .HasForeignKey("MenuItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("CampusCanteen.Api.Domain.Auth.StudentAccount", null)
+                    .WithMany()
+                    .HasForeignKey("StudentId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
