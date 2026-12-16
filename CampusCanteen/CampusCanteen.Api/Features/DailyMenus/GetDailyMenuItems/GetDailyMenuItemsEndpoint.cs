@@ -2,6 +2,8 @@ using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Common.Http;
 using CampusCanteen.Api.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
+using CampusCanteen.Api.Common.Auth;
+using System.Security.Claims;
 
 namespace CampusCanteen.Api.Features.DailyMenus.GetDailyMenuItems;
 
@@ -16,6 +18,7 @@ public static class GetDailyMenuItemsEndpoint
 
     private static async Task<Results<Ok<GetDailyMenuItemsResponse>, NotFound, BadRequest<string>>> Handle(
         Guid id,
+        ClaimsPrincipal user,
         IQueryHandler<GetDailyMenuItemsQuery, Result<GetDailyMenuItemsResponse>> handler,
         CancellationToken cancellationToken,
         int? page = null,
@@ -26,6 +29,7 @@ public static class GetDailyMenuItemsEndpoint
     {
         var query = new GetDailyMenuItemsQuery(
             id,
+            user.IsInRole(AuthPolicies.CanteenAdmin),
             page ?? 1,
             pageSize ?? 20,
             search,

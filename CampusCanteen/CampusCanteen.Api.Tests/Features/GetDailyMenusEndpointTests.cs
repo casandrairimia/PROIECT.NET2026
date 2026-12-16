@@ -1,6 +1,6 @@
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Features.DailyMenus.GetDailyMenus;
-using CampusCanteen.Api.Infrastructure;
+using CampusCanteen.Api.Tests.Fakes;
 
 namespace CampusCanteen.Api.Tests.Features.DailyMenus;
 
@@ -30,7 +30,7 @@ public class GetDailyMenusEndpointTests
         await repository.AddAsync(menu);
 
         var handler = new GetDailyMenusHandler(repository);
-        var query = new GetDailyMenusQuery();
+        var query = new GetDailyMenusQuery(IncludeDrafts: true);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
 

@@ -33,7 +33,7 @@ public class GetOrdersHandler(IOrderRepository repository, TimeProvider? timePro
         var orders = result.Value.Orders;
         var entryIds = orders.SelectMany(order => order.Lines)
             .Select(line => line.DailyMenuEntryId).Distinct().ToArray();
-        var names = await repository.GetMenuItemNamesAsync(entryIds, cancellationToken);
+        var menuItems = await repository.GetOrderedMenuItemsAsync(entryIds, cancellationToken);
         
         var items = orders.Select(order => new GetOrderResponse(
             order.Id,
@@ -49,7 +49,8 @@ public class GetOrdersHandler(IOrderRepository repository, TimeProvider? timePro
                 line.DailyMenuEntryId,
                 line.Quantity,
                 line.UnitPrice,
-                names.GetValueOrDefault(line.DailyMenuEntryId))).ToList(),
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.Title,
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.MenuItemId)).ToList(),
             order.Status is OrderStatus.Placed or OrderStatus.Ready &&
                 order.PickupWindow.StartsAt <= (timeProvider ?? TimeProvider.System).GetUtcNow() &&
                 order.PickupWindow.EndsAt > (timeProvider ?? TimeProvider.System).GetUtcNow()

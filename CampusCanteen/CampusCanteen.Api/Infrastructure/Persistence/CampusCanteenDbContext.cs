@@ -1,7 +1,9 @@
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
+using CampusCanteen.Api.Domain.Favorites;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.Reviews;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
 using CampusCanteen.Api.Domain.Waitlist;
@@ -13,6 +15,8 @@ namespace CampusCanteen.Api.Infrastructure.Persistence;
 public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbContext> options, TimeProvider? timeProvider = null)
     : DbContext(options)
 {
+    public DbSet<StudentFavorite> StudentFavorites => Set<StudentFavorite>();
+    public DbSet<FavoriteMenuAlert> FavoriteMenuAlerts => Set<FavoriteMenuAlert>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<DailyMenu> DailyMenus => Set<DailyMenu>();
     public DbSet<PickupWindow> PickupWindows => Set<PickupWindow>();
@@ -25,6 +29,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
     public DbSet<StockWaitlistEntry> StockWaitlist => Set<StockWaitlistEntry>();
+    public DbSet<MenuItemReview> MenuItemReviews => Set<MenuItemReview>();
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
 
 	public DbSet<OrderIdempotencyKey> OrderIdempotencyKeys => Set<OrderIdempotencyKey>();

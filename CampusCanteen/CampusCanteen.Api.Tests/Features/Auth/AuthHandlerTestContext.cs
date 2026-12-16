@@ -1,6 +1,7 @@
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Features.Auth;
+using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Tests.Fakes;
 
 namespace CampusCanteen.Api.Tests.Features.Auth;
@@ -24,6 +25,7 @@ internal sealed class AuthHandlerTestContext
     public FakeUnitOfWork UnitOfWork { get; }
     public RecordingEmailSender Email { get; } = new();
     public FakeLoginSecurity Security { get; } = new();
+    public LoginAttemptLockout LoginAttemptLockout => new(Time);
 
     public OtpChallengeIssuer Issuer => new(
         new FixedOtpGenerator(TestCode), Security, Challenges, UnitOfWork, Email, Time);

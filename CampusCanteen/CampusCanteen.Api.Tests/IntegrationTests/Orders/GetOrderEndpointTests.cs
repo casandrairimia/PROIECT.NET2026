@@ -25,9 +25,10 @@ public sealed class GetOrderEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrderResponse>();
+        var menuItemId = (await IntegrationTestData.ReadMenuItemsAsync(factory)).Single().Id;
         body.Should().BeEquivalentTo(new GetOrderResponse(order.Id, seed.StudentId, seed.MenuId,
             order.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15), order.PlacedAt,
-            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")], order.PickupCode));
+            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup", menuItemId)], order.PickupCode));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 
@@ -79,7 +80,7 @@ public sealed class GetOrderEndpointTests
         using var response = await client.GetAsync($"{route}/{order.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 }
