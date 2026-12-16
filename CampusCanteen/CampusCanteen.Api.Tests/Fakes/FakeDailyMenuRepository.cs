@@ -24,8 +24,14 @@ public sealed class FakeDailyMenuRepository : IDailyMenuRepository
         if (AddFailure is not null)
             return Task.FromResult(Result<bool>.Failure(AddFailure));
 
-        if (!_menus.TryAdd(menu.Id, menu))
+        if (_menus.ContainsKey(menu.Id))
             return Task.FromResult(Result<bool>.Failure(Error.Conflict("DailyMenu.Duplicate", "Daily menu already exists.")));
+
+        if (_menus.Values.Any(existing => existing.Date == menu.Date))
+            return Task.FromResult(Result<bool>.Failure(Error.Conflict(
+                "DailyMenu.DateAlreadyExists", "A daily menu already exists for the selected date.")));
+
+        _menus.Add(menu.Id, menu);
 
         return Task.FromResult(Result<bool>.Success(true));
     }
@@ -46,6 +52,10 @@ public sealed class FakeDailyMenuRepository : IDailyMenuRepository
 
         if (!_menus.ContainsKey(menu.Id))
             return Task.FromResult(Result<bool>.Failure(Error.NotFound("DailyMenu.NotFound", "Daily menu not found.")));
+
+        if (_menus.Values.Any(existing => existing.Id != menu.Id && existing.Date == menu.Date))
+            return Task.FromResult(Result<bool>.Failure(Error.Conflict(
+                "DailyMenu.DateAlreadyExists", "A daily menu already exists for the selected date.")));
 
         _menus[menu.Id] = menu;
         return Task.FromResult(Result<bool>.Success(true));

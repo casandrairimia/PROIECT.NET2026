@@ -1,4 +1,5 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useFavorites } from "./menu/useFavorites";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
 import ProfilePage from "./ProfilePage";
@@ -10,7 +11,7 @@ import CampusNavigation, {
   type CampusNavigationContext,
   type MainNavigationPage,
 } from "./CampusNavigation";
-import { ApiError } from "./api/client";
+import { ApiError, SESSION_EXPIRED_EVENT } from "./api/client";
 import { ActionButton, FeedbackMessage, FormField, PageTransition } from "./components/Ui";
 import {
   forgotPassword,
@@ -42,6 +43,18 @@ function getAuthMessageKind(message: string): "info" | "success" | "error" {
   return "error";
 }
 
+function getRateLimitMessage(retryAfterSeconds?: number): string {
+  if (!retryAfterSeconds || retryAfterSeconds <= 0) {
+    return "Ai făcut prea multe încercări. Încearcă din nou mai târziu.";
+  }
+
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  const wait = retryAfterSeconds < 60
+    ? `${retryAfterSeconds} ${retryAfterSeconds === 1 ? "secundă" : "secunde"}`
+    : `${minutes} ${minutes === 1 ? "minut" : "minute"}`;
+  return `Ai făcut prea multe încercări. Încearcă din nou peste ${wait}.`;
+}
+
 function tokenHasKitchenStaffRole(token: string): boolean {
   try {
     const payloadPart = token.split(".")[1];
@@ -51,6 +64,20 @@ function tokenHasKitchenStaffRole(token: string): boolean {
     return payload.role === "KitchenStaff";
   } catch {
     return false;
+  }
+}
+
+function getTokenExpiration(token: string): number | null {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return null;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(
+      window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")),
+    ) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
   }
 }
 
@@ -115,12 +142,47 @@ export default function App() {
 
   const clearReorder = useCallback(() => setReorderOrderId(null), []);
   const handleSessionExpired = useCallback(() => {
+    if (!sessionStorage.getItem("campusCanteenAccessToken")) return;
     sessionStorage.removeItem("campusCanteenAccessToken");
     setAccessToken("");
     setSession(null);
     setMessage("Sesiunea a expirat. Autentifică-te din nou.");
     setPage("login");
   }, []);
+  const favorites = useFavorites(isKitchenStaff ? "" : accessToken, handleSessionExpired);
+
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, [handleSessionExpired]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    const expiresAt = getTokenExpiration(accessToken);
+    if (expiresAt === null) return;
+
+    let timerId: number | undefined;
+    const checkExpiration = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) {
+        handleSessionExpired();
+        return;
+      }
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      timerId = window.setTimeout(checkExpiration, Math.min(remaining, 2_147_000_000));
+    };
+    const checkWhenVisible = () => {
+      if (document.visibilityState === "visible") checkExpiration();
+    };
+
+    checkExpiration();
+    document.addEventListener("visibilitychange", checkWhenVisible);
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", checkWhenVisible);
+    };
+  }, [accessToken, handleSessionExpired]);
+
   function handleSignOut() {
     sessionStorage.removeItem("campusCanteenAccessToken");
     setAccessToken("");
@@ -211,7 +273,9 @@ export default function App() {
         error instanceof TypeError
           ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
           : error instanceof ApiError
-            ? error.message
+            ? page === "login" && error.status === 429
+              ? getRateLimitMessage(error.retryAfterSeconds)
+              : error.message
             : error instanceof Error
               ? error.message
               : "A apărut o eroare neașteptată.",
@@ -314,6 +378,7 @@ export default function App() {
       <PageTransition>
       <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
       <MenuPage
+        favorites={favorites}
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
         onReorderHandled={clearReorder}
@@ -332,6 +397,7 @@ export default function App() {
       )}
       {page === "profile" && (
         <ProfilePage
+          favorites={favorites}
           session={session}
           navigation={navigation}
         />
