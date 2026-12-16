@@ -79,13 +79,14 @@ public sealed class GetOrdersEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<GetOrdersResponse>();
+        var menuItemId = (await IntegrationTestData.ReadMenuItemsAsync(factory)).Single().Id;
         body!.StudentId.Should().Be(seed.StudentId);
         body.TotalCount.Should().Be(2);
         body.Page.Should().Be(2);
         body.PageSize.Should().Be(1);
         body.Orders.Should().ContainSingle().Which.Should().BeEquivalentTo(new GetOrderResponse(
             first.Id, seed.StudentId, seed.MenuId, first.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15),
-            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")]));
+            first.PlacedAt, "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup", menuItemId)]));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 

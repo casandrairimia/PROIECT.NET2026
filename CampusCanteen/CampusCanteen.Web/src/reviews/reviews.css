@@ -1,0 +1,100 @@
+.star-filled { color: var(--color-accent); }
+.star-empty { color: #cdbfad; }
+.rating-stars { white-space: nowrap; letter-spacing: 1px; }
+
+/* Aligned with the dish name, after the dash of the order line. */
+.my-review { margin: 2px 0 12px 24px; font-size: 14px; }
+.my-review-rating { margin: 0; color: var(--color-muted); }
+.review-comment {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.review-link {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.review-link:hover { color: var(--color-accent-hover); }
+.review-link:focus-visible,
+.review-submit:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.review-form {
+  display: grid;
+  gap: 14px;
+  max-width: 460px;
+  margin: 8px 0 18px 24px;
+}
+.review-form .ui-feedback { margin: 0; font-size: 14px; }
+.review-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  resize: vertical;
+}
+.review-form textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.rating-input { margin: 0; padding: 0; border: 0; }
+.rating-input legend { padding: 0; font-size: 14px; font-weight: 700; }
+.rating-input label {
+  position: relative;
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 28px;
+  line-height: 1;
+}
+.rating-input input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.rating-input label:has(input:focus-visible) { outline: 2px solid var(--color-focus); }
+
+.review-form-actions { display: flex; align-items: center; gap: 18px; }
+.review-submit {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.review-submit:hover:not(:disabled) { background: var(--color-accent-hover); }
+
+.dish-reviews { margin-top: 26px; border-top: 1px solid var(--color-divider); }
+.dish-reviews .review-summary { margin: 0 0 8px; }
+.review-list { margin: 0; padding: 0; list-style: none; }
+.review-list li { padding: 12px 0; border-top: 1px solid var(--color-divider); }
+.review-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
