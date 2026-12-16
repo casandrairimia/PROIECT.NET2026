@@ -29,7 +29,7 @@ public static class StudentAuthenticationExtensions
 
         var signingKey = new SymmetricSecurityKey(key);
         services.AddSingleton(new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
-        services.AddScoped<IStudentLoginSecurity, StudentLoginSecurity>();
+        services.AddSingleton<IStudentLoginSecurity, StudentLoginSecurity>();
         services.AddSingleton<ILoginAttemptLockout, LoginAttemptLockout>();
         services.AddRateLimiter(options =>
         {
