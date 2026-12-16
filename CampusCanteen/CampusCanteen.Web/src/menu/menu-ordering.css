@@ -147,6 +147,42 @@
 .ordering-page .menu-toolbar {
   margin: 20px 0 14px;
 }
+.dish-category-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 4px;
+}
+.dish-category-nav button {
+  border: 1px solid #e4c9a8;
+  border-radius: 999px;
+  background: #fffaf2;
+  color: #684a31;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dish-category-nav button.active {
+  border-color: #a74a31;
+  background: #a74a31;
+  color: #fff;
+}
+.dish-category-section {
+  margin-bottom: 22px;
+}
+.dish-category-heading {
+  margin: 18px 0 10px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #e9a76f;
+  color: #4f3928;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 18px;
+}
 .ordering-page .dish-list-grid {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 14px;
