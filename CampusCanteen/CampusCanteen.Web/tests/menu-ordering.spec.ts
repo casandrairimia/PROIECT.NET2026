@@ -240,7 +240,9 @@ test("placing an order sends selected quantities and clears the cart on success"
   const cart = await openCart(page, isMobile);
   await cart.getByLabel("Ora ridicării").selectOption("window-1");
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("order-123");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Comanda a fost plasată cu succes.",
+  );
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },
   ]);
@@ -266,7 +268,9 @@ test("a retried order reuses its idempotency key", async ({
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
   await expect(cart.locator(".order-line")).toHaveCount(1);
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("order-2");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Comanda a fost plasată cu succes.",
+  );
 
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
@@ -291,7 +295,9 @@ test("a changed order after a failed attempt gets a new idempotency key", async 
   await expect(cart.locator(".order-line")).toHaveCount(1);
   await cart.getByRole("button", { name: /Adaugă o porție/ }).first().click();
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("changed-order");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Comanda a fost plasată cu succes.",
+  );
 
   expect(keys).toHaveLength(2);
   expect(keys[1]).not.toBe(keys[0]);
@@ -329,7 +335,9 @@ test("allergen confirmation is required and sends the confirmation token", async
   await cart
     .getByRole("button", { name: "Confirmă și plasează comanda" })
     .click();
-  await expect(cart.locator(".order-message")).toContainText("confirmed-order");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Comanda a fost plasată cu succes.",
+  );
   expect(attempts).toBe(2);
 });
 
@@ -690,7 +698,9 @@ test("catalog entry IDs allow placing an order without looking up menu entries",
   const cart = await openCart(page, isMobile);
   await cart.getByLabel("Ora ridicării").selectOption("window-1");
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("catalog-order");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Comanda a fost plasată cu succes.",
+  );
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },
   ]);

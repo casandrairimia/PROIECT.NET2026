@@ -17,24 +17,29 @@ export function useFavorites(token: string, onExpired: () => void) {
   const generation = useRef(0);
 
   useEffect(() => {
+    let active = true;
     const current = ++generation.current;
     setItems([]);
-    if (!token) return;
+    if (!token) return () => {
+      active = false;
+    };
     setBusy(true);
     setError("");
     getJson<Favorite[]>(path, token)
       .then((list) => {
-        if (current === generation.current) setItems(list);
+        if (active && current === generation.current) setItems(list);
       })
       .catch((reason) => {
-        if (current !== generation.current) return;
+        if (!active || current !== generation.current) return;
         if (reason instanceof ApiError && reason.status === 401) onExpired();
         else setError("Nu am putut încărca favoritele.");
       })
       .finally(() => {
-        if (current === generation.current) setBusy(false);
+        if (active && current === generation.current) setBusy(false);
       });
-    return () => { generation.current++; };
+    return () => {
+      active = false;
+    };
   }, [token, reload, onExpired]);
 
   function contains(id: string) {

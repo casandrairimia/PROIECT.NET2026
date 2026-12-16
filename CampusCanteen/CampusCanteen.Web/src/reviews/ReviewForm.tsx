@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
 import { createReview, MAX_COMMENT_LENGTH, type MyReview } from "../api/reviews";
 import { ActionButton, FeedbackMessage, FormField } from "../components/Ui";
-import { RATINGS, RatingStars } from "./RatingStars";
+import { RATINGS } from "./ratingValues";
+import { RatingStars } from "./RatingStars";
 import "./reviews.css";
 
 interface ReviewFormProps {
