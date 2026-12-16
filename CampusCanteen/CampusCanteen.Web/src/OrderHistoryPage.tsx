@@ -20,6 +20,9 @@ interface ApiOrder {
     status: string;
     totalPrice: number;
     lines: OrderLine[];
+    pickupCode?: string | null;
+    pickupStartsAt: string;
+    pickupEndsAt: string;
 }
 
 interface OrdersResponse {
@@ -134,6 +137,16 @@ export default function OrderHistoryPage({
 
         return () => controller.abort();
     }, [accessToken, focusOrderId, retryCount]);
+
+    useEffect(() => {
+        const codeWillBecomeAvailable = orders.some((order) =>
+            (order.status === "Placed" || order.status === "Ready") &&
+            !order.pickupCode && Date.now() < new Date(order.pickupStartsAt).getTime() &&
+            Date.now() < new Date(order.pickupEndsAt).getTime());
+        if (!codeWillBecomeAvailable) return;
+        const timer = window.setInterval(() => setRetryCount((count) => count + 1), 15_000);
+        return () => window.clearInterval(timer);
+    }, [orders]);
 
     useEffect(() => {
         if (!accessToken) return;
@@ -289,6 +302,10 @@ export default function OrderHistoryPage({
                                         Comandă din nou
                                     </ActionButton>
                                 </div>
+                                {order.pickupCode && Date.now() >= new Date(order.pickupStartsAt).getTime() && Date.now() < new Date(order.pickupEndsAt).getTime() &&
+                                    (order.status === "Placed" || order.status === "Ready") && (
+                                    <p className="history-pickup-code">Cod de ridicare: <strong>{order.pickupCode}</strong></p>
+                                )}
                             </DisclosurePanel>
                         );
                     })}

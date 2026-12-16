@@ -34,6 +34,7 @@ public sealed class PlaceOrderIdempotencyEndpointTests
         var firstBody = await first.Content.ReadFromJsonAsync<PlaceOrderResponse>();
         var retryBody = await retry.Content.ReadFromJsonAsync<PlaceOrderResponse>();
         retryBody!.OrderId.Should().Be(firstBody!.OrderId);
+        retryBody.PickupCode.Should().Be(firstBody.PickupCode);
         retry.Headers.Location!.OriginalString.Should().Be($"{route}/{firstBody.OrderId}");
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
         (await db.Orders.AsNoTracking().SingleAsync()).Id.Should().Be(firstBody.OrderId);

@@ -20,19 +20,16 @@ export interface ActionFeedback {
 
 export const actionSuccess: Record<KitchenAction, string> = {
   ready: "este gata de ridicare",
-  "picked-up": "a fost marcată ca ridicată",
   "no-show": "a fost marcată ca neprezentat",
 };
 
 export const actionVerb: Record<KitchenAction, string> = {
   ready: "marcată ca gata",
-  "picked-up": "marcată ca ridicată",
   "no-show": "marcată ca neprezentat",
 };
 
 export const actionIdle: Record<KitchenAction, string> = {
   ready: "Comandă gata",
-  "picked-up": "Marchează ridicată",
   "no-show": "Marchează neprezentat",
 };
 

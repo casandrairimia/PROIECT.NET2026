@@ -47,7 +47,7 @@ export function KitchenOrderRow({ order, isOpen, busyAction, feedback, onToggle,
             <b>× {line.quantity}</b>
           </li>)}</ul>
           {canUpdate && <div className="kitchen-order-actions">
-            {(key === "placed" ? ["ready", "picked-up", "no-show"] as const : ["picked-up", "no-show"] as const).map((action) => (
+            {(key === "placed" ? ["ready", "no-show"] as const : ["no-show"] as const).map((action) => (
               <button key={action} type="button" onClick={() => onAction(action)}
                 className={`kitchen-action-button ${action === "no-show" ? "kitchen-action-noshow" : "kitchen-action-picked"}`}
                 disabled={busyAction !== null}>

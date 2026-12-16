@@ -639,9 +639,9 @@ export default function MenuPage({
       setCart([]);
       setSelectedWindowId("");
       setCartFeedback("Comanda a fost plasata cu succes.");
-      setOrderMessage(
-        `Comanda a fost plasată cu succes. Număr comandă: ${response.orderId}`,
-      );
+      setOrderMessage(response.pickupCode
+        ? `Comanda a fost plasată cu succes. Cod de ridicare: ${response.pickupCode}. Prezintă-l la bucătărie în intervalul ales.`
+        : "Comanda a fost plasată cu succes. Codul de ridicare va apărea în istoricul comenzilor când începe intervalul ales.");
       setReloadKey((key) => key + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
