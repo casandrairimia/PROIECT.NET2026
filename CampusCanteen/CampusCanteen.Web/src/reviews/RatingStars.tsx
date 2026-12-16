@@ -1,4 +1,4 @@
-export const RATINGS = [1, 2, 3, 4, 5];
+import { RATINGS } from "./ratingValues";
 
 export function RatingStars({ rating }: { rating: number }) {
   return (
