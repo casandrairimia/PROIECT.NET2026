@@ -18,7 +18,11 @@ import {
 import { ApiError, fetchWithSession } from "./api/client";
 import { placeOrder, type PlaceOrderRequest } from "./api/orders";
 import { getMyWaitlist, joinWaitlist } from "./api/waitlist";
-import { normalizeSearch } from "./menu/catalog";
+import {
+  classifyDishCategory,
+  normalizeSearch,
+  type DishCategory,
+} from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
 import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
@@ -172,6 +176,9 @@ export default function MenuPage({
   const [availableOnly, setAvailableOnly] = useState(false);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [page, setPage] = useState(1);
+  const [selectedCategory, setSelectedCategory] = useState<
+    DishCategory | "Toate"
+  >("Toate");
   const [detailsDish, setDetailsDish] = useState<MenuDish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartFeedback, setCartFeedback] = useState("");
@@ -247,6 +254,7 @@ export default function MenuPage({
     setQuerySearch("");
     setAvailableOnly(false);
     setExcludedAllergens([]);
+    setSelectedCategory("Toate");
     setPage(1);
   }
 
@@ -271,6 +279,39 @@ export default function MenuPage({
       ),
     [cart],
   );
+  const categoryOrder: Array<DishCategory | "Toate"> = [
+    "Toate",
+    "Ciorbe & supe",
+    "Fel principal",
+    "Garnituri",
+    "Salate",
+    "Desert",
+    "Paine",
+    "Alte preparate",
+  ];
+  const groupedDishes = useMemo(() => {
+    const groups = new Map<DishCategory, MenuDish[]>();
+    dishes.forEach((dish) => {
+      const category = classifyDishCategory(
+        dish.item.title,
+        dish.item.description,
+        dish.item.ingredients,
+      );
+      const group = groups.get(category) ?? [];
+      group.push(dish);
+      groups.set(category, group);
+    });
+    return groups;
+  }, [dishes]);
+  const visibleCategories = categoryOrder.filter(
+    (category) =>
+      category === "Toate" ||
+      groupedDishes.has(category as DishCategory),
+  );
+  const visibleDishes =
+    selectedCategory === "Toate"
+      ? dishes
+      : groupedDishes.get(selectedCategory) ?? [];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -888,6 +929,22 @@ export default function MenuPage({
             )}
           </section>
 
+          {dishes.length > 0 && (
+            <nav className="dish-category-nav" aria-label="Categorii preparate">
+              {visibleCategories.map((category) => (
+                <button
+                  type="button"
+                  key={category}
+                  className={selectedCategory === category ? "active" : ""}
+                  aria-pressed={selectedCategory === category}
+                  onClick={() => setSelectedCategory(category)}
+                >
+                  {category}
+                </button>
+              ))}
+            </nav>
+          )}
+
           <div className="menu-toolbar">
             <p>
               {totalCount} {totalCount === 1 ? "preparat" : "preparate"}
@@ -940,28 +997,49 @@ export default function MenuPage({
                   </button>
                 </div>
               ) : (
-                <div className="dish-list dish-list-grid">
-                  {dishes.map((dish) => (
-                    <DishCard
-                      key={dish.entryId}
-                      dish={dish}
-                      favorite={favorites.contains(dish.item.id)}
-                      savingFavorite={favorites.disabled}
-                      onFavorite={accessToken ? () => favorites.toggle(dish.item) : undefined}
-                      quantity={
-                        cart.find((line) => line.dish.entryId === dish.entryId)
-                          ?.quantity ?? 0
-                      }
-                      price={formatPrice(dish.item.price)}
-                      placingOrder={placingOrder || preparingReorder}
-                      waitlistState={waitlistStates[dish.entryId]?.status ?? "idle"}
-                      waitlistMessage={waitlistStates[dish.entryId]?.message ?? ""}
-                      onDetails={setDetailsDish}
-                      onQuantityChange={updateQuantity}
-                      onJoinWaitlist={handleJoinWaitlist}
-                    />
+                <>
+                  {(selectedCategory === "Toate"
+                    ? categoryOrder
+                        .filter((category): category is DishCategory => category !== "Toate")
+                        .filter((category) => groupedDishes.has(category))
+                        .map((category) => ({
+                          category,
+                          dishes: groupedDishes.get(category) ?? [],
+                        }))
+                    : [{
+                        category: selectedCategory,
+                        dishes: visibleDishes,
+                      }]
+                  ).map((section) => (
+                    <section className="dish-category-section" key={section.category}>
+                      {selectedCategory === "Toate" && (
+                        <h2 className="dish-category-heading">{section.category}</h2>
+                      )}
+                      <div className="dish-list dish-list-grid">
+                        {section.dishes.map((dish) => (
+                          <DishCard
+                            key={dish.entryId}
+                            dish={dish}
+                            favorite={favorites.contains(dish.item.id)}
+                            savingFavorite={favorites.disabled}
+                            onFavorite={accessToken ? () => favorites.toggle(dish.item) : undefined}
+                            quantity={
+                              cart.find((line) => line.dish.entryId === dish.entryId)
+                                ?.quantity ?? 0
+                            }
+                            price={formatPrice(dish.item.price)}
+                            placingOrder={placingOrder || preparingReorder}
+                            waitlistState={waitlistStates[dish.entryId]?.status ?? "idle"}
+                            waitlistMessage={waitlistStates[dish.entryId]?.message ?? ""}
+                            onDetails={setDetailsDish}
+                            onQuantityChange={updateQuantity}
+                            onJoinWaitlist={handleJoinWaitlist}
+                          />
+                        ))}
+                      </div>
+                    </section>
                   ))}
-                </div>
+                </>
               )}
               {totalCount > 0 && (
                 <nav
