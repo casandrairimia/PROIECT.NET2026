@@ -37,7 +37,13 @@ function makeAdminToken(role = "CanteenAdmin") {
 
 async function prepareAdmin(
   page: Page,
-  options: { role?: string; items?: TestMenuItem[]; menus?: TestDailyMenu[]; failReads?: boolean } = {},
+  options: {
+    role?: string;
+    items?: TestMenuItem[];
+    menus?: TestDailyMenu[];
+    failReads?: boolean;
+    rejectDelete?: boolean;
+  } = {},
 ) {
   let items = structuredClone(options.items ?? initialItems);
   let menus = structuredClone(options.menus ?? []);
@@ -69,8 +75,8 @@ async function prepareAdmin(
           title: item.name,
           description: item.description,
           price: item.price,
-          ingredients: ["legume"],
-          allergens: [],
+          ingredients: ["morcov", "cartof"],
+          allergens: ["țelină"],
           imageUrl: null,
         },
       });
@@ -91,6 +97,12 @@ async function prepareAdmin(
     }
 
     if (method === "DELETE" && pathname.startsWith("/api/v1/menu-items/")) {
+      if (options.rejectDelete) {
+        return route.fulfill({
+          status: 409,
+          json: { detail: "Preparatul este folosit într-un meniu și nu poate fi șters." },
+        });
+      }
       const id = pathname.split("/").at(-1);
       items = items.filter((item) => item.id !== id);
       return route.fulfill({ status: 204, body: "" });
@@ -197,15 +209,51 @@ test("admin edits and deletes a dish", async ({ page }) => {
   const { requests } = await prepareAdmin(page);
   await page.getByRole("button", { name: "Editează" }).click();
   await expect(page.getByLabel("Nume", { exact: true })).toHaveValue("Ciorbă de legume");
+  await expect(page.getByLabel("Ingrediente, separate prin virgulă")).toHaveValue("morcov, cartof");
+  await expect(page.getByLabel("Ingrediente, separate prin virgulă")).toHaveAttribute("readonly", "");
+  await expect(page.getByLabel("Alergeni, separați prin virgulă")).toHaveValue("țelină");
+  await expect(page.getByLabel("Alergeni, separați prin virgulă")).toHaveAttribute("readonly", "");
   await page.getByLabel("Nume", { exact: true }).fill("Ciorbă de legume cu leuștean");
   await page.getByRole("button", { name: "Salvează modificările" }).click();
 
   await expect(page.getByText("Ciorbă de legume cu leuștean")).toBeVisible();
   expect(requests.some((request) => request.method === "PUT" && request.path === "/api/v1/menu-items/dish-soup")).toBe(true);
 
+  let confirmationMessage = "";
+  page.once("dialog", (dialog) => {
+    confirmationMessage = dialog.message();
+    void dialog.accept();
+  });
   await page.getByRole("button", { name: "Șterge" }).click();
+  expect(confirmationMessage).toContain("Ciorbă de legume cu leuștean");
   await expect(page.getByText("Preparatul a fost șters.")).toBeVisible();
   await expect(page.getByText("Ciorbă de legume cu leuștean")).toHaveCount(0);
+  expect(requests.some((request) => request.method === "DELETE" && request.path === "/api/v1/menu-items/dish-soup")).toBe(true);
+});
+
+test("admin can cancel dish deletion", async ({ page }) => {
+  const { requests } = await prepareAdmin(page);
+  let confirmationShown = false;
+  page.once("dialog", (dialog) => {
+    confirmationShown = dialog.type() === "confirm";
+    void dialog.dismiss();
+  });
+
+  await page.getByRole("button", { name: "Șterge" }).click();
+
+  expect(confirmationShown).toBe(true);
+  await expect(page.getByText("Ciorbă de legume", { exact: true })).toBeVisible();
+  expect(requests.some((request) => request.method === "DELETE")).toBe(false);
+});
+
+test("admin keeps a dish and shows the API conflict when deletion is refused", async ({ page }) => {
+  const { requests } = await prepareAdmin(page, { rejectDelete: true });
+  page.once("dialog", (dialog) => void dialog.accept());
+
+  await page.getByRole("button", { name: "Șterge" }).click();
+
+  await expect(page.getByRole("alert")).toContainText("Preparatul este folosit într-un meniu și nu poate fi șters.");
+  await expect(page.getByText("Ciorbă de legume", { exact: true })).toBeVisible();
   expect(requests.some((request) => request.method === "DELETE" && request.path === "/api/v1/menu-items/dish-soup")).toBe(true);
 });
 
