@@ -47,7 +47,8 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
   const [loadingWindows, setLoadingWindows] = useState(true);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<{ orderId: string; action: KitchenAction } | null>(null);
+  // The action being saved for each order; several orders can be updated at the same time.
+  const [busyActions, setBusyActions] = useState<ReadonlyMap<string, KitchenAction>>(() => new Map());
   const [feedback, setFeedback] = useState<ActionFeedback | null>(null);
   const [reload, setReload] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -145,7 +146,7 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
 
   async function updateStatus(order: KitchenOrder, action: KitchenAction) {
     const label = orderLabel(order.id);
-    setBusy({ orderId: order.id, action });
+    setBusyActions((current) => new Map(current).set(order.id, action));
     setFeedback(null);
     try {
       await markKitchenOrder(accessToken, order.id, action);
@@ -158,7 +159,11 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
         setReload((current) => current + 1);
       }
     } finally {
-      setBusy(null);
+      setBusyActions((current) => {
+        const next = new Map(current);
+        next.delete(order.id);
+        return next;
+      });
     }
   }
 
@@ -216,7 +221,7 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
                 <KitchenOrdersTable
                   orders={visibleOrders}
                   expanded={expanded}
-                  busy={busy}
+                  busyActions={busyActions}
                   feedback={feedback}
                   onToggle={toggleExpanded}
                   onAction={(order, action) => void updateStatus(order, action)}

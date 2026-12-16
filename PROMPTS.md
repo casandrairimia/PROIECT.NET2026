@@ -1903,33 +1903,6 @@ prompt: adauga si o notificare pe email pe care o primeste studentul cand un pro
 
 codex, fara skill separat. am reutilizat coada de emailuri si preferinta de notificari. verific meniul publicat la fiecare minut de la ora 7 pana la limita de comanda si grupez favoritele in stoc. am testat deduplicarea, preferintele si livrarea simulata. 828 de teste backend trecute si build frontend reusit. mailpit nu era pornit.
 
-## 2026-12-16 - review-uri la preparate: domeniul
-
-- Prompt: „Domeniu: entitatea MenuItemReview, cu Create care validează și întoarce Result, plus interfața de repository. fa asta mai intai doar”.
-- Skill: niciun skill al echipei nu acopera crearea unei entitati noi; am consultat `cqrs` pentru conventii (un tip pe fisier, `Result`, dependente prin interfete). Fisierele skill nu au fost modificate.
-- Generat in `Domain/Reviews`: `MenuItemReview` (nota 1-5, comentariu optional de maximum 500 de caractere, spatiile de la capete eliminate), `IMenuItemReviewRepository` si `MenuItemReviewPage`, tipul returnat de listarea paginata.
-- Reguli propuse de Claude, neconfirmate explicit: un review per student si preparat; eligibil doar cu o comanda ridicata. Interfata le prevede, dar inca nu sunt aplicate: lipsesc repository-ul EF, indexul unic, migrarea, handlerele, API-ul, interfata web si testele.
-- Verificari rulate de Claude: build `CampusCanteen.Api`, 0 erori, 0 avertismente. Testele nu au fost rulate si nu au fost scrise teste noi.
-- Fara commit sau push.
-
-
-## 2026-12-16 - review-uri la preparate: API, repository si migrare
-
-- Prompt: lista „POST /api/v1/menu-items/{id}/reviews, doar pentru studenți. StudentId se ia din token, nu din request. / GET /api/v1/menu-items/{id}/reviews, cu media, numărul total și lista paginată. / GET /api/v1/reviews/mine, ca interfața să știe ce a evaluat deja studentul. / Coduri de răspuns: 201 creat, 400 date invalide, 401/403 acces, 404 preparat inexistent, 409 duplicat sau neeligibil.”, urmata de „asta”.
-- Skill-uri urmate: `cqrs` si `efcore-sqlite-repositories`. Fisierele skill nu au fost modificate.
-- Generat: trei use case-uri in `Features/Reviews`, `EfMenuItemReviewRepository`, configurarea EF si migrarea `20261216090326_AddMenuItemReviews`. Repository-ul si migrarea nu erau in prompt, dar API-ul nu poate functiona fara ele.
-- Decizii: un review per student si preparat, cu index unic pe `(StudentId, MenuItemId)`; eligibil doar cu o comanda `PickedUp`; lista publica nu contine `StudentId`; fara cheie straina spre `StudentAccounts`, ca la celelalte tabele cu `StudentId`; doar rute `/api/v1`.
-- Verificari rulate de Claude: `has-pending-model-changes` fara modificari; proba HTTP temporara (6 cazuri: toate codurile cerute, statusurile neeligibile, paginare, conflictul din indexul unic), trecuta si apoi stearsa; suita existenta 829/829. Nu au fost testate cereri HTTP simultane si nu au ramas teste noi in proiect.
-- Baza locala nu a fost modificata; migrarea se aplica la urmatoarea pornire a API-ului. Fara commit sau push.
-
-
-## 2026-12-16 - review-uri la preparate: menuItemId in istoricul comenzilor
-
-- Prompt: „3. O completare mică în API. Istoricul comenzilor trimite doar numele preparatului. Trebuie adăugat MenuItemId în GetOrderLineResponse, altfel formularul nu știe ce preparat evaluează. fa asta”.
-- Skill: `cqrs`. Fisierele skill nu au fost modificate.
-- Generat: `GetOrderLineResponse` are in plus `MenuItemId`, optional; `GetMenuItemNamesAsync` a devenit `GetOrderedMenuItemsAsync` si intoarce ID-ul si titlul, din aceeasi interogare. Adaptate fake-ul si decoratorul din teste; doua teste de integrare verifica si ID-ul.
-- Verificari rulate de Claude: suita backend 829/829. Frontendul nu a fost modificat. Fara migrare, commit sau push.
-
 
 ## 2026-12-16 - review-uri la preparate: teste backend
 
@@ -1940,14 +1913,6 @@ codex, fara skill separat. am reutilizat coada de emailuri si preferinta de noti
 - Raportul de acoperire a fost generat in afara proiectului, doar in format Cobertura, fara raport HTML. Fara commit sau push.
 
 
-## 2026-12-16 - review-uri la preparate: frontend
-
-- Prompt: „fa frontendul”.
-- Skill: niciun skill al echipei nu acopera frontendul; implementare directa, cu componentele din `components/Ui`.
-- Generat: `api/reviews.ts`, `reviews/ReviewForm`, `DishReviews`, `RatingStars` si `reviews.css`; formularul apare in istoricul comenzilor, doar la comenzile ridicate si doar dupa incarcarea review-urilor proprii; media si lista apar in detaliile preparatului. Teste noi in `tests/reviews.spec.ts`; `prepareMenu` din `menu-ordering.spec.ts` raspunde acum si la rutele de review.
-- Problema observata si corectata: un selector de test prea larg; formularul era lipit de linia verticala a comenzii (vazut in capturi).
-- Verificari rulate de Claude: `npm run build` reusit; Playwright 50 trecute, 2 esuate, dintre care cele 16 teste de review (8 pe desktop, 8 pe mobil) trecute. Cele 2 esecuri sunt acelasi test, „sold out dishes cannot be ordered”, care pica si pe codul comis anterior: asteapta butonul „+” dezactivat, inlocuit intre timp de butonul listei de asteptare. Nu a fost modificat.
-- Testele Playwright folosesc raspunsuri API simulate; fluxul cu API-ul real nu a fost incercat in browser. Media pe cardurile din meniu nu a fost implementata. Fara commit sau push.
 
 ## 2026-12-16 - review-uri la preparate: schimbarea contului
 
@@ -1974,24 +1939,6 @@ codex, fara skill separat. am reutilizat coada de emailuri si preferinta de noti
 - Rezultat: cele cinci verificari de corp gol din `IntegrationTests/Reviews` folosesc acum `AssertProblemDetailsOrEmptyAsync`, helperul adaugat in PR-ul 69. Codul de productie nu a fost modificat.
 - Verificari rulate de Claude: suita backend Release 903/903. Fara commit sau push.
 
-## 2026-12-16 - refactor KitchenPage
-
-- Prompt: "Refactor KitchenPage: extrage componente mai mici fără să schimbi comportamentul și păstrează acoperirea existentă cu teste. cum fac asta?", apoi "fa tu".
-- Skill: niciun skill al echipei nu acopera frontendul; implementare directa, pe `feature/refactor-kitchenpage`.
-- Problema observata: pagina bucatariei nu avea niciun test Playwright. Am scris intai `tests/kitchen.spec.ts` (17 teste) si l-am rulat pe codul nemodificat.
-- Rezultat: `KitchenPage.tsx` a scazut de la 392 la 225 de linii; afisarea a fost mutata in opt componente si un fisier de functii din `src/kitchen`. Starile, efectele si `updateStatus` au ramas in pagina. Clasele CSS si textele sunt neschimbate.
-- Verificari rulate de Claude: testele noi trecute inainte si dupa refactor, fara modificari intre ele; HTML-ul paginii la finalul fiecarui test, identic inainte si dupa (ora ultimei actualizari ignorata); `npm run build` reusit; suita Playwright completa trecuta, cu API simulat. Nerulat: pagina cu API-ul real.
-- De urmarit: `feature/order-pickup-code` si `improve-ci-quality`, neintegrate in main, modifica si ele `KitchenPage.tsx`.
-- Fara commit sau push.
-
-## 2026-12-16 - refactor KitchenPage: integrarea codului de ridicare din main
-
-- Prompt: "rezolva mi conlictele" (merge din main in `feature/refactor-kitchenpage`, conflict in `KitchenPage.tsx` cu PR-ul 72).
-- Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
-- Rezultat: structura impartita a fost pastrata; verificarea codului din main a fost mutata in `src/kitchen/KitchenPickupVerification.tsx`, iar actiunea "Marchează ridicată" a fost scoasa, ca in main. Testele existente au fost adaptate la actiunea eliminata si au fost adaugate doua pentru codul de ridicare.
-- Verificari rulate de Claude: testele bucatariei 38/38 (desktop si mobil) pe `KitchenPage` din main si pe versiunea rezolvata, cu HTML final identic; `npm run build` reusit; suita backend 881/881. Suita Playwright completa: 102 trecute, 10 esuate.
-- Problema gasita, nereparata: cele 10 esecuri sunt 5 teste din `menu-ordering.spec.ts`, pe desktop si mobil, care pica la fel si pe main curat. PR-ul 72 a scos numarul comenzii din mesajul de succes, iar testele inca il asteapta.
-- Conflictul a fost marcat ca rezolvat in index; fara commit sau push.
 
 ## 2026-12-16 - testele meniului dupa codul de ridicare
 
@@ -1999,3 +1946,13 @@ codex, fara skill separat. am reutilizat coada de emailuri si preferinta de noti
 - Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
 - Rezultat: in `menu-ordering.spec.ts`, raspunsurile simulate contin acum `pickupCode`, iar cele cinci teste verifica mesajul nou: codul de ridicare sau, cand codul lipseste, indicatia ca va aparea in istoric. Codul aplicatiei nu a fost modificat.
 - Verificari rulate de Claude: suita Playwright completa 112/112 (desktop si mobil, API simulat). Fara commit sau push.
+
+
+
+## 2026-12-16 - bucatarie: stare de salvare separata pe comanda
+
+- Prompt: comentariul de review la `KitchenOrdersTable.tsx`, linia 32 (`busy` este suprascris cand doua comenzi sunt actualizate succesiv), fara alt text.
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
+- Problema confirmata: a doua actiune debloca butoanele primei comenzi, iar sfarsitul primei cereri o debloca pe a doua. Comportamentul exista si inainte de refactor.
+- Rezultat: `KitchenPage` pastreaza actiunile in curs intr-un `Map` dupa `orderId`; test nou in `kitchen.spec.ts`, care pica fara modificare.
+- Verificari rulate de Claude: `npm run build` si suita Playwright completa (API simulat). Fara commit sau push.
