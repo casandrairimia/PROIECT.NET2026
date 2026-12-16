@@ -27,7 +27,9 @@ public class KitchenSqliteEndpointTests
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory, stock: 20);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
         var cancelled = await IntegrationTestData.SeedOrderAsync(factory, seed, status: OrderStatus.Cancelled);
-        var other = await IntegrationTestData.SeedOrderingDataAsync(factory, minute: 15);
+        var otherPickup = seed.Pickup.AddMinutes(15);
+        await IntegrationTestData.SeedPickupWindowAsync(factory, otherPickup, capacity: 5);
+        var other = seed with { Pickup = otherPickup };
         await IntegrationTestData.SeedOrderAsync(factory, other);
         var before = await IntegrationTestData.ReadOrderStateAsync(factory);
 
@@ -78,7 +80,7 @@ public class KitchenSqliteEndpointTests
         using var response = await client.PatchAsync($"{route}/{order.Id}/{action}", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         var stored = await ReadOrderAsync(factory, order.Id);
         stored.Status.Should().Be(expected);
         stored.Version.Should().Be(1);

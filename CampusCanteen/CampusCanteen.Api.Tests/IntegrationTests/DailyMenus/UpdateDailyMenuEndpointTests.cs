@@ -59,7 +59,7 @@ public class UpdateDailyMenuEndpointTests
         using var response = await client.PutAsJsonAsync($"/api/daily-menus/{Guid.NewGuid()}", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
     }
 

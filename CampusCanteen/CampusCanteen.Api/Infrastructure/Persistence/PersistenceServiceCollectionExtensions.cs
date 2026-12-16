@@ -1,8 +1,10 @@
+using CampusCanteen.Api.Domain.Favorites;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Common;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.Reviews;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
 using CampusCanteen.Api.Domain.Waitlist;
@@ -27,6 +29,7 @@ public static class PersistenceServiceCollectionExtensions
             options.AddInterceptors(new SqliteTextNormalizationInterceptor());
         });
         services.AddScoped<IMenuItemRepository, EfMenuItemRepository>();
+        services.AddScoped<IFavoriteRepository, EfFavoriteRepository>();
         services.AddScoped<IMenuCatalogRepository, EfMenuCatalogRepository>();
         services.AddScoped<IStudentAccountRepository, EfStudentAccountRepository>();
         services.AddScoped<IOtpChallengeRepository, EfOtpChallengeRepository>();
@@ -38,6 +41,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<INotificationRepository, EfNotificationRepository>();
         services.AddScoped<IStockWaitlistRepository, StockWaitlistRepository>();
+        services.AddScoped<IMenuItemReviewRepository, EfMenuItemReviewRepository>();
         return services;
     }
 

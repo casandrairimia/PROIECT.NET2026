@@ -1877,3 +1877,92 @@ prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapsh
 rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
+
+
+## igiena repository - 14 decembrie 2026
+
+prompt: "backupul bazei de date: elimina backupul din repository si din istoricul git, adauga fisierele db in .gitignore si schimba parolele daca erau reale. repository in-memory: muta implementarea din proiectul api in proiectul de teste si actualizeaza configurarea testelor. igiena repository: scoate rapoartele vechi de coverage si rezultatele generate din git; adauga o licenta. fa un branch separat si implementeaza local, fara commit sau push pe github."
+
+implementare directa, fara skill: branch chore/repository-cleanup pornit din origin/main d52a503. doua repository-uri in-memory mutate in api.tests/fakes cu namespace de teste; duplicatul daily-menu eliminat si testele adaptate. eliminate patru fisiere db/backup si 49 rapoarte/asseturi coverage urmarite. reguli ignore extinse; licenta mit propusa pentru sursa.
+
+istoricul tuturor celor 67 de referinte a fost filtrat cu git-filter-repo intr-un mirror local separat, documentat in docs/repository-cleanup.md. istoricul clonei de lucru si cel de pe github raman neschimbate; mirror-ul nu include modificarile necomise. backupul continea sase conturi cu hashuri de parole; valorile nu au fost afisate si nu au fost schimbate conturi sau credentiale externe. confirmarea conturilor reale si resetarea de catre proprietari raman necesare.
+
+verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net11.0. zero cai db/coverage/rezultate in obiectele accesibile prin toate referintele mirror-ului. git check-ignore --no-index verifica bazele, backupurile, sidecarurile si rezultatele generate. git diff --check fara erori. fara commit sau push.
+
+## produse favorite pentru studenti
+
+prompt: poti adauga si optiunea de produse favorite in cazul studentului ?
+
+implementare directa cu codex, fara skill separat. am adaugat salvarea pe cont in sqlite, endpointurile pentru favorite si accesul din meniu. prima verificare a aratat ca la reconectare se golea cosul. am separat resetarea favoritelor de starea meniului. am verificat local testele backend, build-ul frontend si scenariile playwright cu api simulat pe desktop si mobil.
+
+prompt: pune si la sectiunea "profil si preferinte" preparatele favorite
+
+codex, fara skill separat. am adaugat lista si eliminarea favoritelor in profil, cu stare comuna cu meniul. am grupat formularul si mesajele in aceeasi coloana. build frontend reusit si 40 de teste playwright trecute cu api simulat.
+
+prompt: adauga si o notificare pe email pe care o primeste studentul cand un produs favorit al lui se afla in meniul zilei
+
+codex, fara skill separat. am reutilizat coada de emailuri si preferinta de notificari. verific meniul publicat la fiecare minut de la ora 7 pana la limita de comanda si grupez favoritele in stoc. am testat deduplicarea, preferintele si livrarea simulata. 828 de teste backend trecute si build frontend reusit. mailpit nu era pornit.
+
+## 2026-12-16 - review-uri la preparate: domeniul
+
+- Prompt: „Domeniu: entitatea MenuItemReview, cu Create care validează și întoarce Result, plus interfața de repository. fa asta mai intai doar”.
+- Skill: niciun skill al echipei nu acopera crearea unei entitati noi; am consultat `cqrs` pentru conventii (un tip pe fisier, `Result`, dependente prin interfete). Fisierele skill nu au fost modificate.
+- Generat in `Domain/Reviews`: `MenuItemReview` (nota 1-5, comentariu optional de maximum 500 de caractere, spatiile de la capete eliminate), `IMenuItemReviewRepository` si `MenuItemReviewPage`, tipul returnat de listarea paginata.
+- Reguli propuse de Claude, neconfirmate explicit: un review per student si preparat; eligibil doar cu o comanda ridicata. Interfata le prevede, dar inca nu sunt aplicate: lipsesc repository-ul EF, indexul unic, migrarea, handlerele, API-ul, interfata web si testele.
+- Verificari rulate de Claude: build `CampusCanteen.Api`, 0 erori, 0 avertismente. Testele nu au fost rulate si nu au fost scrise teste noi.
+- Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: API, repository si migrare
+
+- Prompt: lista „POST /api/v1/menu-items/{id}/reviews, doar pentru studenți. StudentId se ia din token, nu din request. / GET /api/v1/menu-items/{id}/reviews, cu media, numărul total și lista paginată. / GET /api/v1/reviews/mine, ca interfața să știe ce a evaluat deja studentul. / Coduri de răspuns: 201 creat, 400 date invalide, 401/403 acces, 404 preparat inexistent, 409 duplicat sau neeligibil.”, urmata de „asta”.
+- Skill-uri urmate: `cqrs` si `efcore-sqlite-repositories`. Fisierele skill nu au fost modificate.
+- Generat: trei use case-uri in `Features/Reviews`, `EfMenuItemReviewRepository`, configurarea EF si migrarea `20261216090326_AddMenuItemReviews`. Repository-ul si migrarea nu erau in prompt, dar API-ul nu poate functiona fara ele.
+- Decizii: un review per student si preparat, cu index unic pe `(StudentId, MenuItemId)`; eligibil doar cu o comanda `PickedUp`; lista publica nu contine `StudentId`; fara cheie straina spre `StudentAccounts`, ca la celelalte tabele cu `StudentId`; doar rute `/api/v1`.
+- Verificari rulate de Claude: `has-pending-model-changes` fara modificari; proba HTTP temporara (6 cazuri: toate codurile cerute, statusurile neeligibile, paginare, conflictul din indexul unic), trecuta si apoi stearsa; suita existenta 829/829. Nu au fost testate cereri HTTP simultane si nu au ramas teste noi in proiect.
+- Baza locala nu a fost modificata; migrarea se aplica la urmatoarea pornire a API-ului. Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: menuItemId in istoricul comenzilor
+
+- Prompt: „3. O completare mică în API. Istoricul comenzilor trimite doar numele preparatului. Trebuie adăugat MenuItemId în GetOrderLineResponse, altfel formularul nu știe ce preparat evaluează. fa asta”.
+- Skill: `cqrs`. Fisierele skill nu au fost modificate.
+- Generat: `GetOrderLineResponse` are in plus `MenuItemId`, optional; `GetMenuItemNamesAsync` a devenit `GetOrderedMenuItemsAsync` si intoarce ID-ul si titlul, din aceeasi interogare. Adaptate fake-ul si decoratorul din teste; doua teste de integrare verifica si ID-ul.
+- Verificari rulate de Claude: suita backend 829/829. Frontendul nu a fost modificat. Fara migrare, commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: teste backend
+
+- Prompt: „testele”.
+- Skill-uri urmate: `unit-testing` si `integration-testing`. Fisierele skill nu au fost modificate.
+- Generat: teste unitare pentru `MenuItemReview` si cele trei handlere, cu `FakeMenuItemReviewRepository`; teste de integrare pentru cele trei endpointuri, inclusiv cinci cereri simultane; un test de repository in care doar indexul unic respinge duplicatul. Helpere noi in `IntegrationTestData`. Codul de productie nu a fost modificat.
+- Verificari rulate de Claude: 59 de teste noi; suita completa de doua ori, 888/888; testul cu cereri simultane repetat de 10 ori, trecut de fiecare data; acoperire 100% linii si ramuri pentru domeniul si handlerele de review, masurata doar din testele unitare (Coverlet, XPlat Code Coverage, fara excluderi).
+- Raportul de acoperire a fost generat in afara proiectului, doar in format Cobertura, fara raport HTML. Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: frontend
+
+- Prompt: „fa frontendul”.
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa, cu componentele din `components/Ui`.
+- Generat: `api/reviews.ts`, `reviews/ReviewForm`, `DishReviews`, `RatingStars` si `reviews.css`; formularul apare in istoricul comenzilor, doar la comenzile ridicate si doar dupa incarcarea review-urilor proprii; media si lista apar in detaliile preparatului. Teste noi in `tests/reviews.spec.ts`; `prepareMenu` din `menu-ordering.spec.ts` raspunde acum si la rutele de review.
+- Problema observata si corectata: un selector de test prea larg; formularul era lipit de linia verticala a comenzii (vazut in capturi).
+- Verificari rulate de Claude: `npm run build` reusit; Playwright 50 trecute, 2 esuate, dintre care cele 16 teste de review (8 pe desktop, 8 pe mobil) trecute. Cele 2 esecuri sunt acelasi test, „sold out dishes cannot be ordered”, care pica si pe codul comis anterior: asteapta butonul „+” dezactivat, inlocuit intre timp de butonul listei de asteptare. Nu a fost modificat.
+- Testele Playwright folosesc raspunsuri API simulate; fluxul cu API-ul real nu a fost incercat in browser. Media pe cardurile din meniu nu a fost implementata. Fara commit sau push.
+
+## 2026-12-16 - review-uri la preparate: schimbarea contului
+
+- Prompt: "Putem șterge review-urile vechi când se schimbă contul? Altfel, notele și comentariile unui student ar putea apărea pentru scurt timp în istoricul următorului student care se autentifică."
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
+- Rezultat: `OrderHistoryPage` primeste `key={accessToken}` in `App.tsx`, deci la alt cont pagina porneste de la zero (comenzi, review-uri, formulare incepute). Test Playwright nou in `tests/reviews.spec.ts`: al doilea student nu vede review-ul primului cat timp lista lui inca se incarca.
+- Observatie: prin fluxul actual pagina se demonta deja la deconectare si la expirarea sesiunii, deci testul trece si fara `key`; modificarea este o protectie, nu repararea unei scurgeri reproduse.
+- Problema gasita, nereparata: dupa merge-ul 3a7a123 snapshot-ul EF nu contine `MenuItemReview`, iar testele de integrare esueaza cu `PendingModelChangesWarning`. Cele cinci intrari anterioare despre review-uri lipsesc din acest jurnal dupa acelasi merge.
+- Verificari rulate de Claude: `npm run build` reusit; Playwright 58/58 (desktop si mobil, API simulat). Fara commit sau push.
+
+## 2026-12-16 - review-uri la preparate: repararea merge-ului cu main
+
+- Prompt: "da, fa asta" (dupa propunerea de a regenera migrarea, a actualiza baza locala si a recupera intrarile din jurnal).
+- Skill: niciun skill al echipei nu descrie conflictele de migrari; am urmat indicatia EF din comentariul snapshot-ului. Fisierele skill nu au fost modificate.
+- Rezultat: migrarea `20261216090326_AddMenuItemReviews` a fost inlocuita cu `20261216134831_AddMenuItemReviews`, regenerata cu `dotnet ef migrations add` dupa migrarile de favorite din main. Operatiile sunt identice cu cele vechi. Cele cinci intrari pierdute la merge au fost recuperate din 0d5abb1.
+- Baza locala: copie in `campuscanteen-dev.backup-2026-12-16.db` (ignorata de git), apoi id-ul vechi al migrarii redenumit in `__EFMigrationsHistory`. Cele doua review-uri s-au pastrat.
+- Verificari rulate de Claude: `has-pending-model-changes` fara modificari; suita backend 898/898; migrarile ramase din main aplicate cu succes pe o copie a bazei locale. Nerulat: pornirea API-ului pe baza locala.
+- Fara commit sau push.

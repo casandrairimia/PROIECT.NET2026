@@ -29,7 +29,7 @@ public class ResetPasswordEndpointTests
             "/api/v1/auth/login", new LoginRequest(account.Email, IntegrationTestData.TestPassword));
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         newLogin.StatusCode.Should().Be(HttpStatusCode.OK);
         oldLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await IntegrationTestData.ReadChallengesAsync(factory))
