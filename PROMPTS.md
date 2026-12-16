@@ -1888,3 +1888,23 @@ implementare directa, fara skill: branch chore/repository-cleanup pornit din ori
 istoricul tuturor celor 67 de referinte a fost filtrat cu git-filter-repo intr-un mirror local separat, documentat in docs/repository-cleanup.md. istoricul clonei de lucru si cel de pe github raman neschimbate; mirror-ul nu include modificarile necomise. backupul continea sase conturi cu hashuri de parole; valorile nu au fost afisate si nu au fost schimbate conturi sau credentiale externe. confirmarea conturilor reale si resetarea de catre proprietari raman necesare.
 
 verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net11.0. zero cai db/coverage/rezultate in obiectele accesibile prin toate referintele mirror-ului. git check-ignore --no-index verifica bazele, backupurile, sidecarurile si rezultatele generate. git diff --check fara erori. fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: domeniul
+
+- Prompt: „Domeniu: entitatea MenuItemReview, cu Create care validează și întoarce Result, plus interfața de repository. fa asta mai intai doar”.
+- Skill: niciun skill al echipei nu acopera crearea unei entitati noi; am consultat `cqrs` pentru conventii (un tip pe fisier, `Result`, dependente prin interfete). Fisierele skill nu au fost modificate.
+- Generat in `Domain/Reviews`: `MenuItemReview` (nota 1-5, comentariu optional de maximum 500 de caractere, spatiile de la capete eliminate), `IMenuItemReviewRepository` si `MenuItemReviewPage`, tipul returnat de listarea paginata.
+- Reguli propuse de Claude, neconfirmate explicit: un review per student si preparat; eligibil doar cu o comanda ridicata. Interfata le prevede, dar inca nu sunt aplicate: lipsesc repository-ul EF, indexul unic, migrarea, handlerele, API-ul, interfata web si testele.
+- Verificari rulate de Claude: build `CampusCanteen.Api`, 0 erori, 0 avertismente. Testele nu au fost rulate si nu au fost scrise teste noi.
+- Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: API, repository si migrare
+
+- Prompt: lista „POST /api/v1/menu-items/{id}/reviews, doar pentru studenți. StudentId se ia din token, nu din request. / GET /api/v1/menu-items/{id}/reviews, cu media, numărul total și lista paginată. / GET /api/v1/reviews/mine, ca interfața să știe ce a evaluat deja studentul. / Coduri de răspuns: 201 creat, 400 date invalide, 401/403 acces, 404 preparat inexistent, 409 duplicat sau neeligibil.”, urmata de „asta”.
+- Skill-uri urmate: `cqrs` si `efcore-sqlite-repositories`. Fisierele skill nu au fost modificate.
+- Generat: trei use case-uri in `Features/Reviews`, `EfMenuItemReviewRepository`, configurarea EF si migrarea `20261216090326_AddMenuItemReviews`. Repository-ul si migrarea nu erau in prompt, dar API-ul nu poate functiona fara ele.
+- Decizii: un review per student si preparat, cu index unic pe `(StudentId, MenuItemId)`; eligibil doar cu o comanda `PickedUp`; lista publica nu contine `StudentId`; fara cheie straina spre `StudentAccounts`, ca la celelalte tabele cu `StudentId`; doar rute `/api/v1`.
+- Verificari rulate de Claude: `has-pending-model-changes` fara modificari; proba HTTP temporara (6 cazuri: toate codurile cerute, statusurile neeligibile, paginare, conflictul din indexul unic), trecuta si apoi stearsa; suita existenta 829/829. Nu au fost testate cereri HTTP simultane si nu au ramas teste noi in proiect.
+- Baza locala nu a fost modificata; migrarea se aplica la urmatoarea pornire a API-ului. Fara commit sau push.

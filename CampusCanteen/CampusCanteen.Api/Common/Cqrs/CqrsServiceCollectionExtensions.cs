@@ -50,6 +50,10 @@ using CampusCanteen.Api.Features.StudentProfiles.UpdateStudentProfile;
 using CampusCanteen.Api.Features.Notifications.GetNotifications;
 using CampusCanteen.Api.Features.Notifications.MarkNotificationRead;
 
+using CampusCanteen.Api.Features.Reviews.CreateReview;
+using CampusCanteen.Api.Features.Reviews.GetMenuItemReviews;
+using CampusCanteen.Api.Features.Reviews.GetMyReviews;
+
 namespace CampusCanteen.Api.Common.Cqrs;
 
 public static class CqrsServiceCollectionExtensions
@@ -133,6 +137,10 @@ public static class CqrsServiceCollectionExtensions
 
         services.AddScoped<IQueryHandler<GetNotificationsQuery, Result<GetNotificationsResponse>>, GetNotificationsHandler>();
         services.AddScoped<ICommandHandler<MarkNotificationReadCommand, Result<bool>>, MarkNotificationReadHandler>();
+
+        services.AddScoped<ICommandHandler<CreateReviewCommand, Result<CreateReviewResponse>>, CreateReviewHandler>();
+        services.AddScoped<IQueryHandler<GetMenuItemReviewsQuery, Result<GetMenuItemReviewsResponse>>, GetMenuItemReviewsHandler>();
+        services.AddScoped<IQueryHandler<GetMyReviewsQuery, Result<GetMyReviewsResponse>>, GetMyReviewsHandler>();
         return services;
     }
 }

@@ -8,6 +8,10 @@ public sealed class MenuItemReview
     public const int MaxRating = 5;
     public const int MaxCommentLength = 500;
 
+    // Shared by the handler's check and the repository's unique-index conflict.
+    public static readonly Error AlreadyReviewed =
+        Error.Conflict("Review.AlreadyExists", "Ai evaluat deja acest preparat.");
+
     public Guid Id { get; private set; }
     public Guid StudentId { get; private set; }
     public Guid MenuItemId { get; private set; }
