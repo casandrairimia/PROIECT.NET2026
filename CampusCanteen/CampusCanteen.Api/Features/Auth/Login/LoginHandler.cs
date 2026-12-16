@@ -27,12 +27,7 @@ public sealed class LoginHandler(
                 Error.Validation("Auth.InvalidLogin", "Introdu emailul și parola."));
         }
 
-        var account = await accounts.FindByEmailAsync(email, cancellationToken);
         var normalizedEmail = email.ToUpperInvariant();
-        var passwordIsValid = account is null
-            ? security.VerifyUnknownAccountPassword(password)
-            : security.VerifyPassword(account, password);
-
         var remainingLockout = loginAttemptLockout.GetRemainingLockout(normalizedEmail);
         if (remainingLockout is { } retryAfter)
         {
@@ -41,6 +36,11 @@ public sealed class LoginHandler(
                 "Ai făcut prea multe încercări. Încearcă din nou după expirarea blocării.",
                 Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))));
         }
+
+        var account = await accounts.FindByEmailAsync(email, cancellationToken);
+        var passwordIsValid = account is null
+            ? security.VerifyUnknownAccountPassword(password)
+            : security.VerifyPassword(account, password);
 
         if (account is null || !passwordIsValid)
         {

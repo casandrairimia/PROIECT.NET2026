@@ -106,6 +106,8 @@ public class LoginHandlerTests
         locked.Error.Type.Should().Be(ErrorType.TooManyRequests);
         locked.Error.Code.Should().Be("Auth.LoginLocked");
         locked.Error.RetryAfterSeconds.Should().Be(900);
+        context.Accounts.FindByEmailCallCount.Should().Be(LoginAttemptLockout.FailureLimit);
+        context.Security.PasswordChecks.Should().Be(LoginAttemptLockout.FailureLimit);
 
         context.Time.SetUtcNow(context.Time.GetUtcNow().Add(LoginAttemptLockout.LockoutDuration));
         var afterLockout = await handler.HandleAsync(new LoginCommand(account.Email, Password));
