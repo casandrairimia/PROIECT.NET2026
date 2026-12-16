@@ -52,6 +52,7 @@ interface Kitchen {
   onAction?: (route: Route, orderId: string, action: string) => Promise<void>;
   orderRequests: string[];
   windowDates: string[];
+  onPickupCode?: (route: Route, step: string, code: string) => Promise<void>;
   actions: string[];
 }
 
@@ -92,6 +93,9 @@ async function openKitchen(page: Page, overrides: Partial<Kitchen> = {}) {
           ? route.fulfill({ status: 500, json: { title: "Baza de date nu răspunde." } })
           : route.fulfill({ json: { ...slot, orders: kitchen.orders } });
       }
+      const step = url.pathname.match(/^\/api\/v1\/kitchen\/orders\/(verify|confirm)-pickup$/)?.[1];
+      if (step && kitchen.onPickupCode)
+        return kitchen.onPickupCode(route, step, route.request().postDataJSON().code);
       const action = url.pathname.match(/^\/api\/v1\/kitchen\/orders\/([^/]+)\/([^/]+)$/);
       if (action && route.request().method() === "PATCH") {
         kitchen.actions.push(`${action[1].slice(0, 8)} ${action[2]}`);
@@ -212,8 +216,8 @@ test("each status offers only its allowed actions", async ({ page }) => {
   await openKitchen(page);
 
   for (const [prefix, actions] of [
-    ["aaaaaaaa", ["Comandă gata", "Marchează ridicată", "Marchează neprezentat"]],
-    ["bbbbbbbb", ["Marchează ridicată", "Marchează neprezentat"]],
+    ["aaaaaaaa", ["Comandă gata", "Marchează neprezentat"]],
+    ["bbbbbbbb", ["Marchează neprezentat"]],
     ["cccccccc", []],
     ["dddddddd", []],
     ["eeeeeeee", []],
@@ -239,12 +243,12 @@ test("a successful action blocks its order while saving, then reloads and confir
   await details(page, "aaaaaaaa").getByRole("button", { name: "Comandă gata" }).click();
 
   await expect(details(page, "aaaaaaaa").getByRole("button")).toHaveText([
-    "Se salvează…", "Marchează ridicată", "Marchează neprezentat",
+    "Se salvează…", "Marchează neprezentat",
   ]);
   for (const button of await details(page, "aaaaaaaa").getByRole("button").all())
     await expect(button).toBeDisabled();
   await expect(
-    details(page, "bbbbbbbb").getByRole("button", { name: "Marchează ridicată" }),
+    details(page, "bbbbbbbb").getByRole("button", { name: "Marchează neprezentat" }),
   ).toBeEnabled();
 
   release();
@@ -364,4 +368,61 @@ test("portions are sorted and long lists can be expanded", async ({ page }) => {
   await expect(portions.locator("b")).toHaveCount(14);
   await portions.getByRole("button", { name: "Arată mai puține" }).click();
   await expect(portions.locator("b")).toHaveCount(12);
+});
+
+test("a pickup code is checked, then confirmed, and the orders reload", async ({ page }) => {
+  const requests: string[] = [];
+  const kitchen = await openKitchen(page);
+  kitchen.onPickupCode = (route, step, code) => {
+    requests.push(`${step} ${code}`);
+    if (step === "confirm") kitchen.orders = [order("aaaaaaaa", "PickedUp")];
+    return route.fulfill({
+      json: {
+        orderReference: "AAAAAAAA",
+        pickupStartsAt: firstWindow.startsAt,
+        pickupEndsAt: firstWindow.endsAt,
+        status: "Ready",
+        totalPrice: 25,
+        items: [{ name: "Supa", quantity: 2 }],
+      },
+    });
+  };
+  const section = page.getByRole("region", { name: "Verifică ridicarea" });
+  const input = section.getByLabel("Cod de ridicare");
+  const verify = section.getByRole("button", { name: "Verifică" });
+  await expect(page.locator(".kitchen-order-row")).toHaveCount(5);
+
+  await input.pressSequentially("12a34");
+  await expect(input).toHaveValue("1234");
+  await expect(verify).toBeDisabled();
+  await input.fill("123456789");
+  await verify.click();
+
+  await expect(section.getByText("Comanda AAAAAAAA · 12:00–12:15")).toBeVisible();
+  await expect(section.getByRole("listitem")).toHaveText("Supa × 2");
+  await expect(section.getByText(/^Total: 25,00/)).toBeVisible();
+  await section.getByRole("button", { name: "Confirmă predarea" }).click();
+
+  await expect(section.getByRole("status")).toHaveText(
+    "Comanda a fost predată și codul a fost dezactivat.",
+  );
+  await expect(input).toHaveValue("");
+  await expect(page.locator(".kitchen-order-row")).toHaveCount(1);
+  expect(requests).toEqual(["verify 123456789", "confirm 123456789"]);
+});
+
+test("a refused pickup code shows the reason and cannot be confirmed", async ({ page }) => {
+  await openKitchen(page, {
+    onPickupCode: (route) =>
+      route.fulfill({ status: 409, json: "Codul devine activ la începutul intervalului de ridicare." }),
+  });
+  const section = page.getByRole("region", { name: "Verifică ridicarea" });
+
+  await section.getByLabel("Cod de ridicare").fill("123456789");
+  await section.getByRole("button", { name: "Verifică" }).click();
+
+  await expect(section.getByRole("alert")).toHaveText(
+    "Codul devine activ la începutul intervalului de ridicare.",
+  );
+  await expect(section.getByRole("button", { name: "Confirmă predarea" })).toHaveCount(0);
 });

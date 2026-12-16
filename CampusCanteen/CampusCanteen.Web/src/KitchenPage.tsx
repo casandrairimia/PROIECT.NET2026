@@ -14,6 +14,7 @@ import { KitchenFeedback } from "./kitchen/KitchenFeedback";
 import { KitchenFilters } from "./kitchen/KitchenFilters";
 import { KitchenOrdersHeading } from "./kitchen/KitchenOrdersHeading";
 import { KitchenOrdersTable } from "./kitchen/KitchenOrdersTable";
+import { KitchenPickupVerification } from "./kitchen/KitchenPickupVerification";
 import { KitchenPortions } from "./kitchen/KitchenPortions";
 import { KitchenStatusFilters, type StatusFilter } from "./kitchen/KitchenStatusFilters";
 import { KitchenSummaryCards } from "./kitchen/KitchenSummaryCards";
@@ -192,6 +193,10 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
         )}
 
         <section className="kitchen-orders-card" aria-labelledby="orders-heading">
+          <KitchenPickupVerification
+            accessToken={accessToken}
+            onConfirmed={() => setReload((current) => current + 1)}
+          />
           <KitchenOrdersHeading
             selectedWindow={selectedWindow}
             lastUpdated={lastUpdated}

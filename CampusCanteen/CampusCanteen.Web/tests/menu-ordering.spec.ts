@@ -125,7 +125,7 @@ async function prepareMenu(page: Page) {
             },
           ],
         });
-      return route.fulfill({ json: { orderId: "order-123" }, status: 201 });
+      return route.fulfill({ json: { orderId: "order-123", pickupCode: null }, status: 201 });
     },
   );
   await page.goto("/");
@@ -222,7 +222,7 @@ test("placing an order sends selected quantities and clears the cart on success"
   let submitted: Record<string, unknown> | undefined;
   await page.route("**/api/v1/orders", async (route) => {
     submitted = route.request().postDataJSON();
-    return route.fulfill({ status: 201, json: { orderId: "order-123" } });
+    return route.fulfill({ status: 201, json: { orderId: "order-123", pickupCode: null } });
   });
   await page
     .locator(".dish-card")
@@ -232,7 +232,9 @@ test("placing an order sends selected quantities and clears the cart on success"
   const cart = await openCart(page, isMobile);
   await cart.getByLabel("Ora ridicării").selectOption("window-1");
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("order-123");
+  await expect(cart.locator(".order-message")).toContainText(
+    "Codul de ridicare va apărea în istoricul comenzilor când începe intervalul ales.",
+  );
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },
   ]);
@@ -248,7 +250,7 @@ test("a retried order reuses its idempotency key", async ({
   await page.route("**/api/v1/orders", async (route) => {
     keys.push(route.request().headers()["idempotency-key"]);
     if (keys.length === 1) return route.abort("failed");
-    return route.fulfill({ status: 201, json: { orderId: `order-${keys.length}` } });
+    return route.fulfill({ status: 201, json: { orderId: `order-${keys.length}`, pickupCode: `12345678${keys.length}` } });
   });
   const soupCard = page.locator(".dish-card").first();
   await soupCard.getByRole("button", { name: /Adaugă Supa/ }).click();
@@ -258,7 +260,7 @@ test("a retried order reuses its idempotency key", async ({
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
   await expect(cart.locator(".order-line")).toHaveCount(1);
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("order-2");
+  await expect(cart.locator(".order-message")).toContainText("Cod de ridicare: 123456782.");
 
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
@@ -272,7 +274,7 @@ test("a changed order after a failed attempt gets a new idempotency key", async 
   await page.route("**/api/v1/orders", async (route) => {
     keys.push(route.request().headers()["idempotency-key"]);
     if (keys.length === 1) return route.abort("failed");
-    return route.fulfill({ status: 201, json: { orderId: "changed-order" } });
+    return route.fulfill({ status: 201, json: { orderId: "changed-order", pickupCode: "234567891" } });
   });
   const soupCard = page.locator(".dish-card").first();
   await soupCard.getByRole("button", { name: /Adaugă Supa/ }).click();
@@ -283,7 +285,7 @@ test("a changed order after a failed attempt gets a new idempotency key", async 
   await expect(cart.locator(".order-line")).toHaveCount(1);
   await cart.getByRole("button", { name: /Adaugă o porție/ }).first().click();
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("changed-order");
+  await expect(cart.locator(".order-message")).toContainText("Cod de ridicare: 234567891.");
 
   expect(keys).toHaveLength(2);
   expect(keys[1]).not.toBe(keys[0]);
@@ -306,7 +308,7 @@ test("allergen confirmation is required and sends the confirmation token", async
         },
       });
     expect(body.allergenConfirmation).toBe("confirmation-123");
-    return route.fulfill({ status: 201, json: { orderId: "confirmed-order" } });
+    return route.fulfill({ status: 201, json: { orderId: "confirmed-order", pickupCode: "345678912" } });
   });
   await page
     .locator(".dish-card")
@@ -321,7 +323,7 @@ test("allergen confirmation is required and sends the confirmation token", async
   await cart
     .getByRole("button", { name: "Confirmă și plasează comanda" })
     .click();
-  await expect(cart.locator(".order-message")).toContainText("confirmed-order");
+  await expect(cart.locator(".order-message")).toContainText("Cod de ridicare: 345678912.");
   expect(attempts).toBe(2);
 });
 
@@ -670,7 +672,7 @@ test("catalog entry IDs allow placing an order without looking up menu entries",
   let submitted: Record<string, unknown> | undefined;
   await page.route("**/api/v1/orders", async (route) => {
     submitted = route.request().postDataJSON();
-    await route.fulfill({ status: 201, json: { orderId: "catalog-order" } });
+    await route.fulfill({ status: 201, json: { orderId: "catalog-order", pickupCode: "456789123" } });
   });
   await page.reload();
   await expect(page.locator(".dish-card")).toHaveCount(9);
@@ -682,7 +684,7 @@ test("catalog entry IDs allow placing an order without looking up menu entries",
   const cart = await openCart(page, isMobile);
   await cart.getByLabel("Ora ridicării").selectOption("window-1");
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
-  await expect(cart.locator(".order-message")).toContainText("catalog-order");
+  await expect(cart.locator(".order-message")).toContainText("Cod de ridicare: 456789123.");
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },
   ]);

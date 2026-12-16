@@ -1966,3 +1966,36 @@ codex, fara skill separat. am reutilizat coada de emailuri si preferinta de noti
 - Baza locala: copie in `campuscanteen-dev.backup-2026-12-16.db` (ignorata de git), apoi id-ul vechi al migrarii redenumit in `__EFMigrationsHistory`. Cele doua review-uri s-au pastrat.
 - Verificari rulate de Claude: `has-pending-model-changes` fara modificari; suita backend 898/898; migrarile ramase din main aplicate cu succes pe o copie a bazei locale. Nerulat: pornirea API-ului pe baza locala.
 - Fara commit sau push.
+
+## 2026-12-16 - review-uri la preparate: testele dupa integrarea PR-ului 69
+
+- Prompt: iesirea verificarii GitHub cu 6 teste de review esuate (897 trecute din 903), fara alt text.
+- Skill: `integration-testing`. Skill-ul cere inca un corp gol pentru `NotFound`, regula depasita de PR-ul 69 (`UseStatusCodePages`, raspunsuri `problem+json`). Fisierul skill nu a fost modificat; ramane de actualizat.
+- Rezultat: cele cinci verificari de corp gol din `IntegrationTests/Reviews` folosesc acum `AssertProblemDetailsOrEmptyAsync`, helperul adaugat in PR-ul 69. Codul de productie nu a fost modificat.
+- Verificari rulate de Claude: suita backend Release 903/903. Fara commit sau push.
+
+## 2026-12-16 - refactor KitchenPage
+
+- Prompt: "Refactor KitchenPage: extrage componente mai mici fără să schimbi comportamentul și păstrează acoperirea existentă cu teste. cum fac asta?", apoi "fa tu".
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa, pe `feature/refactor-kitchenpage`.
+- Problema observata: pagina bucatariei nu avea niciun test Playwright. Am scris intai `tests/kitchen.spec.ts` (17 teste) si l-am rulat pe codul nemodificat.
+- Rezultat: `KitchenPage.tsx` a scazut de la 392 la 225 de linii; afisarea a fost mutata in opt componente si un fisier de functii din `src/kitchen`. Starile, efectele si `updateStatus` au ramas in pagina. Clasele CSS si textele sunt neschimbate.
+- Verificari rulate de Claude: testele noi trecute inainte si dupa refactor, fara modificari intre ele; HTML-ul paginii la finalul fiecarui test, identic inainte si dupa (ora ultimei actualizari ignorata); `npm run build` reusit; suita Playwright completa trecuta, cu API simulat. Nerulat: pagina cu API-ul real.
+- De urmarit: `feature/order-pickup-code` si `improve-ci-quality`, neintegrate in main, modifica si ele `KitchenPage.tsx`.
+- Fara commit sau push.
+
+## 2026-12-16 - refactor KitchenPage: integrarea codului de ridicare din main
+
+- Prompt: "rezolva mi conlictele" (merge din main in `feature/refactor-kitchenpage`, conflict in `KitchenPage.tsx` cu PR-ul 72).
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
+- Rezultat: structura impartita a fost pastrata; verificarea codului din main a fost mutata in `src/kitchen/KitchenPickupVerification.tsx`, iar actiunea "Marchează ridicată" a fost scoasa, ca in main. Testele existente au fost adaptate la actiunea eliminata si au fost adaugate doua pentru codul de ridicare.
+- Verificari rulate de Claude: testele bucatariei 38/38 (desktop si mobil) pe `KitchenPage` din main si pe versiunea rezolvata, cu HTML final identic; `npm run build` reusit; suita backend 881/881. Suita Playwright completa: 102 trecute, 10 esuate.
+- Problema gasita, nereparata: cele 10 esecuri sunt 5 teste din `menu-ordering.spec.ts`, pe desktop si mobil, care pica la fel si pe main curat. PR-ul 72 a scos numarul comenzii din mesajul de succes, iar testele inca il asteapta.
+- Conflictul a fost marcat ca rezolvat in index; fara commit sau push.
+
+## 2026-12-16 - testele meniului dupa codul de ridicare
+
+- Prompt: "repara tu si testele de la meniu".
+- Skill: niciun skill al echipei nu acopera frontendul; implementare directa.
+- Rezultat: in `menu-ordering.spec.ts`, raspunsurile simulate contin acum `pickupCode`, iar cele cinci teste verifica mesajul nou: codul de ridicare sau, cand codul lipseste, indicatia ca va aparea in istoric. Codul aplicatiei nu a fost modificat.
+- Verificari rulate de Claude: suita Playwright completa 112/112 (desktop si mobil, API simulat). Fara commit sau push.
