@@ -389,6 +389,8 @@ export default function App() {
 
       {page === "history" && (
         <OrderHistoryPage
+          // Remount per account, so no orders, reviews or drafts carry over.
+          key={accessToken}
           accessToken={accessToken}
           focusOrderId={notificationOrderId}
           navigation={navigation}
