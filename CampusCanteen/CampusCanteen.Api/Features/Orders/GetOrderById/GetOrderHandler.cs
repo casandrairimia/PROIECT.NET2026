@@ -20,7 +20,7 @@ public class GetOrderHandler(IOrderRepository repository) : IQueryHandler<GetOrd
             return Result<GetOrderResponse>.Failure(
                 Error.NotFound("Order.NotFound", "Comanda nu există."));
         }
-        var names = await repository.GetMenuItemNamesAsync(
+        var menuItems = await repository.GetOrderedMenuItemsAsync(
             order.Lines.Select(line => line.DailyMenuEntryId).ToArray(), cancellationToken);
         var response = new GetOrderResponse(order.Id,
             order.StudentId,
@@ -35,7 +35,8 @@ public class GetOrderHandler(IOrderRepository repository) : IQueryHandler<GetOrd
                 line.DailyMenuEntryId,
                 line.Quantity,
                 line.UnitPrice,
-                names.GetValueOrDefault(line.DailyMenuEntryId))).ToList()
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.Title,
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.MenuItemId)).ToList()
         );
         return Result<GetOrderResponse>.Success(response);
     }

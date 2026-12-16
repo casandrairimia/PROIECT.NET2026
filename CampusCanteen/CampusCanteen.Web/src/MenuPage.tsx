@@ -22,6 +22,7 @@ import { normalizeSearch } from "./menu/catalog";
 import { DishCard } from "./menu/DishCard";
 import { DishImage } from "./menu/DishImage";
 import { MenuDialog, ResponsiveCart } from "./menu/MenuDialog";
+import { DishReviews } from "./reviews/DishReviews";
 import "./menu/menu-ordering.css";
 
 interface MenuPageProps {
@@ -1218,6 +1219,10 @@ export default function MenuPage({
                 Adauga in cos
               </button>
             </div>
+            <DishReviews
+              key={detailsDish.item.id}
+              menuItemId={detailsDish.item.id}
+            />
           </article>
         )}
       </MenuDialog>

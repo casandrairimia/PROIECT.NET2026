@@ -95,6 +95,19 @@ async function prepareMenu(page: Page) {
           json: catalogResponse(new URL(route.request().url())),
         });
       }
+      if (path.endsWith("/reviews")) {
+        return route.fulfill({
+          json: {
+            items: [],
+            averageRating: null,
+            totalCount: 0,
+            page: 1,
+            pageSize: 5,
+          },
+        });
+      }
+      if (path === "/api/v1/reviews/mine")
+        return route.fulfill({ json: { items: [] } });
       if (path.startsWith("/api/v1/menu-items/")) {
         return route.fulfill({
           json: dishes.find((dish) => path.endsWith(`/${dish.id}`)),
