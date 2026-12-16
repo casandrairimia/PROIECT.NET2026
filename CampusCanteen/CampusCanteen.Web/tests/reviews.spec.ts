@@ -231,6 +231,44 @@ test("failing to load own reviews hides the form until a retry succeeds", async 
   await expect(rateButton(page)).toBeVisible();
 });
 
+test("another student signing in never sees the previous student's reviews", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let secondRequested = false;
+  await openApp(page, {
+    orders: [order("first", "PickedUp")],
+    mine: async (route) => {
+      if (route.request().headers().authorization === "Bearer test.student.token")
+        return route.fulfill({ json: { items: [review(1, 2, "Comentariu privat")] } });
+      secondRequested = true;
+      await held;
+      return route.fulfill({ json: { items: [] } });
+    },
+  });
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({ json: { accessToken: "second.student.token" } }),
+  );
+  await openHistory(page);
+  await expect(page.getByText("Comentariu privat")).toBeVisible();
+
+  await page.getByRole("button", { name: "Deconectare" }).click();
+  await page.getByRole("button", { name: "Contul meu" }).click();
+  await page.locator("#email").fill("second@student.test");
+  await page.locator("#password").fill("Parola-Test-123!");
+  await page.locator(".auth-form button[type=submit]").click();
+  await openHistory(page);
+
+  // The second student's reviews are still loading here.
+  await expect.poll(() => secondRequested).toBe(true);
+  await expect(page.getByText("Comentariu privat")).toHaveCount(0);
+  await expect(page.getByText("Ai evaluat acest preparat")).toHaveCount(0);
+
+  release();
+  await expect(rateButton(page)).toBeVisible();
+});
+
 test("dish details show the average and load further reviews", async ({
   page,
 }) => {
