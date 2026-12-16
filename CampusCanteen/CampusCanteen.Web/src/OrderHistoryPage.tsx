@@ -1,5 +1,6 @@
 import { displayDishName } from "./displayDishName";
 import { useEffect, useState } from "react";
+import { fetchWithSession } from "./api/client";
 import CampusNavigation, { type CampusNavigationContext } from "./CampusNavigation";
 import { ActionButton, DisclosurePanel, EmptyState, FeedbackMessage, LoadingState } from "./components/Ui";
 
@@ -80,7 +81,7 @@ export default function OrderHistoryPage({
             }
 
             try {
-                const response = await fetch(
+                const response = await fetchWithSession(
                     "/api/v1/orders/mine?page=1&pageSize=10",
                     {
                         headers: {
@@ -88,6 +89,7 @@ export default function OrderHistoryPage({
                         },
                         signal: controller.signal,
                     },
+                    accessToken,
                 );
 
                 if (!response.ok) {
@@ -101,10 +103,10 @@ export default function OrderHistoryPage({
                 const data = (await response.json()) as OrdersResponse;
                 let loadedOrders = data.orders ?? [];
                 if (focusOrderId && !loadedOrders.some((order) => order.orderId === focusOrderId)) {
-                    const focusedResponse = await fetch(`/api/v1/orders/${focusOrderId}`, {
+                    const focusedResponse = await fetchWithSession(`/api/v1/orders/${focusOrderId}`, {
                         headers: { Authorization: `Bearer ${accessToken}` },
                         signal: controller.signal,
-                    });
+                    }, accessToken);
                     if (focusedResponse.ok) {
                         loadedOrders = [...loadedOrders, await focusedResponse.json() as ApiOrder];
                     }

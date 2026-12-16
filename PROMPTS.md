@@ -1877,3 +1877,28 @@ prompt: captura github cu verificarile trecute si conflicte in dbcontext, snapsh
 rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fara commit. am pastrat serviciile, entitatile si jurnalul ambelor ramuri. migrarea waitlist neaplicata local a fost regenerata peste migrarile din main: 20261209183511_addstockwaitlist. creeaza numai tabela si indexurile waitlist. nu am modificat baza locala.
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
+
+
+## igiena repository - 14 decembrie 2026
+
+prompt: "backupul bazei de date: elimina backupul din repository si din istoricul git, adauga fisierele db in .gitignore si schimba parolele daca erau reale. repository in-memory: muta implementarea din proiectul api in proiectul de teste si actualizeaza configurarea testelor. igiena repository: scoate rapoartele vechi de coverage si rezultatele generate din git; adauga o licenta. fa un branch separat si implementeaza local, fara commit sau push pe github."
+
+implementare directa, fara skill: branch chore/repository-cleanup pornit din origin/main d52a503. doua repository-uri in-memory mutate in api.tests/fakes cu namespace de teste; duplicatul daily-menu eliminat si testele adaptate. eliminate patru fisiere db/backup si 49 rapoarte/asseturi coverage urmarite. reguli ignore extinse; licenta mit propusa pentru sursa.
+
+istoricul tuturor celor 67 de referinte a fost filtrat cu git-filter-repo intr-un mirror local separat, documentat in docs/repository-cleanup.md. istoricul clonei de lucru si cel de pe github raman neschimbate; mirror-ul nu include modificarile necomise. backupul continea sase conturi cu hashuri de parole; valorile nu au fost afisate si nu au fost schimbate conturi sau credentiale externe. confirmarea conturilor reale si resetarea de catre proprietari raman necesare.
+
+verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net11.0. zero cai db/coverage/rezultate in obiectele accesibile prin toate referintele mirror-ului. git check-ignore --no-index verifica bazele, backupurile, sidecarurile si rezultatele generate. git diff --check fara erori. fara commit sau push.
+
+## produse favorite pentru studenti
+
+prompt: poti adauga si optiunea de produse favorite in cazul studentului ?
+
+implementare directa cu codex, fara skill separat. am adaugat salvarea pe cont in sqlite, endpointurile pentru favorite si accesul din meniu. prima verificare a aratat ca la reconectare se golea cosul. am separat resetarea favoritelor de starea meniului. am verificat local testele backend, build-ul frontend si scenariile playwright cu api simulat pe desktop si mobil.
+
+prompt: pune si la sectiunea "profil si preferinte" preparatele favorite
+
+codex, fara skill separat. am adaugat lista si eliminarea favoritelor in profil, cu stare comuna cu meniul. am grupat formularul si mesajele in aceeasi coloana. build frontend reusit si 40 de teste playwright trecute cu api simulat.
+
+prompt: adauga si o notificare pe email pe care o primeste studentul cand un produs favorit al lui se afla in meniul zilei
+
+codex, fara skill separat. am reutilizat coada de emailuri si preferinta de notificari. verific meniul publicat la fiecare minut de la ora 7 pana la limita de comanda si grupez favoritele in stoc. am testat deduplicarea, preferintele si livrarea simulata. 828 de teste backend trecute si build frontend reusit. mailpit nu era pornit.
