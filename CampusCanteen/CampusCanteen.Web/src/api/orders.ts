@@ -13,6 +13,7 @@ export interface PlaceOrderRequest {
 
 export interface PlaceOrderResponse {
   orderId: string;
+  pickupCode: string;
 }
 
 export function placeOrder(

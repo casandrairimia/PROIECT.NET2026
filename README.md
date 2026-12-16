@@ -294,3 +294,8 @@ A user story is considered **Done** when all the following criteria are met:
 
 ![Diagrama use case](usecase.png)
 ![Diagrama claselor](diagrama%20claselor.png)
+
+## License
+
+This project's source code is licensed under the [MIT License](LICENSE).
+Third-party dependencies and media retain their respective licenses.

@@ -5,11 +5,14 @@ import {
   getKitchenData,
   getPickupWindows,
   markKitchenOrder,
+  verifyPickupCode,
+  confirmPickupCode,
   KitchenActionError,
   type KitchenAction,
   type KitchenData,
   type KitchenOrder,
   type PickupWindow,
+  type PickupCodeSummary,
 } from "./api/kitchen";
 
 interface KitchenPageProps {
@@ -41,19 +44,16 @@ interface ActionFeedback {
 
 const actionSuccess: Record<KitchenAction, string> = {
   ready: "este gata de ridicare",
-  "picked-up": "a fost marcată ca ridicată",
   "no-show": "a fost marcată ca neprezentat",
 };
 
 const actionVerb: Record<KitchenAction, string> = {
   ready: "marcată ca gata",
-  "picked-up": "marcată ca ridicată",
   "no-show": "marcată ca neprezentat",
 };
 
 const actionIdle: Record<KitchenAction, string> = {
   ready: "Comandă gata",
-  "picked-up": "Marchează ridicată",
   "no-show": "Marchează neprezentat",
 };
 
@@ -125,6 +125,11 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [refreshError, setRefreshError] = useState("");
+  const [pickupCode, setPickupCode] = useState("");
+  const [pickupSummary, setPickupSummary] = useState<PickupCodeSummary | null>(null);
+  const [pickupBusy, setPickupBusy] = useState(false);
+  const [pickupError, setPickupError] = useState("");
+  const [pickupMessage, setPickupMessage] = useState("");
   const loadedStart = useRef("");
   // True while an orders request is running; the automatic refresh waits for it instead of replacing it.
   const requestInFlight = useRef(false);
@@ -250,6 +255,23 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
     }
   }
 
+  async function verifyCode() {
+    setPickupBusy(true); setPickupError(""); setPickupMessage(""); setPickupSummary(null);
+    try { setPickupSummary(await verifyPickupCode(accessToken, pickupCode)); }
+    catch (reason) { setPickupError(reason instanceof Error ? reason.message : "Codul nu a putut fi verificat."); }
+    finally { setPickupBusy(false); }
+  }
+
+  async function confirmCode() {
+    setPickupBusy(true); setPickupError(""); setPickupMessage("");
+    try {
+      await confirmPickupCode(accessToken, pickupCode);
+      setPickupSummary(null); setPickupCode(""); setPickupMessage("Comanda a fost predată și codul a fost dezactivat.");
+      setReload((current) => current + 1);
+    } catch (reason) { setPickupError(reason instanceof Error ? reason.message : "Predarea nu a putut fi confirmată."); }
+    finally { setPickupBusy(false); }
+  }
+
   return (
     <section className="kitchen-content" aria-labelledby="kitchen-title">
         <div className="kitchen-eyebrow">SPAȚIU PERSONAL · BUCĂTĂRIE</div>
@@ -290,6 +312,26 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
         </section>}
 
         <section className="kitchen-orders-card" aria-labelledby="orders-heading">
+          <section className="kitchen-pickup-verify" aria-labelledby="pickup-code-heading">
+            <h2 id="pickup-code-heading">Verifică ridicarea</h2>
+            <p>Introdu codul de 9 cifre primit de student.</p>
+            <div className="kitchen-pickup-form">
+              <label htmlFor="pickup-code">Cod de ridicare</label>
+              <input id="pickup-code" inputMode="numeric" autoComplete="off" maxLength={9} value={pickupCode}
+                onChange={(event) => { setPickupCode(event.target.value.replace(/\D/g, "")); setPickupSummary(null); }} />
+              <button type="button" onClick={() => void verifyCode()} disabled={pickupBusy || pickupCode.length !== 9}>
+                {pickupBusy ? "Se verifică…" : "Verifică"}
+              </button>
+            </div>
+            {pickupError && <p role="alert" className="kitchen-error">{pickupError}</p>}
+            {pickupMessage && <p role="status">{pickupMessage}</p>}
+            {pickupSummary && <div className="kitchen-pickup-summary">
+              <p>Comanda <strong>{pickupSummary.orderReference}</strong> · {formatTime(pickupSummary.pickupStartsAt)}–{formatTime(pickupSummary.pickupEndsAt)}</p>
+              <ul>{pickupSummary.items.map((item, index) => <li key={`${item.name}-${index}`}>{displayDishName(item.name)} × {item.quantity}</li>)}</ul>
+              <p>Total: <strong>{new Intl.NumberFormat("ro-RO", { style: "currency", currency: "RON" }).format(pickupSummary.totalPrice)}</strong></p>
+              <button type="button" onClick={() => void confirmCode()} disabled={pickupBusy}>Confirmă predarea</button>
+            </div>}
+          </section>
           <div className="kitchen-orders-heading">
             <div><h2 id="orders-heading">Comenzi</h2><p>{selectedWindow ? `${formatTime(selectedWindow.startsAt)}–${formatTime(selectedWindow.endsAt)}` : "Alege un interval de ridicare"}</p></div>
             <div className="kitchen-refresh">
@@ -369,7 +411,7 @@ export default function KitchenPage({ accessToken }: KitchenPageProps) {
                         <b>× {line.quantity}</b>
                       </li>)}</ul>
                       {canUpdate && <div className="kitchen-order-actions">
-                        {(key === "placed" ? ["ready", "picked-up", "no-show"] as const : ["picked-up", "no-show"] as const).map((action) => (
+                        {(key === "placed" ? ["ready", "no-show"] as const : ["no-show"] as const).map((action) => (
                           <button key={action} type="button" onClick={() => void updateStatus(order, action)}
                             className={`kitchen-action-button ${action === "no-show" ? "kitchen-action-noshow" : "kitchen-action-picked"}`}
                             disabled={busy?.orderId === order.id}>

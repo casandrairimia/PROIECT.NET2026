@@ -3,6 +3,7 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly responseBody?: unknown,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -28,9 +29,9 @@ export async function fetchWithSession(
   return response;
 }
 
-async function requestJson<T>(
+export async function requestJson<T>(
   path: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   body?: unknown,
   accessToken?: string,
   extraHeaders?: Record<string, string>,
@@ -82,9 +83,20 @@ async function requestJson<T>(
       message =
         response.status === 401
           ? "Sesiunea a expirat sau datele de autentificare nu sunt valide."
+          : response.status === 429
+            ? "Ai făcut prea multe încercări. Încearcă din nou mai târziu."
           : `Cererea către API a eșuat (${response.status}).`;
     }
-    throw new ApiError(message, response.status, responseBody);
+    const retryAfterHeader = response.headers.get("Retry-After");
+    const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+    throw new ApiError(
+      message,
+      response.status,
+      responseBody,
+      retryAfterSeconds !== undefined && Number.isFinite(retryAfterSeconds)
+        ? retryAfterSeconds
+        : undefined,
+    );
   }
 
   if (response.status === 204) return undefined as T;
@@ -100,6 +112,10 @@ export function postJson<T>(
   return requestJson<T>(path, "POST", body, accessToken, extraHeaders);
 }
 
+export function postEmpty<T>(path: string, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "POST", undefined, accessToken);
+}
+
 export function getJson<T>(path: string, accessToken?: string): Promise<T> {
   return requestJson<T>(path, "GET", undefined, accessToken);
 }
@@ -110,4 +126,12 @@ export function patchJson<T>(
   accessToken?: string,
 ): Promise<T> {
   return requestJson<T>(path, "PATCH", body, accessToken);
+}
+
+export function putJson<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "PUT", body, accessToken);
+}
+
+export function deleteJson<T>(path: string, accessToken?: string): Promise<T> {
+  return requestJson<T>(path, "DELETE", undefined, accessToken);
 }

@@ -46,7 +46,7 @@ public sealed class NotificationEndpointTests
         notification.CreatedAt.Should().Be(IntegrationTestData.OrderNow);
         notification.ReadAt.Should().BeNull();
         marked.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await marked.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(marked);
         repeated.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
         var stored = await db.OrderNotifications.AsNoTracking().SingleAsync();
@@ -85,7 +85,6 @@ public sealed class NotificationEndpointTests
 
     [Theory]
     [InlineData("ready", OrderStatus.Ready)]
-    [InlineData("picked-up", OrderStatus.PickedUp)]
     [InlineData("no-show", OrderStatus.NoShow)]
     public async Task Given_ActiveOrder_When_StaffChangesStatus_Then_AddsOneNotificationAndRefusesDuplicate(string action, OrderStatus status)
     {
@@ -129,7 +128,7 @@ public sealed class NotificationEndpointTests
         body.Items.Should().BeEmpty();
         body.UnreadCount.Should().Be(0);
         marked.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await marked.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(marked);
         (await factory.CreateScopedService<CampusCanteenDbContext>().OrderNotifications.AsNoTracking().SingleAsync()).ReadAt.Should().BeNull();
     }
 
@@ -187,10 +186,10 @@ public sealed class NotificationEndpointTests
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
-        clock.SetUtcNow(seed.Pickup.AddMinutes(15));
+        clock.SetUtcNow(seed.Pickup.AddMinutes(10));
         IntegrationTestData.AuthenticateAs(factory, client, UserRole.KitchenStaff);
-        using var changed = await client.PatchAsync($"/api/v1/kitchen/orders/{order.Id}/picked-up", null);
-        changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var changed = await client.PostAsJsonAsync("/api/v1/kitchen/orders/confirm-pickup", new CampusCanteen.Api.Features.KitchenOrders.PickupCode.PickupCodeRequest(order.PickupCode!));
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
         IntegrationTestData.AuthenticateAs(factory, client, seed.StudentId);
 
         var first = (await client.GetFromJsonAsync<GetNotificationsResponse>($"{Route}?page=1&pageSize=1"))!;

@@ -16,6 +16,7 @@ public sealed class GetDailyMenusHandler(IDailyMenuRepository repository)
         var menus = await repository.GetAllAsync(cancellationToken);
 
         var response = menus
+            .Where(menu => query.IncludeDrafts || menu.IsPublished)
             .OrderBy(m => m.Date)
             .Select(m => new GetDailyMenusResponse(
                 m.Id,

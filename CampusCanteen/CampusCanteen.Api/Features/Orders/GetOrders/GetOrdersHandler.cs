@@ -4,7 +4,7 @@ using CampusCanteen.Api.Domain.Orders;
 
 namespace CampusCanteen.Api.Features.Orders.GetOrders;
 
-public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOrdersQuery,Result<GetOrdersResponse>>
+public class GetOrdersHandler(IOrderRepository repository, TimeProvider? timeProvider = null) : IQueryHandler<GetOrdersQuery,Result<GetOrdersResponse>>
 {
     
     
@@ -33,7 +33,7 @@ public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOr
         var orders = result.Value.Orders;
         var entryIds = orders.SelectMany(order => order.Lines)
             .Select(line => line.DailyMenuEntryId).Distinct().ToArray();
-        var names = await repository.GetMenuItemNamesAsync(entryIds, cancellationToken);
+        var menuItems = await repository.GetOrderedMenuItemsAsync(entryIds, cancellationToken);
         
         var items = orders.Select(order => new GetOrderResponse(
             order.Id,
@@ -49,7 +49,12 @@ public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOr
                 line.DailyMenuEntryId,
                 line.Quantity,
                 line.UnitPrice,
-                names.GetValueOrDefault(line.DailyMenuEntryId))).ToList()
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.Title,
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.MenuItemId)).ToList(),
+            order.Status is OrderStatus.Placed or OrderStatus.Ready &&
+                order.PickupWindow.StartsAt <= (timeProvider ?? TimeProvider.System).GetUtcNow() &&
+                order.PickupWindow.EndsAt > (timeProvider ?? TimeProvider.System).GetUtcNow()
+                    ? order.PickupCode : null
         )).ToList();
         
         var response = new GetOrdersResponse(

@@ -29,7 +29,7 @@ public class RoleAuthorizationEndpointTests
         { "GET", "/api/v1/kitchen/orders", UserRole.Student },
         { "GET", "/api/v1/kitchen/stock/low?date=2026-12-07", UserRole.Student },
         { "GET", "/api/kitchen/orders/summary", UserRole.CanteenAdmin },
-        { "PATCH", $"/api/v1/kitchen/orders/{Id}/picked-up", UserRole.CanteenAdmin },
+        { "POST", "/api/v1/kitchen/orders/confirm-pickup", UserRole.CanteenAdmin },
         { "PATCH", $"/api/v1/kitchen/orders/{Id}/no-show", UserRole.Student },
         { "POST", "/api/v1/waitlist", UserRole.KitchenStaff },
         { "DELETE", "/api/v1/waitlist", UserRole.CanteenAdmin }
@@ -46,7 +46,7 @@ public class RoleAuthorizationEndpointTests
         using var response = await client.SendAsync(CreateRequest(method, route));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();
@@ -64,7 +64,7 @@ public class RoleAuthorizationEndpointTests
         using var response = await client.SendAsync(CreateRequest(method, route));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();

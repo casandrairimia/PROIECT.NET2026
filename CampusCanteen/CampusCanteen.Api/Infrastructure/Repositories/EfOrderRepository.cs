@@ -106,15 +106,15 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         return Result<(IReadOnlyList<Order> Orders, int TotalCount)>.Success((orders, totalCount));
     }
 
-    public async Task<IReadOnlyDictionary<Guid, string>> GetMenuItemNamesAsync(
+    public async Task<IReadOnlyDictionary<Guid, OrderedMenuItem>> GetOrderedMenuItemsAsync(
         Guid[] entryIds, CancellationToken cancellationToken)
     {
-        var names = from entry in db.Set<DailyMenuEntry>()
+        var items = from entry in db.Set<DailyMenuEntry>()
                     join item in db.MenuItems on entry.MenuItemId equals item.Id
                     where entryIds.Contains(entry.Id)
-                    select new { entry.Id, item.Title };
+                    select new { EntryId = entry.Id, MenuItem = new OrderedMenuItem(item.Id, item.Title) };
 
-        return await names.ToDictionaryAsync(entry => entry.Id, entry => entry.Title, cancellationToken);
+        return await items.ToDictionaryAsync(row => row.EntryId, row => row.MenuItem, cancellationToken);
     }
 
     public void DiscardChanges() => db.ChangeTracker.Clear();
@@ -130,6 +130,17 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
                 order => order.Id == orderId,
                 cancellationToken);
 
+        return Result<Order?>.Success(order);
+    }
+
+    public async Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<Order> query = db.Orders
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow);
+        if (!forUpdate) query = query.AsNoTracking();
+        var order = await query.SingleOrDefaultAsync(order => order.PickupCode == pickupCode, cancellationToken);
         return Result<Order?>.Success(order);
     }
 

@@ -15,7 +15,7 @@ public class GetOrderHandlerTests
         var studentId = Guid.NewGuid();
         var setup = OrderTestData.CreatePlacedOrder(studentId);
         var repository = new FakeOrderRepository(setup.Order);
-        var handler = new GetOrderHandler(repository);
+        var handler = new GetOrderHandler(repository, new ManualTimeProvider(setup.Window.StartsAt.AddMinutes(1)));
 
         var result = await handler.HandleAsync(new GetOrderQuery(setup.Order.Id, studentId));
 
@@ -24,7 +24,7 @@ public class GetOrderHandlerTests
             setup.Order.Id, studentId, setup.Menu.Id, OrderTestData.Date,
             setup.Window.StartsAt, setup.Window.EndsAt, OrderTestData.PlacedAt,
             "Placed", 25m,
-            [new GetOrderLineResponse(setup.Menu.Entries[0].Id, OrderTestData.OrderedQuantity, 12.50m)]));
+            [new GetOrderLineResponse(setup.Menu.Entries[0].Id, OrderTestData.OrderedQuantity, 12.50m)], setup.Order.PickupCode));
         setup.Order.Status.Should().Be(OrderStatus.Placed);
     }
 
