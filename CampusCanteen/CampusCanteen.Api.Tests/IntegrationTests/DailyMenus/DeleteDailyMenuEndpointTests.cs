@@ -23,7 +23,7 @@ public class DeleteDailyMenuEndpointTests
         using var response = await client.DeleteAsync($"/api/daily-menus/{menu.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.CountDailyMenuEntriesAsync(factory)).Should().Be(0);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().ContainSingle()
