@@ -28,9 +28,9 @@ export async function fetchWithSession(
   return response;
 }
 
-async function requestJson<T>(
+export async function requestJson<T>(
   path: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   body?: unknown,
   accessToken?: string,
   extraHeaders?: Record<string, string>,
