@@ -2,6 +2,7 @@ using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.Reviews;
 using CampusCanteen.Api.Domain.StudentProfiles;
 using CampusCanteen.Api.Domain.Notifications;
 using CampusCanteen.Api.Domain.Waitlist;
@@ -25,6 +26,7 @@ public sealed class CampusCanteenDbContext(DbContextOptions<CampusCanteenDbConte
 
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
     public DbSet<StockWaitlistEntry> StockWaitlist => Set<StockWaitlistEntry>();
+    public DbSet<MenuItemReview> MenuItemReviews => Set<MenuItemReview>();
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
 
 	public DbSet<OrderIdempotencyKey> OrderIdempotencyKeys => Set<OrderIdempotencyKey>();
