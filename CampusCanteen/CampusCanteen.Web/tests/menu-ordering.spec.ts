@@ -182,6 +182,9 @@ test("sold out dishes cannot be ordered and quantities stop at available stock",
   const soldOutCard = page.locator(".dish-card").nth(2);
   await expect(soldOutCard).toContainText("Stoc epuizat");
   await expect(
+    soldOutCard.getByRole("button", { name: /Adaugă .* în comandă/ }),
+  ).toHaveCount(0);
+  await expect(
     soldOutCard.getByRole("button", { name: "Anunță-mă când revine" }),
   ).toBeEnabled();
   const card = page.locator(".dish-card").first();
