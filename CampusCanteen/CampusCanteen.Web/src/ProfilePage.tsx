@@ -1,3 +1,5 @@
+import type { Favorites } from "./menu/useFavorites";
+import { displayDishName } from "./displayDishName";
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchWithSession } from "./api/client";
 import { readApiError } from "./api/menu";
@@ -28,7 +30,8 @@ const initialProfile: Profile = {
     orderNotifications: true,
 };
 
-export default function ProfilePage({ session, navigation }: {
+export default function ProfilePage({ session, navigation, favorites }: {
+    favorites: Favorites;
     session: { accessToken: string; email: string } | null;
     navigation: CampusNavigationContext;
 }) {
@@ -153,6 +156,31 @@ export default function ProfilePage({ session, navigation }: {
                     <p>Actualizează datele și preferințele folosite pentru comenzile tale.</p>
                 </div>
 
+                <div className="profile-details">
+                {session && (
+                    <section className="favorites-panel profile-favorites" aria-labelledby="profile-favorites-title">
+                        <h2 id="profile-favorites-title">Preparate favorite ({favorites.items.length})</h2>
+                        {favorites.error ? (
+                            <p role="alert">
+                                {favorites.error} <button type="button" onClick={favorites.retry}>Reîncearcă</button>
+                            </p>
+                        ) : favorites.items.length === 0 && (
+                            <p>{favorites.disabled ? "Se încarcă favoritele..." : "Apasă pe inima unui preparat din meniu pentru a-l salva aici."}</p>
+                        )}
+                        {favorites.items.map((item) => (
+                            <div className="favorite-row" key={item.id}>
+                                <span>{displayDishName(item.title)}</span>
+                                <button
+                                    type="button"
+                                    className="favorite-remove"
+                                    aria-label={`Elimină ${item.title} din favorite`}
+                                    disabled={favorites.disabled}
+                                    onClick={() => favorites.toggle(item)}
+                                >×</button>
+                            </div>
+                        ))}
+                    </section>
+                )}
                 {loading && <LoadingState>Se încarcă profilul...</LoadingState>}
                 {!loading && !loadError && profileExists === false && (
                     <EmptyState title="Profilul tău este aproape gata.">
@@ -277,7 +305,7 @@ export default function ProfilePage({ session, navigation }: {
                                 }
                                 type="checkbox"
                             />
-                            Vreau notificări despre comenzile mele în aplicație și prin email
+                            Vreau notificări despre comenzi în aplicație și prin email, plus emailuri când favoritele mele apar în meniul zilei
                         </label>
                     </fieldset>
 
@@ -296,6 +324,7 @@ export default function ProfilePage({ session, navigation }: {
                         </ActionButton>
                     )}
                 </form>
+                </div>
             </section>
         </main>
     );

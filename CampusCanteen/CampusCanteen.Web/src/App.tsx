@@ -1,3 +1,4 @@
+import { useFavorites } from "./menu/useFavorites";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import MenuPage from "./MenuPage";
 import OrderHistoryPage from "./OrderHistoryPage";
@@ -40,6 +41,18 @@ function getAuthMessageKind(message: string): "info" | "success" | "error" {
   if (/^(Email confirmat|Contul este verificat|Cont creat|Am trimis un cod|Parola a fost schimbată)/.test(message)) return "success";
   if (/^Dacă adresa are un cont/.test(message)) return "info";
   return "error";
+}
+
+function getRateLimitMessage(retryAfterSeconds?: number): string {
+  if (!retryAfterSeconds || retryAfterSeconds <= 0) {
+    return "Ai făcut prea multe încercări. Încearcă din nou mai târziu.";
+  }
+
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  const wait = retryAfterSeconds < 60
+    ? `${retryAfterSeconds} ${retryAfterSeconds === 1 ? "secundă" : "secunde"}`
+    : `${minutes} ${minutes === 1 ? "minut" : "minute"}`;
+  return `Ai făcut prea multe încercări. Încearcă din nou peste ${wait}.`;
 }
 
 function tokenHasKitchenStaffRole(token: string): boolean {
@@ -136,6 +149,7 @@ export default function App() {
     setMessage("Sesiunea a expirat. Autentifică-te din nou.");
     setPage("login");
   }, []);
+  const favorites = useFavorites(isKitchenStaff ? "" : accessToken, handleSessionExpired);
 
   useEffect(() => {
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
@@ -259,7 +273,9 @@ export default function App() {
         error instanceof TypeError
           ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
           : error instanceof ApiError
-            ? error.message
+            ? page === "login" && error.status === 429
+              ? getRateLimitMessage(error.retryAfterSeconds)
+              : error.message
             : error instanceof Error
               ? error.message
               : "A apărut o eroare neașteptată.",
@@ -362,6 +378,7 @@ export default function App() {
       <PageTransition>
       <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
       <MenuPage
+        favorites={favorites}
         accessToken={accessToken}
         reorderOrderId={reorderOrderId}
         onReorderHandled={clearReorder}
@@ -380,6 +397,7 @@ export default function App() {
       )}
       {page === "profile" && (
         <ProfilePage
+          favorites={favorites}
           session={session}
           navigation={navigation}
         />
