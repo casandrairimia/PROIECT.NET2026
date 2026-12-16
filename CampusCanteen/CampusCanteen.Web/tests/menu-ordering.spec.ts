@@ -201,6 +201,14 @@ test("details expose ingredients, escape restores focus, broken images have a fa
 test("sold out dishes cannot be ordered and quantities stop at available stock", async ({
   page,
 }) => {
+  const soldOutCard = page.locator(".dish-card").nth(2);
+  await expect(soldOutCard).toContainText("Stoc epuizat");
+  await expect(
+    soldOutCard.getByRole("button", { name: /Adaugă .* în comandă/ }),
+  ).toHaveCount(0);
+  await expect(
+    soldOutCard.getByRole("button", { name: "Anunță-mă când revine" }),
+  ).toBeEnabled();
   const soldOut = page.locator(".dish-card").nth(2);
   await expect(soldOut.getByRole("button", { name: /Anunță-mă când revine/ })).toBeVisible();
   await expect(soldOut.getByRole("button", { name: /Adaugă Preparat/ })).toHaveCount(0);
@@ -233,7 +241,7 @@ test("placing an order sends selected quantities and clears the cart on success"
   await cart.getByLabel("Ora ridicării").selectOption("window-1");
   await cart.getByRole("button", { name: "Plasează comanda" }).click();
   await expect(cart.locator(".order-message")).toContainText(
-    "Codul de ridicare va apărea în istoricul comenzilor când începe intervalul ales.",
+    "Comanda a fost plasată cu succes.",
   );
   expect(submitted?.lines).toEqual([
     { dailyMenuEntryId: "entry-0", quantity: 1 },

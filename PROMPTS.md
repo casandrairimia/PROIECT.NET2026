@@ -1878,6 +1878,14 @@ rezolvare locala: merge origin/main ea02231 in feature/waitlist-out-of-stock, fa
 
 verificari: suita backend release 813 teste trecute, 0 esuate, 0 ignorate; npm run build reusit. fara push.
 
+## 2026-12-16 - regresie preparate epuizate
+
+- Prompt: „Testul se numeste „sold out dishes cannot be ordered”, dar verificarea ca butonul „Adauga” e dezactivat a disparut. A ramas doar ca „Anunta-ma cand revine” e activ. Daca cineva reintroduce din greseala butonul de comanda la un preparat epuizat, testul trece”
+- Skill: niciun skill al echipei nu acopera testele frontend Playwright; `integration-testing` este pentru testele API. Am urmat tiparele existente din testul Playwright si din componenta `DishCard`.
+- Scris de Claude: in `CampusCanteen/CampusCanteen.Web/tests/menu-ordering.spec.ts`, testul verifica acum ca butonul de adaugare in comanda nu este randat la un preparat epuizat; verificarea ca butonul de lista de asteptare este activ a ramas.
+- Problema observata: implementarea curenta ascunde butonul de comanda pentru stoc zero, nu il afiseaza dezactivat. Verificarea absentei impiedica reintroducerea accidentala a actiunii de comanda sa treaca neobservata.
+- Modificari de skill: niciuna.
+- Verificari rulate de Claude: testul Playwright selectat a trecut pe desktop si mobil (2/2); `git diff --check` fara erori. Prima lansare npm din directorul gresit nu a gasit `package.json`; relansarea din `CampusCanteen.Web` a reusit.
 
 ## igiena repository - 14 decembrie 2026
 
