@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import MenuPage from "./MenuPage";
-import OrderHistoryPage from "./OrderHistoryPage";
-import ProfilePage from "./ProfilePage";
-import NotificationsPage from "./NotificationsPage";
-import KitchenPage from "./KitchenPage";
-import ForecastPage from "./ForecastPage";
-import DailyReportPage from "./DailyReportPage";
+import RoleWorkspace from "./RoleWorkspace";
+import StudentPageContent from "./StudentPageContent";
 import CampusNavigation, {
   type CampusNavigationContext,
   type MainNavigationPage,
 } from "./CampusNavigation";
 import { ApiError, SESSION_EXPIRED_EVENT } from "./api/client";
 import { ActionButton, FeedbackMessage, FormField, PageTransition } from "./components/Ui";
+import BrandMark from "./components/BrandMark";
 import {
   forgotPassword,
   login,
@@ -33,7 +29,8 @@ type AppPage =
   | "notifications"
   | "kitchen"
   | "forecast"
-  | "daily-report";
+  | "daily-report"
+  | "admin";
 
 function getAuthMessageKind(message: string): "info" | "success" | "error" {
   if (!message) return "info";
@@ -42,13 +39,13 @@ function getAuthMessageKind(message: string): "info" | "success" | "error" {
   return "error";
 }
 
-function tokenHasKitchenStaffRole(token: string): boolean {
+function tokenHasRole(token: string, role: "KitchenStaff" | "CanteenAdmin"): boolean {
   try {
     const payloadPart = token.split(".")[1];
     if (!payloadPart) return false;
     const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(window.atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as { role?: unknown };
-    return payload.role === "KitchenStaff";
+    return payload.role === role;
   } catch {
     return false;
   }
@@ -66,16 +63,6 @@ function getTokenExpiration(token: string): number | null {
   } catch {
     return null;
   }
-}
-
-function BrandMark() {
-  return (
-    <span aria-hidden="true" className="brand-mark">
-      <svg fill="none" viewBox="0 0 24 24">
-        <path d="M7 3v7m4-7v7M7 7h4m-2 0v14M17 3v18m0-18c-2 2-3 5-3 8h3" />
-      </svg>
-    </span>
-  );
 }
 
 function MailIcon() {
@@ -112,7 +99,8 @@ export default function App() {
   const [pendingEmail, setPendingEmail] = useState("");
   const [pendingChallengeId, setPendingChallengeId] = useState("");
   const [notificationOrderId, setNotificationOrderId] = useState<string | null>(null);
-  const isKitchenStaff = tokenHasKitchenStaffRole(accessToken);
+  const isKitchenStaff = tokenHasRole(accessToken, "KitchenStaff");
+  const isCanteenAdmin = tokenHasRole(accessToken, "CanteenAdmin");
 
   function changePage(nextPage: AppPage) {
     setPage(nextPage);
@@ -178,6 +166,7 @@ export default function App() {
   const navigation: CampusNavigationContext = {
     accessToken,
     isKitchenStaff,
+    isCanteenAdmin,
     onNavigate: (nextPage: MainNavigationPage) => {
       changePage(nextPage === "account" ? "login" : nextPage);
     },
@@ -338,21 +327,17 @@ export default function App() {
       setIsSubmitting(false);
     }
   }
-  if (isKitchenStaff) {
-    const staffPage = page === "forecast" || page === "daily-report" ? page : "kitchen";
+  if (isKitchenStaff || (isCanteenAdmin && page === "admin")) {
     return (
-      <PageTransition key={staffPage}>
-      <main className={`${staffPage}-page`}>
-        <header className="kitchen-header">
-          <a className="brand" href="#bucatarie" onClick={(event) => { event.preventDefault(); changePage("kitchen"); }}>
-            <BrandMark /><span>Cantina Campus</span>
-          </a>
-          <CampusNavigation activePage={staffPage} {...navigation} />
-        </header>
-        {staffPage === "kitchen" && <KitchenPage accessToken={accessToken} />}
-        {staffPage === "forecast" && <ForecastPage accessToken={accessToken} />}
-        {staffPage === "daily-report" && <DailyReportPage accessToken={accessToken} />}
-      </main>
+      <PageTransition key={page}>
+        <RoleWorkspace
+          page={page}
+          accessToken={accessToken}
+          isKitchenStaff={isKitchenStaff}
+          isCanteenAdmin={isCanteenAdmin}
+          navigation={navigation}
+          onNavigate={(nextPage) => changePage(nextPage)}
+        />
       </PageTransition>
     );
   }
@@ -360,34 +345,15 @@ export default function App() {
   return (
     <>
       <PageTransition>
-      <div aria-hidden={page !== "menu"} className={`menu-view ${page === "menu" ? "is-active" : ""}`}>
-      <MenuPage
+        <StudentPageContent
+          page={page}
         accessToken={accessToken}
-        reorderOrderId={reorderOrderId}
-        onReorderHandled={clearReorder}
-        navigation={navigation}
-        onSessionExpired={handleSessionExpired}
-      />
-      </div>
-
-      {page === "history" && (
-        <OrderHistoryPage
-          accessToken={accessToken}
-          focusOrderId={notificationOrderId}
-          navigation={navigation}
-          onReorder={handleReorder}
-        />
-      )}
-      {page === "profile" && (
-        <ProfilePage
           session={session}
+        reorderOrderId={reorderOrderId}
+          notificationOrderId={notificationOrderId}
           navigation={navigation}
-        />
-      )}
-      {page === "notifications" && (
-        <NotificationsPage
-          accessToken={accessToken}
-          navigation={navigation}
+          onReorderHandled={clearReorder}
+          onReorder={handleReorder}
           onOpenAccount={() => changePage("login")}
           onOpenOrder={(orderId) => {
             setNotificationOrderId(orderId);
@@ -395,7 +361,6 @@ export default function App() {
           }}
           onSessionExpired={handleSessionExpired}
         />
-      )}
 
       {(page === "login" ||
         page === "register" ||
