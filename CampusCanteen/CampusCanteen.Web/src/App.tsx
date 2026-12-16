@@ -43,6 +43,18 @@ function getAuthMessageKind(message: string): "info" | "success" | "error" {
   return "error";
 }
 
+function getRateLimitMessage(retryAfterSeconds?: number): string {
+  if (!retryAfterSeconds || retryAfterSeconds <= 0) {
+    return "Ai făcut prea multe încercări. Încearcă din nou mai târziu.";
+  }
+
+  const minutes = Math.ceil(retryAfterSeconds / 60);
+  const wait = retryAfterSeconds < 60
+    ? `${retryAfterSeconds} ${retryAfterSeconds === 1 ? "secundă" : "secunde"}`
+    : `${minutes} ${minutes === 1 ? "minut" : "minute"}`;
+  return `Ai făcut prea multe încercări. Încearcă din nou peste ${wait}.`;
+}
+
 function tokenHasKitchenStaffRole(token: string): boolean {
   try {
     const payloadPart = token.split(".")[1];
@@ -261,7 +273,9 @@ export default function App() {
         error instanceof TypeError
           ? "Nu s-a putut contacta API-ul. Verifică dacă serverul rulează."
           : error instanceof ApiError
-            ? error.message
+            ? page === "login" && error.status === 429
+              ? getRateLimitMessage(error.retryAfterSeconds)
+              : error.message
             : error instanceof Error
               ? error.message
               : "A apărut o eroare neașteptată.",
