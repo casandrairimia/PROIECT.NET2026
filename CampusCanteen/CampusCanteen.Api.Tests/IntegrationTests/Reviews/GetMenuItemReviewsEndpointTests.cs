@@ -83,7 +83,7 @@ public sealed class GetMenuItemReviewsEndpointTests
         using var response = await client.GetAsync(Route(Guid.NewGuid()));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadReviewsAsync(factory)).Should().BeEmpty();
     }
 

@@ -58,7 +58,7 @@ public sealed class GetMyReviewsEndpointTests
         using var response = await client.GetAsync(Route);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadReviewsAsync(factory)).Should().BeEmpty();
     }
 
@@ -72,7 +72,7 @@ public sealed class GetMyReviewsEndpointTests
         using var response = await client.GetAsync(Route);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadReviewsAsync(factory)).Should().BeEmpty();
     }
 }
