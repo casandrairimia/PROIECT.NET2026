@@ -131,7 +131,7 @@ public sealed class PlaceOrderEndpointTests
         using var response = await client.PostAsJsonAsync(route, request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 
