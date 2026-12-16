@@ -19,6 +19,8 @@ public interface IOrderRepository
     Task<Result<Order?>> GetByIdForUpdateAsync(
         Guid orderId,
         CancellationToken cancellationToken = default);
+    Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+        CancellationToken cancellationToken = default);
     Task<Result<bool>> SaveChangesAsync(
         CancellationToken cancellationToken = default);
     

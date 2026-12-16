@@ -14,7 +14,7 @@ public sealed class GetOrderEndpointTests
     [InlineData("/api/v1/orders")]
     public async Task Given_ExistingOrder_When_GettingOrder_Then_ReturnsOrderWithoutChangingDatabase(string route)
     {
-        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow));
+        using var factory = new SqliteWebApplicationFactory(new ManualTimeProvider(IntegrationTestData.OrderNow.AddHours(3)));
         using var client = factory.CreateClient();
         var seed = await IntegrationTestData.SeedOrderingDataAsync(factory);
         var order = await IntegrationTestData.SeedOrderAsync(factory, seed);
@@ -27,7 +27,7 @@ public sealed class GetOrderEndpointTests
         var body = await response.Content.ReadFromJsonAsync<GetOrderResponse>();
         body.Should().BeEquivalentTo(new GetOrderResponse(order.Id, seed.StudentId, seed.MenuId,
             order.MenuDate, seed.Pickup, seed.Pickup.AddMinutes(15), order.PlacedAt,
-            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")]));
+            "Placed", 25m, [new GetOrderLineResponse(seed.EntryId, 2, 12.50m, "Soup")], order.PickupCode));
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 

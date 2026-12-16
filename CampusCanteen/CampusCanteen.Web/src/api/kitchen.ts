@@ -24,6 +24,15 @@ export interface KitchenOrder {
   lines: KitchenOrderLine[];
 }
 
+export interface PickupCodeSummary {
+  orderReference: string;
+  pickupStartsAt: string;
+  pickupEndsAt: string;
+  status: string;
+  totalPrice: number;
+  items: Array<{ name: string; quantity: number }>;
+}
+
 export interface KitchenOrdersResponse {
   pickupWindowId: string;
   startsAt: string;
@@ -95,7 +104,7 @@ export async function getKitchenData(accessToken: string, startsAt: string): Pro
   return { orders, summary };
 }
 
-export type KitchenAction = "ready" | "picked-up" | "no-show";
+export type KitchenAction = "ready" | "no-show";
 
 // Carries the HTTP status so the page can explain a refusal (404, 409, ...) in Romanian.
 // status 0 means the request never reached the server.
@@ -124,3 +133,25 @@ export async function markKitchenOrder(accessToken: string, orderId: string, act
   }
   throw new KitchenActionError(response.status, "");
 }
+
+async function pickupCodeRequest(accessToken: string, path: string, code: string): Promise<PickupCodeSummary> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/kitchen/orders/${path}`, {
+      method: "POST",
+      headers: { ...authHeaders(accessToken), "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+  } catch {
+    throw new KitchenActionError(0, "");
+  }
+  if (!response.ok) {
+    try { await ensureOk(response); }
+    catch (reason) { throw new KitchenActionError(response.status, reason instanceof Error ? reason.message : ""); }
+    throw new KitchenActionError(response.status, "");
+  }
+  return response.json() as Promise<PickupCodeSummary>;
+}
+
+export const verifyPickupCode = (accessToken: string, code: string) => pickupCodeRequest(accessToken, "verify-pickup", code);
+export const confirmPickupCode = (accessToken: string, code: string) => pickupCodeRequest(accessToken, "confirm-pickup", code);

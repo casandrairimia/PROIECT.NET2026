@@ -13,6 +13,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasKey(order => order.Id);
         builder.Property(order => order.Id).ValueGeneratedNever();
         builder.Property(order => order.Version).IsConcurrencyToken();
+        builder.Property(order => order.PickupCode).HasMaxLength(9);
+        builder.HasIndex(order => order.PickupCode).IsUnique().HasFilter("\"PickupCode\" IS NOT NULL");
         // PlacedAt comes from GetUtcNow; TEXT ordering keeps SQL pagination compatible with SQLite.
         builder.Property(order => order.PlacedAt).HasConversion<string>();
         builder.HasIndex(order => new { order.StudentId, order.Status });
