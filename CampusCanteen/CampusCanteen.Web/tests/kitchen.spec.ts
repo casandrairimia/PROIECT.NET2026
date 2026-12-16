@@ -264,6 +264,38 @@ test("a successful action blocks its order while saving, then reloads and confir
   await expect(page.getByText(text)).toHaveCount(0);
 });
 
+test("orders updated at the same time stay blocked until their own request ends", async ({ page }) => {
+  const release: Record<string, () => void> = {};
+  await openKitchen(page, {
+    onAction: async (route, orderId) => {
+      await new Promise<void>((resolve) => (release[orderId.slice(0, 8)] = resolve));
+      return route.fulfill({ status: 204 });
+    },
+  });
+  await toggle(page, "AAAAAAAA").click();
+  await toggle(page, "BBBBBBBB").click();
+  const first = details(page, "aaaaaaaa").getByRole("button");
+  const second = details(page, "bbbbbbbb").getByRole("button");
+
+  await first.filter({ hasText: "Comandă gata" }).click();
+  await second.filter({ hasText: "Marchează neprezentat" }).click();
+
+  await expect(second).toHaveText(["Se salvează…"]);
+  await expect(first).toHaveText(["Se salvează…", "Marchează neprezentat"]);
+  for (const button of await first.all()) await expect(button).toBeDisabled();
+
+  await expect.poll(() => Object.keys(release).sort()).toEqual(["aaaaaaaa", "bbbbbbbb"]);
+  release.aaaaaaaa();
+  await expect(first).toHaveText(["Comandă gata", "Marchează neprezentat"]);
+  for (const button of await first.all()) await expect(button).toBeEnabled();
+  await expect(second).toHaveText(["Se salvează…"]);
+  await expect(second).toBeDisabled();
+
+  release.bbbbbbbb();
+  await expect(second).toHaveText(["Marchează neprezentat"]);
+  await expect(second).toBeEnabled();
+});
+
 for (const [name, status, body, reason, reloads] of [
   ["an early no-show", 409, "An order can be marked as no-show only after the window.",
     "Poate fi marcată ca neprezentat doar după ce se termină intervalul de ridicare.", true],
@@ -409,6 +441,40 @@ test("a pickup code is checked, then confirmed, and the orders reload", async ({
   await expect(input).toHaveValue("");
   await expect(page.locator(".kitchen-order-row")).toHaveCount(1);
   expect(requests).toEqual(["verify 123456789", "confirm 123456789"]);
+});
+
+test("the pickup code cannot change while it is being checked", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await openKitchen(page, {
+    onPickupCode: async (route) => {
+      await held;
+      return route.fulfill({
+        json: {
+          orderReference: "AAAAAAAA",
+          pickupStartsAt: firstWindow.startsAt,
+          pickupEndsAt: firstWindow.endsAt,
+          status: "Ready",
+          totalPrice: 25,
+          items: [{ name: "Supa", quantity: 2 }],
+        },
+      });
+    },
+  });
+  const section = page.getByRole("region", { name: "Verifică ridicarea" });
+  const input = section.getByLabel("Cod de ridicare");
+  await input.fill("123456789");
+
+  await section.getByRole("button", { name: "Verifică" }).click();
+
+  // Otherwise the details of one order could be confirmed with the code of another.
+  await expect(section.getByRole("button", { name: "Se verifică…" })).toBeVisible();
+  await expect(input).toBeDisabled();
+
+  release();
+  await expect(section.getByText("Comanda AAAAAAAA")).toBeVisible();
+  await expect(input).toBeEnabled();
+  await expect(input).toHaveValue("123456789");
 });
 
 test("a refused pickup code shows the reason and cannot be confirmed", async ({ page }) => {

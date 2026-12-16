@@ -38,7 +38,7 @@ export function KitchenPickupVerification({ accessToken, onConfirmed }: KitchenP
       <p>Introdu codul de 9 cifre primit de student.</p>
       <div className="kitchen-pickup-form">
         <label htmlFor="pickup-code">Cod de ridicare</label>
-        <input id="pickup-code" inputMode="numeric" autoComplete="off" maxLength={9} value={pickupCode}
+        <input id="pickup-code" inputMode="numeric" autoComplete="off" maxLength={9} value={pickupCode} disabled={pickupBusy}
           onChange={(event) => { setPickupCode(event.target.value.replace(/\D/g, "")); setPickupSummary(null); }} />
         <button type="button" onClick={() => void verifyCode()} disabled={pickupBusy || pickupCode.length !== 9}>
           {pickupBusy ? "Se verifică…" : "Verifică"}

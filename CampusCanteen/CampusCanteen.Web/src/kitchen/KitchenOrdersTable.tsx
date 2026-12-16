@@ -5,13 +5,13 @@ import { KitchenOrderRow } from "./KitchenOrderRow";
 interface KitchenOrdersTableProps {
   orders: KitchenOrder[];
   expanded: ReadonlySet<string>;
-  busy: { orderId: string; action: KitchenAction } | null;
+  busyActions: ReadonlyMap<string, KitchenAction>;
   feedback: ActionFeedback | null;
   onToggle: (orderId: string) => void;
   onAction: (order: KitchenOrder, action: KitchenAction) => void;
 }
 
-export function KitchenOrdersTable({ orders, expanded, busy, feedback, onToggle, onAction }: KitchenOrdersTableProps) {
+export function KitchenOrdersTable({ orders, expanded, busyActions, feedback, onToggle, onAction }: KitchenOrdersTableProps) {
   return (
     <div className="kitchen-table-wrap">
       <table className="kitchen-order-table">
@@ -29,7 +29,7 @@ export function KitchenOrdersTable({ orders, expanded, busy, feedback, onToggle,
             key={order.id}
             order={order}
             isOpen={expanded.has(order.id)}
-            busyAction={busy?.orderId === order.id ? busy.action : null}
+            busyAction={busyActions.get(order.id) ?? null}
             feedback={feedback?.orderId === order.id ? feedback : null}
             onToggle={() => onToggle(order.id)}
             onAction={(action) => onAction(order, action)}
