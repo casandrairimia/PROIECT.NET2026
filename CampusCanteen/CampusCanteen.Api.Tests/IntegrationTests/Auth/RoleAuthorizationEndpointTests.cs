@@ -46,7 +46,7 @@ public class RoleAuthorizationEndpointTests
         using var response = await client.SendAsync(CreateRequest(method, route));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();
@@ -64,7 +64,7 @@ public class RoleAuthorizationEndpointTests
         using var response = await client.SendAsync(CreateRequest(method, route));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadDailyMenusAsync(factory)).Should().BeEmpty();
         (await IntegrationTestData.ReadPickupWindowsAsync(factory)).Should().BeEmpty();

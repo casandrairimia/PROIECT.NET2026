@@ -83,7 +83,7 @@ public static class CqrsServiceCollectionExtensions
 
         services.AddScoped<IQueryHandler<GetOrderReportQuery, Result<OrderReportData>>, GetOrderReportHandler>();
         services.AddScoped<IQueryHandler<GetDailyReportQuery, Result<GetDailyReportResponse>>, GetDailyReportHandler>();
-        services.AddScoped<IPasswordHasher<string>, PasswordHasher<string>>();
+        services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
         services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>, RegisterHandler>();
         services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>, LoginHandler>();
         services.AddScoped<ICommandHandler<VerifyEmailCommand, Result<bool>>, VerifyEmailHandler>();

@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Features.Favorites;
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.Auth;
 using CampusCanteen.Api.Infrastructure.Auth;
@@ -26,6 +27,7 @@ DotNetEnv.Env.NoClobber().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 // The connection string is read when a context is created, so a test host can override the configuration.
 builder.Services.AddSqlitePersistence(options => options.UseSqlite(
     builder.Configuration.GetConnectionString(PersistenceServiceCollectionExtensions.ConnectionStringName)
@@ -43,6 +45,8 @@ builder.Services.AddScoped<WaitlistNotificationService>();
 builder.Services.AddScoped<JoinWaitlistHandler>();
 builder.Services.AddScoped<LeaveWaitlistHandler>();
 builder.Services.AddHostedService<EmailNotificationDispatcher>();
+builder.Services.AddScoped<FavoriteMenuEmails>();
+builder.Services.AddHostedService<FavoriteMenuWorker>();
 builder.Services.AddOptions<KitchenStockOptions>()
     .BindConfiguration("Kitchen")
     .Validate(options => options.LowStockThreshold > 0, "Kitchen:LowStockThreshold must be positive.")
@@ -63,6 +67,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -75,36 +83,13 @@ app.MapOrderEndpoints();
 app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
+app.MapFavoriteEndpoints();
 app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
 app.MapJoinWaitlist();
 app.MapLeaveWaitlist();
 app.MapGetMyWaitlist();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
-
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
 
 public partial class Program { }
