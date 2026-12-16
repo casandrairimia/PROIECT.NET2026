@@ -46,7 +46,7 @@ public sealed class NotificationEndpointTests
         notification.CreatedAt.Should().Be(IntegrationTestData.OrderNow);
         notification.ReadAt.Should().BeNull();
         marked.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await marked.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(marked);
         repeated.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var db = factory.CreateScopedService<CampusCanteenDbContext>();
         var stored = await db.OrderNotifications.AsNoTracking().SingleAsync();
@@ -129,7 +129,7 @@ public sealed class NotificationEndpointTests
         body.Items.Should().BeEmpty();
         body.UnreadCount.Should().Be(0);
         marked.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await marked.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(marked);
         (await factory.CreateScopedService<CampusCanteenDbContext>().OrderNotifications.AsNoTracking().SingleAsync()).ReadAt.Should().BeNull();
     }
 

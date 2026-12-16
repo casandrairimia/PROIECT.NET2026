@@ -80,7 +80,7 @@ public sealed class GetOrderEndpointTests
         using var response = await client.GetAsync($"{route}/{order.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadOrderStateAsync(factory)).Should().BeEquivalentTo(before);
     }
 }

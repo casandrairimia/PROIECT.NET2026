@@ -30,7 +30,7 @@ public class GetDailyMenusEndpointTests
         await repository.AddAsync(menu);
 
         var handler = new GetDailyMenusHandler(repository);
-        var query = new GetDailyMenusQuery();
+        var query = new GetDailyMenusQuery(IncludeDrafts: true);
 
         var result = await handler.HandleAsync(query, CancellationToken.None);
 

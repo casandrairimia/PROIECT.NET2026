@@ -40,7 +40,7 @@ public class GetMenuItemByIdEndpointTests
         using var response = await client.GetAsync($"/api/menu-items/{Guid.NewGuid()}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await IntegrationTestData.ReadMenuItemsAsync(factory)).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(item);
     }

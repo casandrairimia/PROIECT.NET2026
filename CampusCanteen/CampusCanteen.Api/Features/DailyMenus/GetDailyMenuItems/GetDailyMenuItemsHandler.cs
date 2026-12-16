@@ -30,6 +30,7 @@ public sealed class GetDailyMenuItemsHandler(IMenuCatalogRepository repository)
             .ToArray() ?? [];
         var page = await repository.GetDailyMenuItemsAsync(
             query.DailyMenuId,
+            query.IncludeDrafts,
             string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(),
             query.AvailableOnly,
             allergens,

@@ -28,6 +28,7 @@ DotNetEnv.Env.NoClobber().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 // The connection string is read when a context is created, so a test host can override the configuration.
 builder.Services.AddSqlitePersistence(options => options.UseSqlite(
     builder.Configuration.GetConnectionString(PersistenceServiceCollectionExtensions.ConnectionStringName)
@@ -67,6 +68,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -89,30 +92,6 @@ app.MapJoinWaitlist();
 app.MapLeaveWaitlist();
 app.MapGetMyWaitlist();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
-
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
 
 public partial class Program { }

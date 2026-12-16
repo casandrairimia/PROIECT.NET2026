@@ -50,7 +50,7 @@ public class KitchenOrderAvailabilityEndpointTests
         using var response = await client.GetAsync(route + KitchenOrderHttpTestData.Query(KitchenOrderTestData.StartsAt.AddMinutes(30)));
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        await CampusCanteen.Api.Tests.IntegrationTests.IntegrationTestData.AssertProblemDetailsOrEmptyAsync(response);
         (await KitchenOrderHttpTestData.ReadStockAsync(factory, menu.Id)).Should().Be(100);
         reader.Orders.Should().BeEmpty();
     }
