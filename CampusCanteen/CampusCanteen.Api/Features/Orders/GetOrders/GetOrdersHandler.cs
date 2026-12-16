@@ -4,7 +4,7 @@ using CampusCanteen.Api.Domain.Orders;
 
 namespace CampusCanteen.Api.Features.Orders.GetOrders;
 
-public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOrdersQuery,Result<GetOrdersResponse>>
+public class GetOrdersHandler(IOrderRepository repository, TimeProvider? timeProvider = null) : IQueryHandler<GetOrdersQuery,Result<GetOrdersResponse>>
 {
     
     
@@ -50,7 +50,11 @@ public class GetOrdersHandler(IOrderRepository repository) : IQueryHandler<GetOr
                 line.Quantity,
                 line.UnitPrice,
                 menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.Title,
-                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.MenuItemId)).ToList()
+                menuItems.GetValueOrDefault(line.DailyMenuEntryId)?.MenuItemId)).ToList(),
+            order.Status is OrderStatus.Placed or OrderStatus.Ready &&
+                order.PickupWindow.StartsAt <= (timeProvider ?? TimeProvider.System).GetUtcNow() &&
+                order.PickupWindow.EndsAt > (timeProvider ?? TimeProvider.System).GetUtcNow()
+                    ? order.PickupCode : null
         )).ToList();
         
         var response = new GetOrdersResponse(

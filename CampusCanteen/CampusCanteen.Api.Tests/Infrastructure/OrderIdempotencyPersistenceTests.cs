@@ -172,6 +172,10 @@ public sealed class OrderIdempotencyPersistenceTests : IDisposable
         public Task<Result<Order?>> GetByIdForUpdateAsync(Guid orderId, CancellationToken cancellationToken = default) =>
             inner.GetByIdForUpdateAsync(orderId, cancellationToken);
 
+        public Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+            CancellationToken cancellationToken = default) =>
+            inner.GetByPickupCodeAsync(pickupCode, forUpdate, cancellationToken);
+
         public Task<Result<bool>> SaveChangesAsync(CancellationToken cancellationToken = default) =>
             inner.SaveChangesAsync(cancellationToken);
 

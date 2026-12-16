@@ -133,6 +133,17 @@ public sealed class EfOrderRepository(CampusCanteenDbContext db)
         return Result<Order?>.Success(order);
     }
 
+    public async Task<Result<Order?>> GetByPickupCodeAsync(string pickupCode, bool forUpdate = false,
+        CancellationToken cancellationToken = default)
+    {
+        IQueryable<Order> query = db.Orders
+            .Include(order => order.Lines)
+            .Include(order => order.PickupWindow);
+        if (!forUpdate) query = query.AsNoTracking();
+        var order = await query.SingleOrDefaultAsync(order => order.PickupCode == pickupCode, cancellationToken);
+        return Result<Order?>.Success(order);
+    }
+
     public async Task<Result<bool>> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
