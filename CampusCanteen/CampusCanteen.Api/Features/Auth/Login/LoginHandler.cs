@@ -8,7 +8,8 @@ namespace CampusCanteen.Api.Features.Auth.Login;
 
 public sealed class LoginHandler(
     IStudentAccountRepository accounts,
-    IStudentLoginSecurity security)
+    IStudentLoginSecurity security,
+    ILoginAttemptLockout loginAttemptLockout)
     : ICommandHandler<LoginCommand, Result<LoginResponse>>
 {
     public async Task<Result<LoginResponse>> HandleAsync(
@@ -26,12 +27,29 @@ public sealed class LoginHandler(
                 Error.Validation("Auth.InvalidLogin", "Introdu emailul și parola."));
         }
 
-        var account = await accounts.FindByEmailAsync(email, cancellationToken);
-        if (account is null || !security.VerifyPassword(account, password))
+        var normalizedEmail = email.ToUpperInvariant();
+        var remainingLockout = loginAttemptLockout.GetRemainingLockout(normalizedEmail);
+        if (remainingLockout is { } retryAfter)
         {
+            return Result<LoginResponse>.Failure(Error.TooManyRequests(
+                "Auth.LoginLocked",
+                "Ai făcut prea multe încercări. Încearcă din nou după expirarea blocării.",
+                Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))));
+        }
+
+        var account = await accounts.FindByEmailAsync(email, cancellationToken);
+        var passwordIsValid = account is null
+            ? security.VerifyUnknownAccountPassword(password)
+            : security.VerifyPassword(account, password);
+
+        if (account is null || !passwordIsValid)
+        {
+            loginAttemptLockout.RegisterFailure(normalizedEmail);
             return Result<LoginResponse>.Failure(
                 Error.Unauthorized("Auth.LoginDenied", "Autentificarea a fost refuzată."));
         }
+
+        loginAttemptLockout.RegisterSuccess(normalizedEmail);
 
         if (!account.IsEmailVerified)
         {

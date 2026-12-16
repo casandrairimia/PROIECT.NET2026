@@ -1,6 +1,7 @@
 using CampusCanteen.Api.Domain;
 using CampusCanteen.Api.Domain.Auth;
 using CampusCanteen.Api.Domain.Common;
+using CampusCanteen.Api.Infrastructure.Auth;
 using CampusCanteen.Api.Features.Auth.Login;
 using FluentAssertions;
 
@@ -84,6 +85,34 @@ public class LoginHandlerTests
 
         result.Error.Type.Should().Be(ErrorType.Unauthorized);
         result.Error.Code.Should().Be("Auth.LoginDenied");
+        context.Security.UnknownAccountPasswordChecks.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_ThreeFailedAttempts_When_LoggingIn_Then_TemporarilyLocksAccount()
+    {
+        var account = AuthHandlerTestContext.VerifiedAccount();
+        var context = new AuthHandlerTestContext(accounts: account);
+        var handler = CreateHandler(context);
+
+        for (var attempt = 0; attempt < LoginAttemptLockout.FailureLimit; attempt++)
+        {
+            var failed = await handler.HandleAsync(
+                new LoginCommand(account.Email, "Wrong-password-1!"));
+            failed.Error.Code.Should().Be("Auth.LoginDenied");
+        }
+
+        var locked = await handler.HandleAsync(new LoginCommand(account.Email, Password));
+        locked.Error.Type.Should().Be(ErrorType.TooManyRequests);
+        locked.Error.Code.Should().Be("Auth.LoginLocked");
+        locked.Error.RetryAfterSeconds.Should().Be(900);
+        context.Accounts.FindByEmailCallCount.Should().Be(LoginAttemptLockout.FailureLimit);
+        context.Security.PasswordChecks.Should().Be(LoginAttemptLockout.FailureLimit);
+
+        context.Time.SetUtcNow(context.Time.GetUtcNow().Add(LoginAttemptLockout.LockoutDuration));
+        var afterLockout = await handler.HandleAsync(new LoginCommand(account.Email, Password));
+
+        afterLockout.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -112,5 +141,5 @@ public class LoginHandlerTests
     }
 
     private static LoginHandler CreateHandler(AuthHandlerTestContext context) =>
-        new(context.Accounts, context.Security);
+        new(context.Accounts, context.Security, context.LoginAttemptLockout);
 }
