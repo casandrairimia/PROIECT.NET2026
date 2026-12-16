@@ -4,6 +4,9 @@ import { DishImage } from "./DishImage";
 
 interface DishCardProps {
   dish: MenuDish;
+  favorite: boolean;
+  savingFavorite: boolean;
+  onFavorite?: () => void;
   quantity: number;
   price: string;
   placingOrder: boolean;
@@ -16,6 +19,9 @@ interface DishCardProps {
 
 export function DishCard({
   dish,
+  favorite,
+  savingFavorite,
+  onFavorite,
   quantity,
   price,
   placingOrder,
@@ -38,6 +44,13 @@ export function DishCard({
           <span className="dish-selected-badge">{quantity} in cos</span>
         )}
       </button>
+      {onFavorite && (
+        <button type="button" className="dish-heart" aria-pressed={favorite}
+          aria-label={`Favorit: ${dish.item.title}`} disabled={savingFavorite}
+          onClick={onFavorite}>
+          {favorite ? "♥" : "♡"}
+        </button>
+      )}
       <div className="dish-copy">
         <p className="dish-stock">
           {dish.availableStock > 0

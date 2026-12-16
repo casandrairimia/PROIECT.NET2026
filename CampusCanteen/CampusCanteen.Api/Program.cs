@@ -1,3 +1,4 @@
+using CampusCanteen.Api.Features.Favorites;
 using CampusCanteen.Api.Common.Cqrs;
 using CampusCanteen.Api.Features.Auth;
 using CampusCanteen.Api.Infrastructure.Auth;
@@ -43,6 +44,8 @@ builder.Services.AddScoped<WaitlistNotificationService>();
 builder.Services.AddScoped<JoinWaitlistHandler>();
 builder.Services.AddScoped<LeaveWaitlistHandler>();
 builder.Services.AddHostedService<EmailNotificationDispatcher>();
+builder.Services.AddScoped<FavoriteMenuEmails>();
+builder.Services.AddHostedService<FavoriteMenuWorker>();
 builder.Services.AddOptions<KitchenStockOptions>()
     .BindConfiguration("Kitchen")
     .Validate(options => options.LowStockThreshold > 0, "Kitchen:LowStockThreshold must be positive.")
@@ -75,6 +78,7 @@ app.MapOrderEndpoints();
 app.MapReportEndpoints();
 app.MapAuthEndpoints();
 app.MapStudentProfileEndpoints();
+app.MapFavoriteEndpoints();
 app.MapForecastEndpoints();
 app.MapNotificationEndpoints();
 app.MapJoinWaitlist();
