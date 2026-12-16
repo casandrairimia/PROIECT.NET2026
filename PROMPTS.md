@@ -1908,3 +1908,11 @@ verificari locale: 824 teste backend trecute, 0 esuate, 0 ignorate, release net1
 - Decizii: un review per student si preparat, cu index unic pe `(StudentId, MenuItemId)`; eligibil doar cu o comanda `PickedUp`; lista publica nu contine `StudentId`; fara cheie straina spre `StudentAccounts`, ca la celelalte tabele cu `StudentId`; doar rute `/api/v1`.
 - Verificari rulate de Claude: `has-pending-model-changes` fara modificari; proba HTTP temporara (6 cazuri: toate codurile cerute, statusurile neeligibile, paginare, conflictul din indexul unic), trecuta si apoi stearsa; suita existenta 829/829. Nu au fost testate cereri HTTP simultane si nu au ramas teste noi in proiect.
 - Baza locala nu a fost modificata; migrarea se aplica la urmatoarea pornire a API-ului. Fara commit sau push.
+
+
+## 2026-12-16 - review-uri la preparate: menuItemId in istoricul comenzilor
+
+- Prompt: „3. O completare mică în API. Istoricul comenzilor trimite doar numele preparatului. Trebuie adăugat MenuItemId în GetOrderLineResponse, altfel formularul nu știe ce preparat evaluează. fa asta”.
+- Skill: `cqrs`. Fisierele skill nu au fost modificate.
+- Generat: `GetOrderLineResponse` are in plus `MenuItemId`, optional; `GetMenuItemNamesAsync` a devenit `GetOrderedMenuItemsAsync` si intoarce ID-ul si titlul, din aceeasi interogare. Adaptate fake-ul si decoratorul din teste; doua teste de integrare verifica si ID-ul.
+- Verificari rulate de Claude: suita backend 829/829. Frontendul nu a fost modificat. Fara migrare, commit sau push.
