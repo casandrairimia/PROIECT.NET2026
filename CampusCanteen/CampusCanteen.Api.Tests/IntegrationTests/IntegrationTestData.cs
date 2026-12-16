@@ -8,6 +8,7 @@ using CampusCanteen.Api.Features.Auth.VerifyEmail;
 using CampusCanteen.Api.Domain.DailyMenus;
 using CampusCanteen.Api.Domain.MenuItems;
 using CampusCanteen.Api.Domain.Orders;
+using CampusCanteen.Api.Domain.Reviews;
 using CampusCanteen.Api.Infrastructure.Persistence;
 using CampusCanteen.Api.Infrastructure.Persistence.Configurations;
 using CampusCanteen.Api.Infrastructure.Auth;
@@ -147,6 +148,33 @@ internal static class IntegrationTestData
         await db.SaveChangesAsync();
         return order;
     }
+
+    // Stores the status directly, so every status is reachable regardless of the clock.
+    public static async Task<(Guid StudentId, Guid MenuItemId)> SeedOrderedDishAsync(
+        SqliteWebApplicationFactory factory, OrderStatus status)
+    {
+        var seed = await SeedOrderingDataAsync(factory);
+        var order = await SeedOrderAsync(factory, seed);
+        await factory.CreateScopedService<CampusCanteenDbContext>().Orders
+            .Where(stored => stored.Id == order.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(stored => stored.Status, status));
+        return (seed.StudentId, (await ReadMenuItemsAsync(factory)).Single().Id);
+    }
+
+    public static async Task<MenuItemReview> SeedReviewAsync(SqliteWebApplicationFactory factory,
+        Guid studentId, Guid menuItemId, int rating, string? comment, DateTimeOffset createdAt)
+    {
+        var review = MenuItemReview.Create(studentId, menuItemId, rating, comment, createdAt).Value;
+        var db = factory.CreateScopedService<CampusCanteenDbContext>();
+        db.MenuItemReviews.Add(review);
+        await db.SaveChangesAsync();
+        return review;
+    }
+
+    public static Task<List<MenuItemReview>> ReadReviewsAsync(SqliteWebApplicationFactory factory) =>
+        factory.CreateScopedService<CampusCanteenDbContext>().MenuItemReviews
+            .AsNoTracking()
+            .ToListAsync();
 
     public static async Task<object> ReadOrderStateAsync(SqliteWebApplicationFactory factory)
     {
